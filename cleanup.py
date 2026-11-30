@@ -2,6 +2,7 @@
 import csv
 import json
 import os
+import re
 
 import github_sync
 import outings
@@ -196,6 +197,47 @@ def set_team_code(program, code):
     with open(TEAMCODE_PATH, 'w', encoding='utf-8') as f:
         f.write(text)
     github_sync.put_file('data/team_codes.json', text.encode('utf-8'))
+
+
+OPPCODE_PATH = os.path.join(store.DATA_DIR, 'opp_codes.json')
+_CODE_RX = re.compile(r'^[A-Z0-9]{2,}(?:_[A-Z0-9]+)*$')
+
+
+def looks_like_code(name):
+    """'LOY_LIO', 'UCLA', 'CSU_FUL': how Trackman names a team in the file (all caps, underscores), not how a coach would."""
+    return bool(_CODE_RX.match((name or '').strip()))
+
+
+def _opp_codes():
+    for path in (OPPCODE_PATH, os.path.join(store.BUILD_DIR, 'data', 'opp_codes.json')):
+        try:
+            with open(path, encoding='utf-8') as f:
+                return json.load(f) or {}
+        except Exception:
+            continue
+    return {}
+
+
+def opp_name(code):
+    """The team name learned for a Trackman team code (e.g. LOY_LIO -> Loyola Marymount), or None."""
+    return _opp_codes().get((code or '').strip()) or None
+
+
+def learn_opp_code(code, name):
+    """Remembers what a Trackman team code means, from a coach typing or correcting the opponent's name. Shared by every program
+    (the codes are Trackman's, not ours), so the next file from that team fills in the real name."""
+    code, name = (code or '').strip(), re.sub(r'\s+', ' ', (name or '').strip())[:60]
+    if not looks_like_code(code) or not name or looks_like_code(name) or name == code:
+        return
+    d = _opp_codes()
+    if d.get(code) == name:
+        return
+    d[code] = name
+    text = json.dumps(d, separators=(',', ':'), sort_keys=True)
+    os.makedirs(os.path.dirname(OPPCODE_PATH), exist_ok=True)
+    with open(OPPCODE_PATH, 'w', encoding='utf-8') as f:
+        f.write(text)
+    github_sync.put_file('data/opp_codes.json', text.encode('utf-8'))
 
 
 def guess_my_team(program, pitchers):

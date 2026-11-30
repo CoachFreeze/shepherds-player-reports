@@ -1643,7 +1643,8 @@ def team_games(program):
         if not season.in_window(gm['date'], _win):
             continue
         m = gr.build(gm['rows'])
-        played.append({'kind': 'played', 'gid': gid, 'opp': gm['opp'], 'date': gm['date'], 'n': gm['n'], 'us': m['score']['us'], 'them': m['score']['opp'],
+        played.append({'kind': 'played', 'gid': gid, 'opp': gm['opp'], 'date': gm['date'], 'n': gm['n'],
+                       'opp_named': (cleanup.opp_name(gm['opp']) if cleanup.looks_like_code(gm['opp']) else None), 'us': m['score']['us'], 'them': m['score']['opp'],
                        'partial': not (m['pitchers']['us'] and m['pitchers']['opp']), 'time': '', 'loc': '',
                        'at': 'Home' if m['us_home'] else 'Away'})
     # games from the official box scores that have no tracking data: shown as played, opening the box score
@@ -2131,6 +2132,8 @@ def team_game_edit(program, gid):
     import gamereport as gr
     with github_sync.batch('Rename a game opponent'):
         res = gr.rename_game(program, gid, request.form.get('opponent', ''))
+        if res and res['rows'] and cleanup.looks_like_code(res['old']):
+            cleanup.learn_opp_code(res['old'], res['new'])           # next time this team's code fills in the real name
         if res and res['rows']:
             gamenotes.move(program, res['moved'])
             uploadlog.rename_opponent(program, res['old'], res['new'])
@@ -4082,8 +4085,8 @@ BULK_REVIEW_PAGE = BULK_STYLE + """
 <input type="hidden" name="path" value="{{ path }}"><input type="hidden" name="program" value="{{ prog }}">
 <input type="hidden" name="session_type" value="{{ session_type }}"><p style="font-weight:600;margin:0 0 8px;">Session type: {{ session_type }}{% if session_type in ('Scrimmage', 'Game') %} <span style="font-weight:400;color:#6b7680;">&mdash; check only your own pitchers. Everyone else is treated as the opponent.</span>{% endif %}</p>
 {% if session_type in ('Scrimmage', 'Game') %}<div class="card" style="margin-top:10px;"><div class="row">
-  {% if codes %}<div><label>Which team is yours in this file?</label><select id="myteam" name="my_team"><option value="" {{ 'selected' if not my_team }} disabled>Choose…</option>{% for code, n in codes.items() %}<option value="{{ code }}" {{ 'selected' if code == my_team }}>{{ code }} ({{ n }} pitchers)</option>{% endfor %}</select></div>{% endif %}
-  <div><label>Opponent</label><input type="text" name="opponent" value="{{ opponent }}" placeholder="e.g. UCLA" style="width:220px;"></div>
+  {% if codes %}<div><label>Which team is yours in this file?</label><select id="myteam" name="my_team"><option value="" {{ 'selected' if not my_team }} disabled>Choose…</option>{% for code, n in codes.items() %}<option value="{{ code }}" {{ 'selected' if code == my_team }}>{{ code }}{% if code_names and code_names.get(code) %} &middot; {{ code_names[code] }}{% endif %} ({{ n }} pitchers)</option>{% endfor %}</select></div>{% endif %}
+  <div><label>Opponent</label><input type="text" name="opponent" value="{{ opponent }}" placeholder="e.g. Loyola Marymount" style="width:220px;"><input type="hidden" name="opp_code" value="{{ (codes|list|reject('equalto', my_team)|list)[0] if codes and my_team and codes|length == 2 else '' }}"></div>
   <div><label>Home plate umpire <span style="font-weight:400;color:#6b7680;">(optional)</span></label><input type="text" name="umpire" list="ump-list" placeholder="e.g. John Smith" autocomplete="off" style="width:220px;"><datalist id="ump-list">{% for u in umpires or [] %}<option value="{{ u }}">{% endfor %}</datalist></div></div>
   {% if codes %}<p style="font-size:13px;color:#6b7680;margin:8px 0 0;">Pitchers on your team are checked below and the other team's are left out. Your choice is remembered for next time.</p>{% endif %}</div>
 {% else %}<input type="hidden" name="opponent" value="">{% endif %}
@@ -4106,7 +4109,7 @@ BULK_REVIEW_PAGE = BULK_STYLE + """
     </select></div>{% endfor %}
 </div>{% endfor %}
 <button type="submit">Generate all reports</button></form>
-<script>(function(){var s=document.getElementById('myteam');if(!s)return;s.addEventListener('change',function(){document.querySelectorAll('input[data-team]').forEach(function(b){if(b.dataset.team)b.checked=(b.dataset.team===s.value);});var o=document.querySelector('input[name=opponent]'),codes=[].slice.call(s.options).map(function(x){return x.value;}).filter(Boolean),other=codes.filter(function(x){return x!==s.value;});if(o&&other.length===1&&(!o.value||codes.indexOf(o.value)>-1))o.value=other[0];});})();</script>"""
+<script>(function(){var s=document.getElementById('myteam');if(!s)return;s.addEventListener('change',function(){document.querySelectorAll('input[data-team]').forEach(function(b){if(b.dataset.team)b.checked=(b.dataset.team===s.value);});var o=document.querySelector('input[name=opponent]'),oc=document.querySelector('input[name=opp_code]'),NM={{ (code_names or {})|tojson }},codes=[].slice.call(s.options).map(function(x){return x.value;}).filter(Boolean),other=codes.filter(function(x){return x!==s.value;});if(oc)oc.value=other.length===1?other[0]:'';var names=codes.map(function(c){return NM[c]||'';});if(o&&other.length===1&&(!o.value||codes.indexOf(o.value)>-1||names.indexOf(o.value)>-1))o.value=NM[other[0]]||other[0];});})();</script>"""
 
 
 SCOUT_REVIEW_PAGE = BULK_STYLE + """
@@ -4201,7 +4204,10 @@ def _umpire():
 
 
 def _opponent():
-    return re.sub(r'\s+', ' ', (request.form.get('opponent') or '').strip())[:60] if _session_type() in ('Scrimmage', 'Game') else ''
+    if _session_type() not in ('Scrimmage', 'Game'):
+        return ''
+    v = re.sub(r'\s+', ' ', (request.form.get('opponent') or '').strip())[:60]
+    return (cleanup.opp_name(v) or v) if cleanup.looks_like_code(v) else v      # 'LOY_LIO' -> 'Loyola Marymount' once it's known
 
 
 @app.route('/intake/bulk', methods=['GET', 'POST'])
@@ -4252,8 +4258,9 @@ def intake_bulk():
         return render_template_string(SCOUT_REVIEW_PAGE, codes=sorted(tc.items(), key=lambda kv: -(kv[1]['pitchers'] + kv[1]['batters']))[:2], path=fname, pretty=_pretty_team, **_bulk_ctx(prog))
     my_team, codes = cleanup.guess_my_team(prog, pitchers) if _st in ('Scrimmage', 'Game') else (None, {})
     _others = [k for k in codes if k != my_team]
-    _opp = _opponent() or (_others[0] if my_team and len(_others) == 1 else '')
+    _opp = _opponent() or ((cleanup.opp_name(_others[0]) or _others[0]) if my_team and len(_others) == 1 else '')
     return render_template_string(BULK_REVIEW_PAGE, pitchers=pitchers, path=fname, session_type=_st, opponent=_opp,
+                                  code_names={c_: cleanup.opp_name(c_) for c_ in codes if cleanup.opp_name(c_)},
                                   codes=codes if len(codes) >= 2 else {}, my_team=my_team, umpires=__import__('umpire').names(prog) if _st in ('Scrimmage', 'Game') else [], **_bulk_ctx(prog))
 
 
@@ -4340,6 +4347,8 @@ def intake_bulk_run():
         _stype = _session_type()
         if _stype in ('Scrimmage', 'Game') and (request.form.get('my_team') or '').strip():
             cleanup.set_team_code(prog, request.form['my_team'].strip())
+        if _stype in ('Scrimmage', 'Game'):                 # the coach typed the opponent's real name over Trackman's code: remember it
+            cleanup.learn_opp_code(request.form.get('opp_code', ''), _opponent())
         outings_mod.CURRENT_UPLOAD, outings_mod.CURRENT_SESSION, outings_mod.CURRENT_OPPONENT, outings_mod.CURRENT_UMPIRE = _upload_id, _stype, _opponent(), _umpire()
         try:
             results = pipeline.process_trackman_bulk(path, specs, live_ab=(_stype != 'Bullpen') or fullswing.is_converted(path), reassign=reassign, program=prog)

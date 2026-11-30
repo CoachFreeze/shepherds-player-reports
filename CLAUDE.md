@@ -1,0 +1,31 @@
+# ShepSavant: notes for Claude Code
+
+Flask + Jinja app (Baseball Savant-style player and team pages for college programs), deployed on Render from `main`.
+Render auto-deploys every push to `main`, so **never push straight to main**: work on a branch, push it, and let the owner merge.
+
+## Run it locally
+```
+pip install -r requirements.txt
+PYTHONPATH=. python3 -c "import app; app.app.run(port=5079, threaded=True)"
+```
+Then open http://127.0.0.1:5079. Test logins live in `data/coaches.json` (ask the owner for passwords; never print or change them).
+Useful views: `coachfreeze` (admin), a head coach of Long Beach State, a coach of another program, and `dane.stanky` (demo viewer).
+Before committing, click through every page the change touches as an admin, a head coach and the demo viewer, at desktop and phone
+width, and check the server log for tracebacks.
+
+## Layout
+- `app.py` routes; `templates/` pages (shared hero `_page_hero.html`, top menu `_topnav.html`).
+- Data lives as files under `data/` (players, coaches, uploads) and is backed up to GitHub by `github_sync.py`.
+- `boxscores.py` season box scores and play-by-play (`data/boxscores/<program>/<year>.json`, `roster.json`), Season Stats tab.
+  Only programs listed in `data/sources.json` (keyed by the program's id in the app, e.g. `biola_university`) are used.
+- `winprob.py` win expectancy and WPA; `war.py` spring-only WAR; `runenv.py` run environment from tracked games.
+- `scrapers/` read each program's official athletics site (`data/sources.json`); run by `.github/workflows/scrape.yml`.
+  Run by hand: `pip install -r scrapers/requirements.txt && python -m scrapers.run --program biola_university`.
+- `demo/` the simulated Demo University (read-only; never real players).
+
+## Rules
+- Licensing (see the project doc "Data sources and licensing"): never commit raw third-party data (Baseball Savant CSVs, MLB
+  per-ball values); derived numbers only. No "Statcast" or "Baseball Savant" branding in the product. No real players in the demo.
+- No player photos are stored for scraped programs; roster data is number, position, class, height, weight and B/T only.
+- Fall games (July–December) never count toward a season record, run differential or spring stats.
+- Keep the design consistent with the existing pages (cards, Oswald/Barlow type, team theme colors).

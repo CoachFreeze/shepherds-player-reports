@@ -1,0 +1,3 @@
+# Only the scrapers need these (GitHub Actions installs them); the web app doesn't.
+beautifulsoup4>=4.12
+lxml>=5.0
