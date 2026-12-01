@@ -461,8 +461,9 @@ def inject_theme():
         out['wm_url'] = None
     try:
         out['nav_hitting'] = bool(prog) and plans.allowed(prog, 'hitting')
+        out['nav_games'] = bool(prog) and plans.allowed(prog, 'games')
     except Exception:
-        out['nav_hitting'] = bool(prog)
+        out['nav_hitting'] = out['nav_games'] = bool(prog)
     if prog:
         try:
             out['theme_css'] = theme.css(theme.for_program(prog)) + _TITLE_CSS
@@ -1050,8 +1051,9 @@ def team_dashboard(program):
         picker = team.stat_picker(side, ids)
         labels = {it['id']: it['label'] for _g, items in picker for it in items}
         pickers.append((side, {'picker': picker, 'metrics': team.goal_metric_options(side), 'selected': [labels.get(i, i) for i in ids]}))
-    return render_template('team_home.html', program=program, team_label=store.program_label(program), home=home, mode=mode, pickers=pickers,
-                           can_edit=not is_demo_viewer(), can_sched=not is_demo_viewer() and not is_assistant() and not is_player(),
+    games_ok = plans.allowed(program, 'games')
+    return render_template('team_home.html', program=program, team_label=store.program_label(program), home=home, mode=mode, pickers=pickers, games_ok=games_ok,
+                           can_edit=not is_demo_viewer(), can_sched=games_ok and not is_demo_viewer() and not is_assistant() and not is_player(),
                            is_admin=is_admin(), coach_key=session.get('coach') or '', msg=request.args.get('msg', '')[:200])
 
 
@@ -1061,6 +1063,8 @@ def team_dashboard(program):
 def team_sched_upload(program):
     """The head coach uploads the season schedule as a PDF (printed from the school athletics site). Replaces the schedule on file."""
     _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import schedule as _sched
     from urllib.parse import quote as _q
     back, _h, frag = (_safe_next(request.form.get('next')) or url_for('team_dashboard', program=program)).partition('#')
@@ -1630,8 +1634,8 @@ def _game_decorate(m, program):
 def team_games(program):
     """Schedule: every game of the season in date order. Played games open their Game Recap; scheduled games show when and where."""
     _team_ok(program)
-    if not plans.allowed(program, 'hitting'):
-        return _upgrade('hitting')
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import gamereport as gr
     import datetime as _dt
     import schedule as _sched
@@ -1923,8 +1927,8 @@ def _run_diff(played):
 def team_game_recap(program, gid):
     """Game Recap: final score and line score, top performers and key plays (view=performers / view=plays show the full lists)."""
     _team_ok(program)
-    if not plans.allowed(program, 'hitting'):
-        return _upgrade('hitting')
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import gamereport as gr
     import gamerecap
     import datetime as _dt
@@ -2129,6 +2133,8 @@ def team_catcher(program, key):
 @head_required
 def team_game_edit(program, gid):
     _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import gamereport as gr
     with github_sync.batch('Rename a game opponent'):
         res = gr.rename_game(program, gid, request.form.get('opponent', ''))
@@ -2147,6 +2153,8 @@ def team_game_edit(program, gid):
 @head_required
 def team_game_reschedule(program, gid):
     _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import gamereport as gr
     import datetime as _dt
     with github_sync.batch('Reschedule a game'):
@@ -2166,6 +2174,8 @@ def team_game_reschedule(program, gid):
 @head_required
 def team_game_delete(program, gid):
     _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import gamereport as gr
     with github_sync.batch('Delete a game'):
         n = gr.delete_game(program, gid)
@@ -2182,6 +2192,8 @@ def team_game_delete(program, gid):
 def team_sched_edit(program):
     """Edit (opponent, time, location, home/away) or reschedule (date, time) one scheduled game that has no pitch data yet."""
     _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import schedule as _sched
     f = request.form
     fields = {k: f[k] for k in ('opp', 'time', 'loc', 'at', 'date') if k in f}
@@ -2197,6 +2209,8 @@ def team_sched_edit(program):
 @head_required
 def team_sched_delete(program):
     _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import schedule as _sched
     with github_sync.batch('Remove a scheduled game'):
         ok = _sched.remove(program, request.form.get('sid', ''))
@@ -2209,6 +2223,8 @@ def team_sched_delete(program):
 @login_required
 def team_game_notes(program, gid):
     _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     side = request.form.get('side', '')
     if side not in ('us', 'opp'):
         abort(400)
@@ -2223,8 +2239,8 @@ def team_game_notes(program, gid):
 @login_required
 def team_game(program, gid):
     _team_ok(program)
-    if not plans.allowed(program, 'hitting'):
-        return _upgrade('hitting')
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import gamereport as gr
     import datetime as _dt
     gm = gr.find(program, gid)
@@ -2256,8 +2272,8 @@ def team_game(program, gid):
 def team_game_umpire(program, gid):
     """Staff-only home plate umpire report for one game: every called ball and strike graded against the zone."""
     _wl_ok(program)
-    if not plans.allowed(program, 'hitting'):
-        return _upgrade('hitting')
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import gamereport as gr
     import datetime as _dt
     import umpire
@@ -2282,6 +2298,8 @@ def team_game_umpire(program, gid):
 @upload_required
 def team_game_umpire_set(program, gid):
     _wl_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import umpire
     with github_sync.batch('Set the home plate umpire'):
         n = umpire.set_umpire(program, gid, request.form.get('umpire', ''))
@@ -2295,8 +2313,8 @@ def team_game_umpire_set(program, gid):
 @login_required
 def team_game_scorebook(program, gid):
     _team_ok(program)
-    if not plans.allowed(program, 'hitting'):
-        return _upgrade('hitting')
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     import gamereport as gr
     import datetime as _dt
     gm = gr.find(program, gid)
@@ -4150,7 +4168,7 @@ def _safe_wm(prog):
 
 
 def _bulk_ctx(prog):
-    return {'sources': [x for x in UPLOAD_SOURCES if x[0] == 'trackman'], 'programs': ([('shepherds', store.program_label('shepherds'))] + store.list_programs()) if is_admin() else None, 'prog': prog, 'prog_label': store.program_label(prog), 'theme_css': _safe_theme_css(prog), 'wm_url': _safe_wm(prog), 'nav_hitting': plans.allowed(prog, 'hitting'),
+    return {'sources': [x for x in UPLOAD_SOURCES if x[0] == 'trackman'], 'programs': ([('shepherds', store.program_label('shepherds'))] + store.list_programs()) if is_admin() else None, 'prog': prog, 'prog_label': store.program_label(prog), 'theme_css': _safe_theme_css(prog), 'wm_url': _safe_wm(prog), 'nav_hitting': plans.allowed(prog, 'hitting'), 'nav_games': plans.allowed(prog, 'games'),
             'opponents': sorted({e_.get('opponent') for e_ in uploadlog.entries(prog) if e_.get('opponent')})}
 
 
@@ -4163,7 +4181,7 @@ def _after_upload(results, was_first, prog=None):
     if _first_upload_done(results, was_first):
         store.set_coach_flag(session['coach'], 'uploaded_first', True)
         return redirect(url_for('dashboard') + '?tour=dash&first=1')
-    if prog and (request.form.get('session_type') or '').strip().title() == 'Intrasquad':
+    if prog and plans.allowed(prog, 'games') and (request.form.get('session_type') or '').strip().title() == 'Intrasquad':
         return redirect(url_for('team_games', program=prog, msg='Intrasquad uploaded. Its report is the top card under Intrasquads.') + '#intrasquads')
     if prog:                                   # straight to the team the file was uploaded to
         return redirect(url_for('team_dashboard', program=prog))
