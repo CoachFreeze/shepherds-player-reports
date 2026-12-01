@@ -3368,6 +3368,11 @@ def welcome_features():
     return _site_gate() or render_template('site_features.html', **marketing.context('features'))
 
 
+@app.route('/welcome/catching')
+def welcome_catching():
+    return _site_gate() or render_template('site_catching.html', **marketing.context('catching'))
+
+
 @app.route('/welcome/plans')
 def welcome_plans():
     return _site_gate() or render_template('site_plans.html', **marketing.context('plans'))

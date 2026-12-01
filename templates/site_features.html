@@ -8,8 +8,9 @@
   <div class="jump">{% for f in features %}<a class="tag" href="#{{ f.slug }}">{{ f.title }}</a>{% endfor %}</div>
   {% for f in features %}<div class="feat {{ 'flip' if loop.index is even }}" id="{{ f.slug }}"><div class="txt"><h3 style="font-size:30px;">{{ f.title }}</h3><p style="color:var(--muted);margin:8px 0 0;font-size:17px;">{{ f.pitch }}</p>
     <ul>{% for b in f.bullets %}<li>{{ b }}</li>{% endfor %}</ul><span class="tag">{{ f.plan }}</span>
+    {% if f.link %}<p style="margin:18px 0 0;"><a class="btn line sm" href="{{ url_for(f.link[0]) }}">{{ f.link[1] }}</a></p>{% endif %}
     {% if f.slug == 'home' %}<div class="mini">{{ shot('team_fall.jpg', 'Team Home in the fall') }}<small>The same page in the fall, built around development.</small></div>{% endif %}
     {% if f.slug == 'hitting' %}<div class="mini">{{ shot('swing.jpg', 'Team swing decisions') }}<small>Every swing and take for the whole team, from the catcher's view.</small></div>{% endif %}</div>
-    <div>{{ shot(f.img, f.title) }}</div></div>{% endfor %}</div></section>
+    <div>{% if f.slug == 'catching' and sample %}<div class="shot" style="padding:18px;"><p style="font:600 12px 'Oswald',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;">Receiving &middot; {{ sample.c.name }}, Demo University</p>{{ sample.zone_svg|safe }}<p style="font-size:12.5px;color:var(--muted);text-align:center;margin:8px 0 0;">Catcher's view of every borderline take. <span style="color:#2f9e6b;">&#9679;</span> called strike <span style="color:#8a97a0;">&#9675;</span> ball</p></div>{% else %}{{ shot(f.img, f.title) }}{% endif %}</div></div>{% endfor %}</div></section>
 <section class="band"><h2>See it with your own players</h2><p>Your {{ trial_days }}-day trial includes every feature on this page.</p><a class="btn" href="{{ url_for('welcome_signup') }}">Start free trial</a></section>
 {% endblock %}

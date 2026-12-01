@@ -94,6 +94,12 @@ FEATURES = [
                  'Built from the games and scrimmages you already tracked, so there is nothing extra to enter',
                  'Upload their roster PDF to fill in class years and handedness',
                  'A printable scouting book and private notes that carry into the next series'], 'img': 'scouting.jpg', 'plan': 'Program'},
+    {'slug': 'catching', 'title': 'Catching reports', 'pitch': 'What your catchers are worth behind the plate, game by game.',
+     'bullets': ['Receiving: extra strikes per 100 takes on borderline pitches, judged against your own umpires',
+                 'A catcher\'s-view zone chart of every borderline take, filterable by pitch type',
+                 'Pitch calling by count next to your program average, and results with him catching',
+                 'Every pitcher\'s strike %, whiff % and CSW % with each catcher, to set your batteries'],
+     'img': None, 'plan': 'In beta', 'link': ('welcome_catching', 'See catching in season')},
     {'slug': 'data', 'title': 'Your data, organized', 'pitch': 'The data management a staff never has time for, done for you.',
      'bullets': ['Trackman and Full Swing CSV files, matched to the right player automatically',
                  'Roster import from a PDF, Excel or CSV, with height, weight, class year and handedness',
@@ -106,6 +112,57 @@ FEATURES = [
      'bullets': ['Assistant coaches with their own logins, and you control uploading', 'Players can see only their own profile and reports (in beta)',
                  'Your school colors and logo on every page', 'Your data is private to your program'], 'img': None, 'plan': 'Assistants: 1 on Team, up to 5 on Program'},
 ]
+
+# ---------------------------------------------------------------- Catching reports in season (/welcome/catching)
+# The questions a staff asks about its catchers once games start, and the part of the report that answers each one.
+CATCHING_QUESTIONS = [
+    ('Who catches Friday\'s starter?', 'By pitcher', 'Strike %, whiff % and CSW % for every pitcher with each catcher, so you can pair your weekend arms with the catcher they pitch best to.'),
+    ('Are we stealing strikes or giving them away?', 'Receiving', 'Extra strikes per 100 takes on pitches near the edge, compared with how your own umpires call that same spot for everyone else on your staff.'),
+    ('Where in the zone is he losing them?', 'Zone chart', 'Every taken pitch near the zone from the catcher\'s view, filterable by pitch type, so bullpen receiving work goes to the spots that cost you.'),
+    ('Are we too predictable with two strikes?', 'Pitch calling', 'Fastball, breaking and offspeed mix in every count group, next to your program average.'),
+]
+
+# One week in season, Sunday to Friday.
+CATCHING_WEEK = [
+    ('Sunday', 'Upload the weekend', 'Drop in the game files from the series. Trackman already records the catcher on every pitch, so there is nothing extra to enter.'),
+    ('Monday', 'Read the receiving', 'The Catchers page ranks your catchers on extra strikes, and each profile shows exactly where in the zone the calls went.'),
+    ('Tuesday', 'Work the edges', 'Take the zone chart to bullpen day: the spots where he loses borderline strikes are the ones to receive.'),
+    ('Midweek', 'Set the batteries', 'Check each pitcher\'s numbers with each catcher before you name the midweek starter and plan the weekend.'),
+]
+
+CATCHING_NOTES = [
+    'Built from the Catcher name Trackman records on each pitch. Fill it in during games, scrimmages and intrasquads.',
+    'Only game, scrimmage and intrasquad pitches count. Bullpens rarely name a catcher and are not his game work.',
+    'Receiving is judged against your own umpires and your own staff\'s pitches, not a league average.',
+    'Ratings appear once a catcher has 25 borderline takes. Until then the numbers are shown as a rough picture.',
+    'Pitch calling reflects the whole battery, since a pitcher can shake off or call his own game.',
+]
+
+
+def catching_sample():
+    """A live sample report from the simulated Demo University (never real players): every catcher's receiving line, and the full
+    report for the catcher with the most rated borderline takes. None if the demo has no rated catcher."""
+    try:
+        import catcher
+        B = catcher.build('demo_university')
+    except Exception:
+        return None
+    cs = sorted(B['catchers'].values(), key=lambda c: -c['n'])
+    rated = [c for c in cs if c['recv']['rated']]
+    if not rated:
+        return None
+    # Feature the catcher with the stronger receiving, so the sample shows what "good" looks like next to a comparison.
+    top = max(rated, key=lambda c: c['recv']['per100'] if c['recv']['per100'] is not None else -99)
+    # The mid-season decision: how many more borderline strikes he gets than the other rated catcher(s).
+    others = [c for c in rated if c['key'] != top['key'] and c['recv']['per100'] is not None]
+    gap = None
+    if others and top['recv']['per100'] is not None:
+        low = min(others, key=lambda c: c['recv']['per100'])
+        gap = {'v': round(top['recv']['per100'] - low['recv']['per100'], 1), 'vs': low['name'].split()[-1]}
+    splits = [p for p in top['splits'] if p['name'] != top['name']]   # a catcher never "pitches to himself"; hide that quirk of the demo data
+    return {'catchers': cs, 'c': top, 'gap': gap, 'splits': splits, 'team_call': B['team_call'],
+            'zone_svg': catcher.zone_svg(top['recv']['points'], width=340), 'res_ids': catcher.RESULT_IDS[:6]}
+
 
 FAQ = [
     ('What data do I need?', 'A CSV export from your tracking system. Trackman and Full Swing files work today. Rosters can come from a PDF printed from your athletics site, or an Excel or CSV file.'),
@@ -183,5 +240,8 @@ def plan_bullets():
 
 def context(page=''):
     import datetime
-    return dict(brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
+    extra = {}
+    if page in ('catching', 'features'):
+        extra = dict(sample=catching_sample(), c_questions=CATCHING_QUESTIONS, c_week=CATCHING_WEEK, c_notes=CATCHING_NOTES)
+    return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
                 cmp=comparison(), year=datetime.date.today().year, page=page, public=is_public(), tagline=TAGLINE)
