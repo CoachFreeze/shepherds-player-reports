@@ -34,7 +34,7 @@ pts.forEach(function(p){p.addEventListener('mouseenter',function(){tip.textConte
 {% include '_catcher_calling.html' %}
 <h2 style="margin-top:16px;">Results with him catching{{ info('c_results') }}</h2>
 <div class="big">{% for id, lab in res_ids %}<div><b>{{ c.res[id] }}</b><span>{{ lab }}</span></div>{% endfor %}</div>
-<h2 style="margin-top:6px;">By pitcher{{ info('c_by_pitcher') }}</h2>
-<table class="tbl"><tr><th>Pitcher</th><th>Pitches</th><th>Strike %</th><th>Whiff %</th><th>CSW %</th></tr>{% for p in c.splits %}<tr><td>{{ p.name }}</td><td>{{ p.n }}</td><td>{{ p.strike }}</td><td>{{ p.whiff }}</td><td>{{ p.csw }}</td></tr>{% endfor %}</table>
-<p class="n" style="margin-top:8px;">Calling tendencies reflect the whole battery (pitcher and catcher together), since the pitcher can shake off or call his own game. It also depends on which pitchers he catches: check the By pitcher table before reading a gap as his choice.</p></div>
+<h2 style="margin-top:6px;">Batteries{{ info('c_by_pitcher') }}</h2>
+{% include '_catcher_batteries.html' %}
+<p class="n" style="margin-top:8px;">Calling tendencies reflect the whole battery (pitcher and catcher together), since the pitcher can shake off or call his own game. It also depends on which pitchers he catches: check the Batteries table before reading a gap as his choice.</p></div>
 </div>{% include '_info_ui.html' %}</body></html>

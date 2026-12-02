@@ -1,0 +1,22 @@
+{# Batteries on one catcher's page: each pitcher with him vs the same pitcher with the program's other catchers (catcher.batteries).
+   Needs c (a catcher from catcher.build). #}
+<style>
+.cb-sum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px;}
+.cb-sum>div{flex:1;min-width:150px;background:#f7f6f2;border-radius:10px;padding:10px 12px;}
+.cb-sum b{font:700 24px Oswald,sans-serif;display:block;line-height:1.15;} .cb-sum span{font-size:11.5px;color:#6b7680;}
+.cb-t{display:inline-block;font:600 11px Barlow,sans-serif;border-radius:999px;padding:2px 8px;white-space:nowrap;background:#f1f3f4;color:#6b7680;margin-left:6px;vertical-align:1px;}
+.cb-t.better{background:#e3f3ea;color:#1d7a4f;} .cb-t.worse{background:#f8e4e0;color:#b3402f;}
+.cb-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.cb-tbl td.cb-g{white-space:nowrap;} .cb-tbl tr.dim td{color:#9aa3aa;}
+</style>
+{% set B = c.bat %}{% set S = B.sum %}
+{% if S %}<div class="cb-sum">
+  <div><b class="{{ 'pos' if S.csw_tag == 'better' else 'neg' if S.csw_tag == 'worse' }}">{{ '%+.1f'|format(S.csw_d) }}</b><span>CSW points vs your other catchers</span>{% if S.csw_tag != 'avg' %}<span class="cb-t {{ S.csw_tag }}">{{ '▲ Better' if S.csw_tag == 'better' else '▼ Worse' }}</span>{% endif %}</div>
+  {% if S.saved is not none %}<div><b class="{{ 'pos' if S.saved_tag == 'better' else 'neg' if S.saved_tag == 'worse' }}">{{ '%+.2f'|format(S.saved) }}</b><span>Runs saved per 100 pitches</span>{% if S.saved_tag != 'avg' %}<span class="cb-t {{ S.saved_tag }}">{{ '▲ Better' if S.saved_tag == 'better' else '▼ Worse' }}</span>{% endif %}</div>{% endif %}
+  <div><b>{{ S.pitchers }}</b><span>Pitcher{{ 's' if S.pitchers != 1 }} compared ({{ S.n }} pitches with him)</span></div></div>
+{% else %}<p class="n">No pitcher has thrown at least 40 pitches both to him and to another catcher yet, so there's no fair comparison. The table shows what there is so far.</p>{% endif %}
+{% if B.rows %}<div class="cb-wrap"><table class="tbl cb-tbl"><tr><th>Pitcher</th><th title="Pitches this pitcher threw to him">With him</th><th title="Pitches this pitcher threw to your other catchers">With others</th><th>CSW % with him</th><th>CSW % with others</th><th>Gap</th><th title="Runs to the hitter with your other catchers minus with him, per 100 pitches. Positive is good for this battery.">Runs saved /100</th></tr>
+{% for r in B.rows %}<tr class="{{ 'dim' if not r.enough }}"><td>{{ r.pitcher }}</td><td>{{ r.n }}</td><td>{{ r.n_other or '–' }}</td><td>{{ r.csw }}</td><td>{{ r.csw_other if r.csw_other is defined else '–' }}</td>
+  <td class="cb-g">{% if r.csw_d is defined %}{{ '%+.1f'|format(r.csw_d) }}{% endif %}{% if not r.n_other %}<span class="cb-t">Only him</span>{% elif not r.enough %}<span class="cb-t">Few</span>{% elif r.tag != 'avg' %}<span class="cb-t {{ r.tag }}">{{ '▲ Better' if r.tag == 'better' else '▼ Worse' }}</span>{% else %}<span class="cb-t">Avg</span>{% endif %}</td>
+  <td>{{ '%+.2f'|format(r.saved) if r.enough and r.saved is defined else '–' }}</td></tr>{% endfor %}</table></div>{% endif %}
+<p class="n" style="margin-top:8px;">Each pitcher is compared with himself: his pitches to {{ c.name.split()[0] }} against his pitches to your other catchers, so pitcher quality doesn't count for or against him. A pairing is compared once both sides have 40 pitches; Better or Worse means the gap is unlikely to be chance (90% confidence). Runs saved counts balls and strikes by the count and contact by exit velocity and launch angle, so it needs no tagged results. Opponents, umpires and matchups still add noise, so give small gaps time.</p>

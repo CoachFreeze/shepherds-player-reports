@@ -98,9 +98,9 @@ INFO = {
         'Counted across every pitch to him: strike %, zone %, first-pitch strike %, whiff %, chase %, CSW % (called strikes plus whiffs), hard-hit % allowed and average exit velocity allowed.',
         'It is the overall picture of how his games went. Pitcher quality has a large effect, so read it next to the by-pitcher table.'),
     'c_by_pitcher': (
-        'How each pitcher did with him behind the plate.',
-        'His pitches are split by the pitcher who threw them and summarized as strike %, whiff % and CSW %.',
-        'It shows which pairings work best and where a catcher and a pitcher might not be on the same page.'),
+        'How each pitcher does with him behind the plate, compared with the same pitcher throwing to your other catchers.',
+        "Each pitcher is compared with himself, so a catcher who catches your best arms gets no credit for it. Two measures: CSW % (called strikes plus whiffs) and runs saved per 100 pitches, which values every ball and strike by the count and every ball in play by exit velocity and launch angle, so it needs no tagged results. A pairing is compared once both sides have 40 pitches, and is marked Better or Worse when the gap is unlikely to be chance (90% confidence). The summary at the top pools his pairings, weighted by sample.",
+        'It shows which batteries work best, so you can pair your starters with the catcher they pitch best to. Opponents, umpires and matchups add noise, so small gaps need time.'),
 }
 
 
