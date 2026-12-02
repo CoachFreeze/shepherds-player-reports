@@ -229,7 +229,45 @@ def calling(rows):
     def pct(d, f):
         return round(100 * d[f] / d['n'], 1) if d['n'] else None
     return {'overall': {f: pct(tot, f) for f in ('Fastball', 'Breaking', 'Offspeed', 'Other')}, 'n': tot['n'],
-            'bands': [{'name': BAND_NAMES[i], 'n': m['n'], **{f: pct(m, f) for f in ('Fastball', 'Breaking', 'Offspeed')}} for i, m in enumerate(mix)]}
+            'bands': [{'name': BAND_NAMES[i], 'n': m['n'], 'k': {f: m[f] for f in CALL_FAMS}, **{f: pct(m, f) for f in CALL_FAMS}}
+                      for i, m in enumerate(mix)]}
+
+
+CALL_FAMS = ('Fastball', 'Breaking', 'Offspeed')
+MIN_CALL_N = 30     # pitches in a count group (his and the rest of the program's) before he is called above or below
+CALL_Z = 1.645      # two-sided 90%: a gap this many standard errors from the rest of the program is "above" or "below"
+_FAM_WORD = {'Fastball': 'fastballs', 'Breaking': 'breaking balls', 'Offspeed': 'offspeed pitches'}
+_BAND_WORD = ['on the first pitch', 'when the pitcher is ahead', 'in even counts', 'when the hitter is ahead', 'with two strikes']
+
+
+def compare_calling(mine, rest):
+    """His mix in each count group next to the rest of the program's catchers (everyone but him, so his own pitches don't pull the
+    baseline toward him). Each family is tagged 'above', 'avg' or 'below' with a two-proportion z-test, or 'small' when either side has
+    fewer than MIN_CALL_N pitches in that count group. Returns None when nobody else has caught."""
+    if not rest or not rest['n']:
+        return None
+    bands, notes = [], []
+    for i, (a, b) in enumerate(zip(mine['bands'], rest['bands'])):
+        tags, diff = {}, {}
+        for f in CALL_FAMS:
+            if a[f] is None or b[f] is None:
+                tags[f], diff[f] = 'small', None
+                continue
+            diff[f] = round(a[f] - b[f], 1)
+            if a['n'] < MIN_CALL_N or b['n'] < MIN_CALL_N:
+                tags[f] = 'small'
+                continue
+            p = (a['k'][f] + b['k'][f]) / (a['n'] + b['n'])
+            se = math.sqrt(p * (1 - p) * (1 / a['n'] + 1 / b['n'])) if 0 < p < 1 else 0
+            z = (a[f] - b[f]) / 100 / se if se else 0
+            tags[f] = 'above' if z >= CALL_Z else 'below' if z <= -CALL_Z else 'avg'
+            if tags[f] != 'avg':
+                notes.append((abs(z), '%s %s %s (%.0f%% vs %.0f%%)' % ('More' if tags[f] == 'above' else 'Fewer', _FAM_WORD[f], _BAND_WORD[i], a[f], b[f])))
+        top = max(CALL_FAMS, key=lambda f: b[f] or 0)
+        bands.append({'name': a['name'], 'n': a['n'], 'rest_n': b['n'], 'mine': {f: a[f] for f in CALL_FAMS},
+                      'rest': {f: b[f] for f in CALL_FAMS}, 'tags': tags, 'diff': diff, 'usual': top})
+    return {'bands': bands, 'notes': [t for _, t in sorted(notes, reverse=True)][:3], 'rest_n': rest['n'],
+            'enough': any(t != 'small' for b in bands for t in b['tags'].values())}
 
 
 RESULT_IDS = [('strike_pct', 'Strike %'), ('zone_pct', 'Zone %'), ('fps_pct', 'First-pitch strike %'), ('whiff_pct', 'Whiff %'), ('chase_pct', 'Chase %'),
@@ -262,8 +300,9 @@ def build(program):
     out = {}
     for k, c in cs.items():
         rows = c['rows']
+        rest = [r for k2, c2 in cs.items() if k2 != k for r in c2['rows']]
         out[k] = {'key': k, 'name': c['name'], 'n': len(rows), 'games': len({d for d in c['dates'] if d}), 'pitchers': len(c['pitchers']),
-                  'recv': receiving(rows, model), 'arm': arm(rows), 'call': calling(rows), 'res': results(rows), 'splits': pitcher_split(c)}
+                  'recv': receiving(rows, model), 'arm': arm(rows), 'call': calling(rows), 'call_cmp': compare_calling(calling(rows), calling(rest)), 'res': results(rows), 'splits': pitcher_split(c)}
     return {'catchers': out, 'team_call': team_call, 'model': model, 'n_rows': len(all_rows)}
 
 
