@@ -77,7 +77,7 @@
   .form i.W{background:var(--good);} .form i.L{background:var(--bad);} .form i.T{background:#9aa7ae;}
   .lg{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px 14px;background:#f6f9fa;border-radius:12px;text-decoration:none;}
   .lg:hover{background:#eef3f5;} .lg .sc{font:700 24px 'Oswald',sans-serif;} .lg .sc.W{color:var(--good);} .lg .sc.L{color:var(--bad);} .lg small{color:var(--muted);display:block;font-size:12.5px;}
-  .res{margin-top:12px;} .res a{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #f0f3f4;text-decoration:none;font-size:13.5px;} .res a:hover b{text-decoration:underline;}
+  .res{margin-top:12px;} .res a,.res>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #f0f3f4;text-decoration:none;font-size:13.5px;} .res a:hover b{text-decoration:underline;}
   .res .r{font-weight:700;} .res .r.W{color:var(--good);} .res .r.L{color:var(--bad);}
   .av{font:700 11px 'Barlow',sans-serif;border-radius:999px;padding:3px 9px;white-space:nowrap;} .av.y{background:#e3f4ea;color:#1f7d55;} .av.n{background:#fbe6e3;color:#b0483a;}
   .hc a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#f6f9fa;margin-bottom:6px;text-decoration:none;}
@@ -123,7 +123,7 @@
   </div>
 
   {% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
-  {% if D.ask_schedule %}<section class="sec" id="schedule"><div class="ask"><div><h3>Upload your {{ D.spring_year }} spring schedule</h3>
+  {% if D.ask_schedule and games_ok %}<section class="sec" id="schedule"><div class="ask"><div><h3>Upload your {{ D.spring_year }} spring schedule</h3>
         <p>{% if can_sched %}Print the schedule page from your school's athletics site to PDF and upload it here. It fills in the <a href="{{ url_for('team_games', program=program) }}">Schedule</a> tab, and each game you upload links to its Game Recap.{% else %}Your head coach can upload the spring schedule as a PDF. It fills in the <a href="{{ url_for('team_games', program=program) }}">Schedule</a> tab.{% endif %}</p></div>
       {% if can_sched %}<form class="upl" method="post" enctype="multipart/form-data" action="{{ url_for('team_sched_upload', program=program) }}"><input type="hidden" name="next" value="{{ url_for('team_games', program=program) }}"><input type="file" name="schedule_file" accept=".pdf,application/pdf" required aria-label="Schedule PDF"><button>Upload PDF</button></form>{% endif %}</div></section>{% endif %}
 
@@ -160,9 +160,9 @@
       <div class="blk"><div class="sec-h"><h2>Record</h2><p>Games with stored pitches this season</p></div>
         <div class="card">{% if G.played %}<div class="rec"><div class="wl">{{ G.w }}&ndash;{{ G.l }}{% if G.t %}&ndash;{{ G.t }}{% endif %}<small>W&ndash;L</small></div><div><div class="side-t" style="margin-bottom:6px;">Last {{ G.form|length }}</div><div class="form">{% for r in G.form %}<i class="{{ r }}">{{ r }}</i>{% endfor %}</div></div></div>
           {% set lg = G.last %}{% set r = 'W' if lg.us > lg.them else ('L' if lg.us < lg.them else 'T') %}
-          <a class="lg" href="{{ url_for('team_game_scorebook', program=program, gid=lg.gid) }}"><div class="sc {{ r }}">{{ r }} {{ lg.us }}&ndash;{{ lg.them }}</div><div><b>Latest: vs {{ lg.opp }}</b><small>{{ lg.date_s }}{% if lg.partial %} &middot; one side's pitches only{% endif %} &middot; open the game report</small></div></a>
-          <div class="res">{% for g in G.played[1:6] %}{% set r = 'W' if g.us > g.them else ('L' if g.us < g.them else 'T') %}<a href="{{ url_for('team_game_scorebook', program=program, gid=g.gid) }}"><span><b>{{ g.opp }}</b> <small style="display:inline;color:var(--muted);">{{ g.date_s }}</small></span><span class="r {{ r }}">{{ r }} {{ g.us }}&ndash;{{ g.them }}</span></a>{% endfor %}</div>
-          <p class="note"><a class="more" href="{{ url_for('team_games', program=program) }}">All game reports &rarr;</a></p>
+          <{{ 'a' if games_ok else 'div' }} class="lg"{% if games_ok %} href="{{ url_for('team_game_scorebook', program=program, gid=lg.gid) }}"{% endif %}><div class="sc {{ r }}">{{ r }} {{ lg.us }}&ndash;{{ lg.them }}</div><div><b>Latest: vs {{ lg.opp }}</b><small>{{ lg.date_s }}{% if lg.partial %} &middot; one side's pitches only{% endif %}{% if games_ok %} &middot; open the game report{% endif %}</small></div></{{ 'a' if games_ok else 'div' }}>
+          <div class="res">{% for g in G.played[1:6] %}{% set r = 'W' if g.us > g.them else ('L' if g.us < g.them else 'T') %}<{{ 'a' if games_ok else 'div' }}{% if games_ok %} href="{{ url_for('team_game_scorebook', program=program, gid=g.gid) }}"{% endif %}><span><b>{{ g.opp }}</b> <small style="display:inline;color:var(--muted);">{{ g.date_s }}</small></span><span class="r {{ r }}">{{ r }} {{ g.us }}&ndash;{{ g.them }}</span></{{ 'a' if games_ok else 'div' }}>{% endfor %}</div>
+          {% if games_ok %}<p class="note"><a class="more" href="{{ url_for('team_games', program=program) }}">All game reports &rarr;</a></p>{% endif %}
         {% else %}<p class="empty">No games uploaded this season yet. Once games come in, the record, latest game and results show here.</p>{% endif %}</div></div>
       <div class="blk"><div class="sec-h"><h2>Season Line</h2><p>Results-based numbers need tagged games</p></div>
         <div class="card"><div class="side-t">Pitching</div><div class="strip">{% for l, v, d in L.pit %}<div class="st" title="{{ d }}"><div class="l">{{ l }}</div><div class="v{{ ' na' if v is none }}">{{ v if v is not none else 'needs tagging' if l in ('Runs / 9', 'FIP') else '–' }}</div></div>{% endfor %}</div>

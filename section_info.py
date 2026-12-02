@@ -90,8 +90,8 @@ INFO = {
         'Looks at pitches the hitter took, near the edge of the zone. Each is compared with how often pitches that same distance from the edge are called strikes across the whole program. The difference, per 100 takes, is Extra strikes. Under 25 borderline takes it is only a rough picture.',
         'A strike on a borderline pitch changes the count and the at-bat, so catchers who win those calls are worth real runs to a staff.'),
     'c_pitch_calling': (
-        'What gets thrown while he is catching, by count, next to the program average.',
-        'Pitches are grouped into fastballs (including cutters and sinkers), breaking balls and offspeed pitches, and shown as a share in each count group. The grey numbers are the program-wide mix.',
+        'What gets thrown while he is catching in each count, and whether he calls more or less of each pitch family than the rest of the program.',
+        "Pitches are grouped into fastballs (including cutters and sinkers), breaking balls and offspeed pitches, and shown as a share in each count group. The thin bar under each count is the mix for every other catcher in the program, so his own pitches don't pull the comparison toward him. Each family is marked Above or Below when the gap is big enough to be unlikely by chance (a two-proportion test at 90% confidence), Avg when it isn't, and Few when either side has under 30 pitches in that count.",
         'It shows his tendencies: whether he is predictable in certain counts or leans on one family. The pitcher can shake off or call his own game, so it reflects the whole battery.'),
     'c_results': (
         'The results of the pitches thrown while he was catching.',

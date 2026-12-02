@@ -39,7 +39,7 @@ PILLARS = [
     ]),
     ('Data management', 'Every pitch filed, found and shared in one place.', [
         'Upload the CSV your tracking system already makes; players are matched for you',
-        'Rosters, schedules and seasons kept in order, with nothing deleted and every season one click away',
+        'Rosters and seasons kept in order, with nothing deleted and every season one click away',
         'One login per coach, with you deciding who can upload, edit or see what',
     ]),
 ]
@@ -88,12 +88,18 @@ FEATURES = [
      'bullets': ['Upload your schedule as a PDF from your athletics site and every game fills in',
                  'Game Recap with line score, top performers on both sides and the key plays',
                  'A scorecard built from the pitch data, with pitch counts, substitutions and runners',
-                 'An umpire recap for your staff that grades every called ball and strike'], 'img': 'recap.jpg', 'plan': 'Team and Program'},
+                 'An umpire recap for your staff that grades every called ball and strike'], 'img': 'recap.jpg', 'plan': 'Program'},
     {'slug': 'scouting', 'title': 'Opponent scouting', 'pitch': 'A scouting page for every team you face.',
      'bullets': ['A dashboard per opponent, with their pitchers and hitters side by side',
                  'Built from the games and scrimmages you already tracked, so there is nothing extra to enter',
                  'Upload their roster PDF to fill in class years and handedness',
                  'A printable scouting book and private notes that carry into the next series'], 'img': 'scouting.jpg', 'plan': 'Program'},
+    {'slug': 'catching', 'title': 'Catching reports', 'pitch': 'What your catchers are worth behind the plate, game by game.',
+     'bullets': ['Receiving: extra strikes per 100 takes on borderline pitches, judged against your own umpires',
+                 'A catcher\'s-view zone chart of every borderline take, filterable by pitch type',
+                 'Pitch calling by count next to your other catchers, with each count marked above, average or below',
+                 'Every pitcher\'s strike %, whiff % and CSW % with each catcher, to set your batteries'],
+     'img': None, 'plan': 'In beta', 'link': ('welcome_catching', 'See catching in season')},
     {'slug': 'data', 'title': 'Your data, organized', 'pitch': 'The data management a staff never has time for, done for you.',
      'bullets': ['Trackman and Full Swing CSV files, matched to the right player automatically',
                  'Roster import from a PDF, Excel or CSV, with height, weight, class year and handedness',
@@ -106,6 +112,56 @@ FEATURES = [
      'bullets': ['Assistant coaches with their own logins, and you control uploading', 'Players can see only their own profile and reports (in beta)',
                  'Your school colors and logo on every page', 'Your data is private to your program'], 'img': None, 'plan': 'Assistants: 1 on Team, up to 5 on Program'},
 ]
+
+# ---------------------------------------------------------------- Catching reports in season (/welcome/catching)
+# The questions a staff asks about its catchers once games start, and the part of the report that answers each one.
+CATCHING_QUESTIONS = [
+    ('Are we too predictable with two strikes?', 'Pitch calling', 'His fastball, breaking and offspeed mix in every count, next to your other catchers, with each count marked above, average or below.'),
+    ('Who catches Friday\'s starter?', 'By pitcher', 'Strike %, whiff % and CSW % for every pitcher with each catcher, so you can pair your weekend arms with the catcher they pitch best to.'),
+    ('Are we stealing strikes or giving them away?', 'Receiving', 'Extra strikes per 100 takes on pitches near the edge, compared with how your own umpires call that same spot for everyone else on your staff.'),
+    ('Where in the zone is he losing them?', 'Zone chart', 'Every taken pitch near the zone from the catcher\'s view, filterable by pitch type, so bullpen receiving work goes to the spots that cost you.'),
+]
+
+# One week in season, Sunday to Friday.
+CATCHING_WEEK = [
+    ('Sunday', 'Upload the weekend', 'Drop in the game files from the series. Trackman already records the catcher on every pitch, so there is nothing extra to enter.'),
+    ('Monday', 'Check the tendencies', 'Pitch calling flags the counts where a catcher\'s mix stands out from the rest of your staff, before an opponent\'s scouting report does.'),
+    ('Tuesday', 'Work the edges', 'Receiving shows where in the zone he wins and loses borderline strikes. Those spots are the bullpen work.'),
+    ('Midweek', 'Set the batteries', 'Check each pitcher\'s numbers with each catcher before you name the midweek starter and plan the weekend.'),
+]
+
+CATCHING_NOTES = [
+    'Built from the Catcher name Trackman records on each pitch. Fill it in during games, scrimmages and intrasquads.',
+    'Only game, scrimmage and intrasquad pitches count. Bullpens rarely name a catcher and are not his game work.',
+    'Receiving is judged against your own umpires and your own staff\'s pitches, not a league average.',
+    'Ratings appear once a catcher has 25 borderline takes. Until then the numbers are shown as a rough picture.',
+    'Pitch calling compares each catcher with the rest of your catchers. A count is only marked above or below when the gap is unlikely to be chance and both sides have 30 or more pitches there.',
+    'Pitch calling reflects the whole battery, since a pitcher can shake off or call his own game.',
+]
+
+
+def catching_sample():
+    """A live sample report from the simulated Demo University (never real players): every catcher's receiving line, and the full
+    report for the catcher whose pitch calling stands out most. None if the demo has no rated catcher."""
+    try:
+        import catcher
+        B = catcher.build('demo_university')
+    except Exception:
+        return None
+    cs = sorted(B['catchers'].values(), key=lambda c: -c['n'])
+    rated = [c for c in cs if c['recv']['rated']]
+    if not rated:
+        return None
+    # Feature the catcher whose pitch calling stands out most from the rest of the staff (most counts marked above or below);
+    # ties go to the smaller sample, the catcher being compared with the regular, then to receiving.
+    def flags(c):
+        cmp = c.get('call_cmp') or {}
+        return sum(t in ('above', 'below') for b in cmp.get('bands', []) for t in b['tags'].values())
+    top = max(rated, key=lambda c: (flags(c), -c['n'], c['recv']['per100'] if c['recv']['per100'] is not None else -99))
+    splits = [p for p in top['splits'] if p['name'] != top['name']]   # a catcher never "pitches to himself"; hide that quirk of the demo data
+    return {'catchers': cs, 'c': top, 'splits': splits, 'team_call': B['team_call'],
+            'zone_svg': catcher.zone_svg(top['recv']['points'], width=340), 'res_ids': catcher.RESULT_IDS[:6]}
+
 
 FAQ = [
     ('What data do I need?', 'A CSV export from your tracking system. Trackman and Full Swing files work today. Rosters can come from a PDF printed from your athletics site, or an Excel or CSV file.'),
@@ -134,7 +190,9 @@ def _limit_rows():
         ('Download and print reports', [yes(P[k]['download']) for k in keys]),
         ('Pick your own stats', [yes(P[k]['custom_stats']) for k in keys]),
         ('Hitter profiles and team hitting', [yes(P[k]['hitting']) for k in keys]),
-        ('Schedule and game recaps', [yes(P[k]['hitting']) for k in keys]),
+        ('Schedule and game recaps', [yes(P[k]['games']) for k in keys]),
+        ('Season Stats from official box scores', [yes(P[k]['games']) for k in keys]),
+        ('Umpire tracking', [yes(P[k]['games']) for k in keys]),
         ('Team roster upload', [yes(P[k]['roster_upload']) for k in keys]),
         ('Opponent scouting', [yes(P[k]['scouting']) for k in keys]),
     ]
@@ -169,7 +227,8 @@ def plan_bullets():
             b.append('Pick your own stats')
         if p['hitting']:
             b.append('Hitter profiles and swing decisions')
-            b.append('Schedule and game recaps')
+        if p['games']:
+            b.append('Schedule, game recaps, Season Stats and umpire tracking')
         if p['roster_upload']:
             b.append('Team roster upload')
         if p['scouting']:
@@ -180,5 +239,8 @@ def plan_bullets():
 
 def context(page=''):
     import datetime
-    return dict(brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
+    extra = {}
+    if page in ('catching', 'features'):
+        extra = dict(sample=catching_sample(), c_questions=CATCHING_QUESTIONS, c_week=CATCHING_WEEK, c_notes=CATCHING_NOTES)
+    return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
                 cmp=comparison(), year=datetime.date.today().year, page=page, public=is_public(), tagline=TAGLINE)

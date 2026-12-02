@@ -3,6 +3,8 @@
 Flask + Jinja app (Baseball Savant-style player and team pages for college programs), deployed on Render from `main`.
 Render auto-deploys every push to `main`, so **never push straight to main**: work on a branch, push it, and let the owner merge.
 
+**Before making changes, read `docs/project-history.md` and `docs/data-sources-and-licensing.md`.**
+
 ## Run it locally
 ```
 pip install -r requirements.txt
