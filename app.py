@@ -2117,7 +2117,7 @@ def team_catchers(program):
     g.theme_program = program
     B = catcher.build(program)
     cs = sorted(B['catchers'].values(), key=lambda c: -c['n'])
-    return render_template('catchers.html', program=program, team_label=store.program_label(program), catchers=cs, team_call=B['team_call'])
+    return render_template('catchers.html', program=program, team_label=store.program_label(program), catchers=cs, team_call=B['team_call'], batteries=B['batteries'])
 
 
 @app.route('/team/<program>/catchers/<key>')

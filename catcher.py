@@ -290,6 +290,88 @@ def pitcher_split(c):
     return sorted(out, key=lambda x: -x['n'])
 
 
+# ---------------------------------------------------------------- batteries: each pitcher with this catcher vs with the others
+MIN_BAT = 40        # pitches a pitcher needs with this catcher AND with the others before that pairing is compared
+BAT_Z = 1.645       # two-sided 90%, as for pitch calling
+
+
+def _bat_pitch(r, env):
+    """(csw 0/1, runs to the hitter or None) for one pitch."""
+    import grades
+    oc = e._outcome(r)
+    return (1 if oc in ('cs', 'whiff') else 0), grades._pitch_rv(r, env)
+
+
+def _bat_line(vals):
+    n = len(vals)
+    csw = sum(c for c, _ in vals) / n
+    rvs = [v for _, v in vals if v is not None]
+    m = sum(rvs) / len(rvs) if rvs else None
+    var = (sum((v - m) ** 2 for v in rvs) / (len(rvs) - 1)) if len(rvs) > 1 else None
+    return {'n': n, 'csw': csw, 'rv': m, 'rv_var': var, 'rv_n': len(rvs)}
+
+
+def _tag(z):
+    return 'better' if z >= BAT_Z else 'worse' if z <= -BAT_Z else 'avg'
+
+
+def batteries(cs):
+    """For every catcher, how each pitcher does with him compared with the same pitcher throwing to the program's other catchers.
+    Comparing a pitcher with himself takes out pitcher quality (a starting catcher catches the best arms). Two measures:
+    CSW % (called strikes + whiffs) and runs saved per 100 pitches (grades._pitch_rv: balls and strikes by count, contact by exit
+    velocity and launch angle, so no tagging is needed). A pairing counts once both sides have MIN_BAT pitches. The catcher's summary
+    pools his pairings, weighted by each pairing's harmonic-mean sample, and is marked better or worse at 90% confidence.
+    Returns {catcher key: {'rows': [...], 'sum': {...} or None}} and the pitcher x catcher matrix."""
+    import runenv
+    env = runenv.environment()
+    by = {}                                            # pitcher -> catcher key -> [(csw, rv)]
+    for k, c in cs.items():
+        for r in c['rows']:
+            p = display(r.get('Pitcher') or '')
+            if not p or _key(p) == k:                      # a catcher is never "pitching to himself"
+                continue
+            by.setdefault(p, {}).setdefault(k, []).append(_bat_pitch(r, env))
+    out = {k: {'rows': [], 'sum': None} for k in cs}
+    matrix = {}
+    for p, d in by.items():
+        for k, mine in d.items():
+            others = [v for k2, vs in d.items() if k2 != k for v in vs]
+            a = _bat_line(mine)
+            row = {'pitcher': p, 'n': a['n'], 'n_other': len(others), 'csw': round(100 * a['csw'], 1), 'enough': False}
+            if others:
+                b = _bat_line(others)
+                row.update(csw_other=round(100 * b['csw'], 1), csw_d=round(100 * (a['csw'] - b['csw']), 1) + 0.0)
+                if a['rv'] is not None and b['rv'] is not None:
+                    row['saved'] = round(-100 * (a['rv'] - b['rv']), 2) + 0.0        # runs saved per 100 pitches: positive is good for the battery
+                if a['n'] >= MIN_BAT and len(others) >= MIN_BAT:
+                    row['enough'] = True
+                    pc = (a['csw'] * a['n'] + b['csw'] * b['n']) / (a['n'] + b['n'])
+                    se = math.sqrt(pc * (1 - pc) * (1 / a['n'] + 1 / b['n'])) if 0 < pc < 1 else 0
+                    row['csw_se'] = se
+                    row['tag'] = _tag((a['csw'] - b['csw']) / se) if se else 'avg'
+                    if a['rv_var'] is not None and b['rv_var'] is not None:
+                        row['rv_se'] = math.sqrt(a['rv_var'] / a['rv_n'] + b['rv_var'] / b['rv_n'])
+                    row['w'] = 2 / (1 / a['n'] + 1 / b['n'])
+            out[k]['rows'].append(row)
+            matrix.setdefault(p, {})[k] = row
+    for k, o in out.items():
+        o['rows'].sort(key=lambda r: (not r['enough'], -r['n']))
+        used = [r for r in o['rows'] if r['enough']]
+        if not used:
+            continue
+        W = sum(r['w'] for r in used)
+        csw = sum(r['w'] * r['csw_d'] for r in used) / W
+        se = math.sqrt(sum((r['w'] * r['csw_se'] * 100) ** 2 for r in used)) / W
+        rvu = [r for r in used if 'saved' in r and 'rv_se' in r]
+        sv = sum(r['w'] * r['saved'] for r in rvu) / sum(r['w'] for r in rvu) if rvu else None
+        sv_se = (math.sqrt(sum((r['w'] * r['rv_se'] * 100) ** 2 for r in rvu)) / sum(r['w'] for r in rvu)) if rvu else None
+        o['sum'] = {'pitchers': len(used), 'n': sum(r['n'] for r in used), 'csw_d': round(csw, 1) + 0.0, 'csw_tag': _tag(csw / se) if se else 'avg',
+                    'saved': None if sv is None else round(sv, 2) + 0.0, 'saved_tag': _tag(sv / sv_se) if sv is not None and sv_se else 'avg'}
+    # pitchers with at least one fair comparison first, then by pitches
+    pitchers = sorted(matrix, key=lambda p: (not any(r['enough'] for r in matrix[p].values()), -sum(r['n'] for r in matrix[p].values())))
+    return out, {'pitchers': pitchers, 'cells': matrix}
+
+
 # ---------------------------------------------------------------- everything for one program
 @cache.memo
 def build(program):
@@ -297,13 +379,14 @@ def build(program):
     all_rows = [r for c in cs.values() for r in c['rows']]
     model = fit_zone_model(_takes(all_rows))
     team_call = calling(all_rows)
+    bat, matrix = batteries(cs)
     out = {}
     for k, c in cs.items():
         rows = c['rows']
         rest = [r for k2, c2 in cs.items() if k2 != k for r in c2['rows']]
         out[k] = {'key': k, 'name': c['name'], 'n': len(rows), 'games': len({d for d in c['dates'] if d}), 'pitchers': len(c['pitchers']),
-                  'recv': receiving(rows, model), 'arm': arm(rows), 'call': calling(rows), 'call_cmp': compare_calling(calling(rows), calling(rest)), 'res': results(rows), 'splits': pitcher_split(c)}
-    return {'catchers': out, 'team_call': team_call, 'model': model, 'n_rows': len(all_rows)}
+                  'recv': receiving(rows, model), 'arm': arm(rows), 'call': calling(rows), 'call_cmp': compare_calling(calling(rows), calling(rest)), 'res': results(rows), 'splits': pitcher_split(c), 'bat': bat[k]}
+    return {'catchers': out, 'team_call': team_call, 'model': model, 'n_rows': len(all_rows), 'batteries': matrix}
 
 
 def key_for(name, program):

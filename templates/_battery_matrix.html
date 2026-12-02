@@ -1,0 +1,27 @@
+{# Pitcher x catcher grid for the Catchers page: each cell is the pitcher with that catcher vs with the program's other catchers.
+   Needs catchers (list, most pitches first), batteries (catcher.build()['batteries']) and program. Only pitchers who have thrown to
+   two or more catchers are listed. #}
+{% set ns = namespace(rows=[]) %}
+{% for p in batteries.pitchers %}{% if batteries.cells[p]|length > 1 %}{% set ns.rows = ns.rows + [p] %}{% endif %}{% endfor %}
+<style>
+.bm-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(26,31,36,.08);}
+.bm{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;}
+.bm th{font:600 11px Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#6b7680;padding:10px 8px;background:#f1f3f4;text-align:center;white-space:nowrap;}
+.bm th:first-child,.bm td:first-child{text-align:left;padding-left:14px;position:sticky;left:0;background:#fff;z-index:1;} .bm th:first-child{background:#f1f3f4;}
+.bm td{border-top:1px solid #eef0f1;padding:6px;text-align:center;font-size:13.5px;white-space:nowrap;}
+.bm .c{border-radius:8px;padding:6px 8px;min-width:78px;display:inline-block;background:#f7f6f2;}
+.bm .c b{font:700 15px Oswald,sans-serif;display:block;} .bm .c small{font-size:11px;color:#6b7680;display:block;}
+.bm .c.better{background:#e3f3ea;} .bm .c.better b{color:#1d7a4f;} .bm .c.worse{background:#f8e4e0;} .bm .c.worse b{color:#b3402f;}
+.bm .c.few{background:none;color:#9aa3aa;} .bm .c.few b{font-weight:500;color:#9aa3aa;}
+.bm .best{font:600 13px Barlow,sans-serif;text-align:left;}
+.bm-lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#6b7680;margin:10px 0 0;} .bm-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;}
+</style>
+{% if ns.rows %}<div class="bm-wrap"><table class="bm"><tr><th>Pitcher</th>{% for c in catchers %}<th>{{ c.name.split()[-1] }}</th>{% endfor %}<th style="text-align:left;">Best fit</th></tr>
+{% for p in ns.rows %}{% set cells = batteries.cells[p] %}{% set best = namespace(k=none, v=-999) %}
+<tr><td><b>{{ p }}</b></td>{% for c in catchers %}{% set r = cells.get(c.key) %}<td>{% if not r %}<span style="color:#c4cacd;">&ndash;</span>
+  {% else %}{% if r.enough and r.tag == 'better' and r.csw_d > best.v %}{% set best.k = c.name %}{% set best.v = r.csw_d %}{% endif %}
+  <span class="c {{ (r.tag if r.enough else 'few') }}" title="{{ p }} with {{ c.name }}: {{ r.n }} pitches, CSW {{ r.csw }}% ({{ r.csw_other if r.csw_other is defined else '–' }}% with others){% if r.saved is defined %}, {{ '%+.2f'|format(r.saved) }} runs saved per 100{% endif %}"><b>{{ '%+.1f'|format(r.csw_d) if r.csw_d is defined else '–' }}</b><small>{{ r.n }} p{% if r.enough and r.saved is defined %} &middot; {{ '%+.1f'|format(r.saved) }} R{% endif %}</small></span>{% endif %}</td>{% endfor %}
+  <td class="best">{{ best.k if best.k else '' }}{% if not best.k %}<span style="color:#9aa3aa;font-weight:500;">No clear best yet</span>{% endif %}</td></tr>{% endfor %}</table></div>
+<div class="bm-lg"><span><i style="background:#e3f3ea"></i>Better with him</span><span><i style="background:#f8e4e0"></i>Worse with him</span><span><i style="background:#f7f6f2"></i>No clear difference</span><span><i style="background:#fff;border:1px solid #dfe3e5"></i>Under 40 pitches on a side</span></div>
+<p class="s" style="margin-top:8px;">Each cell compares the pitcher with that catcher against the same pitcher with your other catchers: the big number is the CSW gap in points (called strikes plus whiffs), then pitches with that catcher and runs saved per 100 pitches. Shaded cells are gaps big enough to be unlikely by chance (90% confidence). Best fit is the catcher he does clearly better with, if any.</p>
+{% else %}<p class="s">No pitcher has thrown to two different catchers yet. Once they have, this grid shows which catcher each pitcher does best with.</p>{% endif %}
