@@ -135,6 +135,7 @@ def _limit_rows():
         ('Pick your own stats', [yes(P[k]['custom_stats']) for k in keys]),
         ('Hitter profiles and team hitting', [yes(P[k]['hitting']) for k in keys]),
         ('Schedule and game recaps', [yes(P[k]['games']) for k in keys]),
+        ('Season Stats from official box scores', [yes(P[k]['games']) for k in keys]),
         ('Umpire tracking', [yes(P[k]['games']) for k in keys]),
         ('Team roster upload', [yes(P[k]['roster_upload']) for k in keys]),
         ('Opponent scouting', [yes(P[k]['scouting']) for k in keys]),
@@ -171,7 +172,7 @@ def plan_bullets():
         if p['hitting']:
             b.append('Hitter profiles and swing decisions')
         if p['games']:
-            b.append('Schedule, game recaps and umpire tracking')
+            b.append('Schedule, game recaps, Season Stats and umpire tracking')
         if p['roster_upload']:
             b.append('Team roster upload')
         if p['scouting']:

@@ -21,7 +21,7 @@ PLANS_PATH = os.path.join(store.DATA_DIR, 'plans.json')
 USAGE_PATH = os.path.join(store.DATA_DIR, 'usage.json')
 
 # None = unlimited. history = how many recent outings feed the player profile.
-# games = Schedule, game recaps (scorecard, analysis) and the umpire recap: Program plan only.
+# games = Schedule, game recaps (scorecard, analysis), the umpire recap and Season Stats (box scores): Program plan only.
 PLANS = {
     'pilot':   {'label': 'Pilot (free trial)', 'max_players': None, 'max_coaches': None, 'max_assistants': 5, 'history': 10, 'download': True,  'custom_stats': True,  'roster_upload': True, 'hitting': True, 'games': True,  'scouting': True},
     'free':    {'label': 'Free',               'max_players': 5,    'max_coaches': 1, 'max_assistants': 0,    'history': 3,  'download': False, 'custom_stats': False, 'roster_upload': False, 'hitting': False, 'games': False, 'scouting': False},
@@ -31,7 +31,7 @@ PLANS = {
 DEFAULT_PLAN = 'pilot'
 FEATURE_NAMES = {'download': 'Download-to-send outing reports', 'custom_stats': 'Customizable player stats',
                  'roster_upload': 'Team roster upload', 'hitting': 'Hitting profiles and team hitting dashboard',
-                 'games': 'Schedule, game recaps and umpire tracking', 'scouting': 'Opponent scouting (hitters and pitchers from games and scrimmages)', 'max_players': 'More players', 'max_coaches': 'More coach logins'}
+                 'games': 'Schedule, game recaps, Season Stats and umpire tracking', 'scouting': 'Opponent scouting (hitters and pitchers from games and scrimmages)', 'max_players': 'More players', 'max_coaches': 'More coach logins'}
 
 
 def enforcing():

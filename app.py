@@ -1754,6 +1754,8 @@ def _box_year(program):
 def team_box_stats(program):
     """Season Stats: every player's season line from the official box scores, with advanced stats against the level, plus the game log."""
     _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     if not _bx.has(program):
         abort(404)
     g.theme_program = program
@@ -1784,6 +1786,8 @@ def team_box_stats(program):
 def team_box_player(program, pid):
     """One player's seasons from the box scores, year by year, plus his game log for the season picked."""
     _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     if not _bx.has(program):
         abort(404)
     g.theme_program = program
@@ -1816,6 +1820,8 @@ def team_box_player(program, pid):
 def team_box_game(program, gid):
     """One game from the box score: line score, win probability from the play-by-play, both box scores and every play."""
     _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
     year, gm = _bx.find_game(program, gid)
     if not gm:
         abort(404)
