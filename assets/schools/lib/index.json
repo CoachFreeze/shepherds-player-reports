@@ -207,6 +207,14 @@
 "opp_menlo.png",
 "#FFFFFF"
 ],
+"merrimack": [
+"opp_merrimack_colleg.png",
+"#FFFFFF"
+],
+"merrimack colleg": [
+"opp_merrimack_colleg.png",
+"#FFFFFF"
+],
 "metro state denver": [
 "opp_metro_state_denver.png",
 "#FFFFFF"
@@ -291,6 +299,10 @@
 "opp_regis.png",
 "#FFFFFF"
 ],
+"sacramento state": [
+"opp_sacramento_state.png",
+"#FFFFFF"
+],
 "san diego": [
 "opp_university_of_san_diego.png",
 "#FFFFFF"
@@ -333,6 +345,18 @@
 ],
 "southern california": [
 "opp_university_of_southern_california.png",
+"#FFFFFF"
+],
+"st thomas": [
+"opp_st_thomas.png",
+"#FFFFFF"
+],
+"stanford": [
+"opp_stanford_university.png",
+"#FFFFFF"
+],
+"stanford university": [
+"opp_stanford_university.png",
 "#FFFFFF"
 ],
 "texas aandm corpus christi": [
@@ -419,6 +443,10 @@
 "opp_university_of_washington.png",
 "#FFFFFF"
 ],
+"unlv": [
+"opp_unlv.png",
+"#FFFFFF"
+],
 "usc": [
 "opp_university_of_southern_california.png",
 "#FFFFFF"
@@ -457,6 +485,14 @@
 ],
 "wichita state university": [
 "opp_wichita_state_university.png",
+"#FFFFFF"
+],
+"xavier": [
+"opp_xavier_university.png",
+"#FFFFFF"
+],
+"xavier university": [
+"opp_xavier_university.png",
 "#FFFFFF"
 ]
 }

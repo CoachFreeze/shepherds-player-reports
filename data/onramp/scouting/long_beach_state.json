@@ -1,0 +1,217 @@
+{
+ "finished": "2026-12-03T22:58:44Z",
+ "log": [
+  "Scouting Long Beach State's 2027 schedule: 53 spring games (https://longbeachstate.com)",
+  "  2027 logos: 6 new opponent logo(s)",
+  "  2026 logos: 0 new opponent logo(s)",
+  "  logos: 3 more spelling(s) from your schedule",
+  "  new opponent: St. Thomas (https://tommiesports.com)",
+  "  opponent St. Thomas (https://tommiesports.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  current roster: 2026 season, 44 players",
+  "  new opponent: Merrimack (https://merrimackathletics.com)",
+  "  opponent Merrimack (https://merrimackathletics.com)",
+  "  2025 stats: 20 hitters, 21 pitchers, 51 games, record [16, 33]",
+  "  2026 stats: 17 hitters, 19 pitchers, 56 games, record [27, 29]",
+  "  current roster: 2027 season, 39 players",
+  "  new opponent: Xavier (https://goxavier.com)",
+  "  opponent Xavier (https://goxavier.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  current roster: 2027 season, 55 players",
+  "  new opponent: UNLV (https://unlvrebels.com)",
+  "  opponent UNLV (https://unlvrebels.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  current roster: 2027 season, 43 players",
+  "  new opponent: USC (https://usctrojans.com)",
+  "  opponent USC (https://usctrojans.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  new opponent: California Baptist (https://cbulancers.com)",
+  "  opponent California Baptist (https://cbulancers.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  new opponent: UCLA (https://uclabruins.com)",
+  "  opponent UCLA (https://uclabruins.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  current roster: 2026 season, 0 players (page posted, no players listed yet)",
+  "  new opponent: UC Riverside (https://gohighlanders.com)",
+  "  opponent UC Riverside (https://gohighlanders.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  current roster: 2027 season, 6 players",
+  "  new opponent: San Diego (https://usdtoreros.com)",
+  "  opponent San Diego (https://usdtoreros.com)",
+  "  2025 stats: 22 hitters, 20 pitchers, 58 games, record [28, 29]",
+  "  2026 stats: 15 hitters, 16 pitchers, 51 games, record [20, 30]",
+  "  current roster: 2027 season, 37 players",
+  "  new opponent: UC San Diego (https://ucsdtritons.com)",
+  "  opponent UC San Diego (https://ucsdtritons.com)",
+  "  2025 stats: 19 hitters, 20 pitchers, 51 games, record [26, 25]",
+  "  2026 stats: 18 hitters, 18 pitchers, 55 games, record [27, 28]",
+  "  current roster: 2027 season, 40 players",
+  "  new opponent: Pepperdine (https://pepperdinewaves.com)",
+  "  opponent Pepperdine (https://pepperdinewaves.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  BYU: https://www.byucougars.com has no baseball roster page we can read (HTTPSConnectionPool(host='www.byucougars.com', port=443): Max retries exceeded with url: /sports/baseball/roster (Caused by SSLError(SSLCertVerificationError(1, \"[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.byucougars.com'. (_ssl.c:1018)\"))))",
+  "  new opponent: Sacramento State (https://hornetsports.com)",
+  "  opponent Sacramento State (https://hornetsports.com)",
+  "  2025 stats: 16 hitters, 17 pitchers, 58 games, record [32, 26]",
+  "  2026 stats: 15 hitters, 20 pitchers, 61 games, record [29, 32]",
+  "  current roster: 2027 season, 35 players",
+  "  new opponent: CSUN (https://gomatadors.com)",
+  "  opponent CSUN (https://gomatadors.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  new opponent: Fresno State (https://gobulldogs.com)",
+  "  opponent Fresno State (https://gobulldogs.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  current roster: 2027 season, 45 players",
+  "  new opponent: UC Irvine (https://ucirvinesports.com)",
+  "  opponent UC Irvine (https://ucirvinesports.com)",
+  "  2025 stats: no players on the page yet",
+  "  2026 stats: no players on the page yet",
+  "  new opponent: UC Santa Barbara (https://ucsbgauchos.com)",
+  "  opponent UC Santa Barbara (https://ucsbgauchos.com)",
+  "  2025 stats: 18 hitters, 19 pitchers, 54 games, record [36, 18]",
+  "  2026 stats: 18 hitters, 15 pitchers, 60 games, record [40, 20]",
+  "  current roster: 2026 season, 43 players",
+  "  new opponent: Cal State Fullerton (https://fullertontitans.com)",
+  "  opponent Cal State Fullerton (https://fullertontitans.com)",
+  "  2025 stats: 17 hitters, 17 pitchers, 56 games, record [29, 27]",
+  "  2026 stats: 18 hitters, 18 pitchers, 56 games, record [24, 32]",
+  "  current roster: 2027 season, 39 players"
+ ],
+ "need_site": false,
+ "program": "long_beach_state",
+ "request": "2026-12-03T22:51:00Z",
+ "season": 2027,
+ "started": "2026-12-03T22:53:54Z",
+ "state": "done",
+ "steps": {
+  "logos": {
+   "at": "2026-12-03T22:54:11Z",
+   "missing": [],
+   "msg": "22 of 22 opponents with a logo",
+   "ok": true,
+   "teams": 22
+  },
+  "opponents": {
+   "at": "2026-12-03T22:58:44Z",
+   "found": [
+    {
+     "name": "Merrimack",
+     "team": "merrimack"
+    },
+    {
+     "name": "San Diego",
+     "team": "san_diego"
+    },
+    {
+     "name": "UC San Diego",
+     "team": "uc_san_diego"
+    },
+    {
+     "name": "Sacramento State",
+     "team": "sacramento_state"
+    },
+    {
+     "name": "UC Santa Barbara",
+     "team": "uc_santa_barbara"
+    },
+    {
+     "name": "Cal State Fullerton",
+     "team": "cal_state_fullerton"
+    }
+   ],
+   "missing": [
+    {
+     "name": "St. Thomas",
+     "site": "https://tommiesports.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "Stanford",
+     "site": "https://gostanford.com",
+     "why": "their site isn't one we can read yet"
+    },
+    {
+     "name": "Xavier",
+     "site": "https://goxavier.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "UNLV",
+     "site": "https://unlvrebels.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "USC",
+     "site": "https://usctrojans.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "California Baptist",
+     "site": "https://cbulancers.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "UCLA",
+     "site": "https://uclabruins.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "UC Riverside",
+     "site": "https://gohighlanders.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "Pepperdine",
+     "site": "https://pepperdinewaves.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "Cal State Bakersfield",
+     "why": "no link to their site on your schedule"
+    },
+    {
+     "name": "Utah Valley",
+     "why": "no link to their site on your schedule"
+    },
+    {
+     "name": "BYU",
+     "site": "https://www.byucougars.com",
+     "why": "their site isn't one we can read yet"
+    },
+    {
+     "name": "CSUN",
+     "site": "https://gomatadors.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "Fresno State",
+     "site": "https://gobulldogs.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "UC Irvine",
+     "site": "https://ucirvinesports.com",
+     "why": "no stats posted on their site"
+    },
+    {
+     "name": "San Diego State",
+     "site": "https://goaztecs.com",
+     "why": "their site isn't one we can read yet"
+    }
+   ],
+   "msg": "6 of 22 opponents with stats",
+   "ok": true
+  }
+ },
+ "where": "github"
+}
