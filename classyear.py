@@ -2,6 +2,7 @@
 on Aug 1). Each new school year the class moves up one; a Sr or Gr becomes graduated. A fresh roster upload that still lists him resets it,
 so a returning fifth-year just shows as Gr again. A typed-in graduation year ("Class of 2027") counts as graduated once that spring is over."""
 import os
+import re
 
 import roster as roster_mod
 import scoutbio
@@ -30,6 +31,38 @@ def _snaps(program):
     return out
 
 
+_LEFT = {'Fr': 3, 'So': 2, 'Jr': 1, 'Sr': 0, 'Gr': 0}
+_NTH = {'1st': 'Fr', '2nd': 'So', '3rd': 'Jr', '4th': 'Sr', '5th': 'Gr', '6th': 'Gr'}
+
+
+def grad_year(raw_class, ys):
+    """The spring a player graduates, from his class in school year `ys` (named by its spring): a Sr or Gr in 2027 -> 2027, a Jr -> 2028,
+    a So -> 2029, a Fr -> 2030. Redshirt marks don't change it. Also reads '1st'..'5th' (year in the program). None when unknown."""
+    if not ys:
+        return None
+    t = str(raw_class or '').strip().lower().rstrip('.')
+    y = _NTH.get(t) or scoutbio.norm_year(raw_class)
+    if not y:
+        return None
+    try:
+        return int(ys) + _LEFT[y]
+    except (TypeError, ValueError):
+        return None
+
+
+def grad_label(raw_class=None, ys=None, grad=None):
+    """'2027 Grad', the one way every page shows a player's class. A typed graduation year (`grad`) wins; otherwise it is worked out
+    from the class and the school year it was recorded in. '' when unknown."""
+    try:
+        g = int(grad) if grad else None
+    except (TypeError, ValueError):
+        g = None
+    if g is None and raw_class and re.fullmatch(r'(19|20)\d\d', str(raw_class).strip()):
+        g = int(str(raw_class).strip())
+    g = g or grad_year(raw_class, ys)
+    return f'{g} Grad' if g else ''
+
+
 def roster_year(program):
     """The school year the program's current roster was uploaded in (None when it has none)."""
     return _snaps(program)['ys']
@@ -51,14 +84,15 @@ def view_year(program):
 
 
 def current(raw_class, ys, grad_year=None, now=None):
-    """{'label': class in school year `now` or None, 'graduated': bool, 'note': 'was Jr in 2025-26' or ''}. `now` earlier than the recorded
+    """{'label': class in school year `now` or None, 'graduated': bool, 'note': 'was Jr in 2025-26' or '', 'grad': '2027 Grad' or ''}. `now` earlier than the recorded
     year works backward (a Sr recorded in 2026-27 was a Jr in 2025-26), and is blank before he could have been on the team."""
     now = now or scoutbio.school_year()
-    out = {'label': None, 'graduated': False, 'note': ''}
+    out = {'label': None, 'graduated': False, 'note': '', 'grad': ''}
     try:
         gy = int(grad_year) if grad_year else None
     except (TypeError, ValueError):
         gy = None
+    out['grad'] = grad_label(raw_class, ys, gy)
     y = scoutbio.norm_year(raw_class)
     if y and ys:
         steps = now - ys
@@ -88,5 +122,5 @@ def player_state(program, name, raw_class, ys, grad_year=None):
     if snap is not None and name:
         y = snap.get(roster_mod.name_key(name))
         if y:
-            return {'label': y, 'graduated': False, 'note': ''}
+            return {'label': y, 'graduated': False, 'note': '', 'grad': grad_label(y, now, grad_year)}
     return current(raw_class, ys or roster_year(program), grad_year, now)

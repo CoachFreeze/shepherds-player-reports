@@ -36,6 +36,8 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - Licensing rules: see `docs/data-sources-and-licensing.md`. No raw Savant data in the repo, no MLB branding, no real players in
   the demo, no player photos for scraped programs.
 - Fall games (Jul–Dec) never count toward a record, run differential or spring stats.
+- Class years are shown everywhere as the graduation year ("2027 Grad"), via `classyear.grad_label` (Dec 2026). Rosters and
+  the profile edit form still take Fr/So/Jr/Sr/Gr; a typed graduation year wins. A Sr or Gr in the 2026-27 school year is 2027.
 - "Dugout Tracer" branding lives only in marketing.py for now; don't spread it until the owner says so.
 - Design: every page uses the shared `_page_hero.html` and team theme colors; text and markers on charts are HTML, not
   stretched SVG text.

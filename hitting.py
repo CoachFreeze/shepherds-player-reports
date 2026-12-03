@@ -1150,7 +1150,7 @@ def _bio(key, h, players_idx, bats_seen):
             'throws': ov.get('throws') or rost.get('throws') or pr.get('throws'),
             'height_in': ov.get('height_in') or pl.get('height_in') or rost.get('height_in'),
             'weight_lbs': ov.get('weight_lbs') or pl.get('weight_lbs') or rost.get('weight_lbs'),
-            'grad_year': gy, 'class_year': cy, 'class_label': (f'Class of {gy}' if gy else (cy or ('Graduated' if _cs['graduated'] else None))), 'graduated': _cs['graduated'], 'class_note': _cs['note'],
+            'grad_year': gy, 'class_year': cy, 'class_label': _cs['grad'] or ('Graduated' if _cs['graduated'] else None), 'graduated': _cs['graduated'], 'class_note': _cs['note'],
             'number': ov.get('number') or rost.get('number') or pr.get('number'),
             'hometown': rost.get('hometown') or pr.get('hometown'),
             'pitcher_slug': pslug, 'photo_slug': pslug if (pslug and headshots.exists(pslug)) else (f'h_{key}' if headshots.exists(f'h_{key}') else None),

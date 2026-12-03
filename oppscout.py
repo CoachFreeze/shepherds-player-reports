@@ -417,12 +417,15 @@ def report(program, team, today=None):
     vs_games, vs_h, vs_p = _vs_us(program, team, ly)
 
     def status(name, link):
+        """(status, roster line, '2027 Grad' from that roster's class and season)."""
+        import classyear
         o = OI.get(name, link)
         if mode == 'confirmed':
             n = NI.get(name, link)
-            return ('back' if n else 'gone'), (n or o)
+            ro, ys = (n, ly + 1) if n else (o, ly)
+            return ('back' if n else 'gone'), ro, classyear.grad_label((ro or {}).get('cls'), ys)
         cls = (o or {}).get('cls') or ''
-        return ('likely gone' if SENIOR.search(cls.replace('.', ' ')) else 'likely back'), o
+        return ('likely gone' if SENIOR.search(cls.replace('.', ' ')) else 'likely back'), o, classyear.grad_label(cls, ly)
 
     def prev_line(name, link, kind):
         if not prev:
@@ -437,19 +440,19 @@ def report(program, team, today=None):
         x = bat_line(r, E)
         if not x['PA']:
             continue
-        st, ro = status(r['name'], r.get('link'))
+        st, ro, grad = status(r['name'], r.get('link'))
         x.update(name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
-                 cls=(ro or {}).get('cls') or '', bt=(ro or {}).get('bt') or '', status=st, tags=_hit_tags(x, hpool),
+                 cls=grad, bt=(ro or {}).get('bt') or '', status=st, tags=_hit_tags(x, hpool),
                  prev=prev_line(r['name'], r.get('link'), 'bat'), vs=_vs_line(vs_h, r['name']))
         hitters.append(x)
     for r in S.get('pit') or []:
         x = pit_line(r, E)
         if not x['outs'] and not x['BF']:
             continue
-        st, ro = status(r['name'], r.get('link'))
+        st, ro, grad = status(r['name'], r.get('link'))
         bt = (ro or {}).get('bt') or ''
         x.update(name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
-                 cls=(ro or {}).get('cls') or '', bt=bt, throws=_throws(bt, (ro or {}).get('pos')), status=st, tags=_pit_tags(x, ppool),
+                 cls=grad, bt=bt, throws=_throws(bt, (ro or {}).get('pos')), status=st, tags=_pit_tags(x, ppool),
                  prev=prev_line(r['name'], r.get('link'), 'pit'), vs=_vs_line(vs_p, r['name']))
         x['role'] = 'Starter' if x['GS'] >= max(3, x['APP'] * .5) else ('Swing' if x['GS'] >= 2 else 'Reliever')
         pitchers.append(x)
@@ -464,6 +467,7 @@ def report(program, team, today=None):
            'gs': (sum(x['GS'] for x in pitchers if back(x)), sum(x['GS'] for x in pitchers))}
 
     # newcomers: on the new roster, not on last season's roster
+    import classyear
     new_faces, quiet = [], []
     if new_roster:
         stat_idx = _Index([dict(r, name=r['name']) for r in (S.get('bat') or []) + (S.get('pit') or [])])
@@ -472,7 +476,7 @@ def report(program, team, today=None):
                 if not stat_idx.get(p['name'], p.get('link')):
                     quiet.append(p)
                 continue
-            new_faces.append(dict(p, kind=_newcomer_kind(p.get('cls'))))
+            new_faces.append(dict(p, kind=_newcomer_kind(p.get('cls')), cls=classyear.grad_label(p.get('cls'), ly + 1)))
 
     rot = sorted([x for x in pitchers if back(x) and x['GS'] >= 2], key=lambda x: (-x['GS'], -x['outs']))[:4]
     pen = sorted([x for x in pitchers if back(x) and x['GS'] == 0 and x['APP'] >= 6], key=lambda x: (-x['SV'], -x['APP']))[:4]
