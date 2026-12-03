@@ -29,6 +29,16 @@ uploads, plus official box scores from the program's athletics site. Programs to
   opponent's last-season stats. Runs on GitHub Actions (`onramp.yml`, triggered by the request file the app commits); locally, in a thread.
   When the site has no upcoming schedule, the coach uploads one (Excel, CSV or PDF; photos are not accepted) or
   types it in; saving a schedule re-reads the opponents on it.
+- Postseason opponents (Dec 2026, `onramp.refresh_schedule`, run by the twice-daily `scrape.yml` as `python -m onramp --schedules`): each
+  program with a schedule on file has its site's upcoming schedule read again. A schedule read from the site is replaced by the site's;
+  one the coach uploaded or edited (`edited` in the file) keeps every game and only gains real games the site lists after the coach's last
+  real game, each replacing the nearest placeholder ("NCAA Division II Baseball Regionals", "PacWest Championship", "TBA") within two
+  weeks. New opponents are found from the schedule's links, added to `data/opponent_sites.json` and scouted in the same run.
+  Programs with no schedule on file (Long Beach State) are skipped. Tested by replaying Point Loma's 2026 run (conference tournament to the
+  D2 finals): 12 games added, all four placeholders replaced.
+  The NCAA bracket on ncaa.com was looked at (2026-12-03) and not used: the page draws the bracket from an internal data feed, its public
+  print version is a PDF of the eight-team finals only, and it says "No commercial use without the NCAA's written permission". Team sites
+  post their playoff opponents within a day of selection anyway.
 
 ## Stats methods
 - WAR: rebuilt from NW Baseball Stats' leaderboards. pWAR = IP/9 × [(repl FIP − FIP)/9.5 + 0.010 × GS/G]; oWAR =

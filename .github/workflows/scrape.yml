@@ -1,6 +1,7 @@
 # Keeps the web-accessible data current (box scores and play-by-play, roster numbers, opponent logos) by reading each program's
-# official athletics site listed in data/sources.json, plus the season stats and rosters of every scheduled opponent listed in
-# data/opponent_sites.json (scouting reports). Anything new is committed to main, and Render redeploys with it.
+# official athletics site listed in data/sources.json, the upcoming schedule (so conference tournament and NCAA opponents are added
+# as the sites post them), plus the season stats and rosters of every scheduled opponent listed in data/opponent_sites.json
+# (scouting reports). Anything new is committed to main, and Render redeploys with it.
 #
 # Schedule (times are UTC; Pacific is UTC-8 in winter, UTC-7 in summer):
 #   January through June: twice a day, about 6:15 am and 10:45 pm Pacific, so every game is in by the next morning.
@@ -65,6 +66,10 @@ jobs:
       - name: New programs still waiting for their schedule to be posted
         if: always()
         run: python -m onramp --recheck
+
+      - name: Schedule changes on the sites, such as postseason opponents (new ones are scouted in the next step)
+        if: always()
+        run: python -m onramp --schedules
 
       - name: Read upcoming opponents' stats and rosters (scouting reports)
         if: always()

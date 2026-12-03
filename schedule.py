@@ -107,6 +107,8 @@ def update(program, game_id, **f):
             return None
         clean['at'] = f['at']
     g.update(clean)
+    if isinstance(d, dict):
+        d['edited'] = datetime.date.today().isoformat()      # a coach's edit: the site's schedule no longer replaces it wholesale
     _write(program, d)
     return g
 
@@ -121,6 +123,9 @@ def remove(program, game_id):
     if hit is None:
         return False
     games[:] = [x for x in games if x is not hit]
+    if isinstance(d, dict):
+        import datetime
+        d['edited'] = datetime.date.today().isoformat()
     _write(program, d)
     return True
 
@@ -186,6 +191,7 @@ def _clean_opp(s):
     s = _clean(s)
     s = re.sub(r'^(?:vs\.?|at|@)\s+', '', s, flags=re.I)
     s = re.sub(r'^(?:#|No\.\s*)\d+\s+', '', s)
+    s = re.sub(r'^(?:RV|NR)\s+(?=[A-Z])', '', s)                       # poll marks: receiving votes, not ranked
     s = re.sub(r'\s*\((?:[A-Z][a-z]{1,5}\.?|[A-Z]{2}|Calif\.|Fla\.|Miss\.|Ariz\.|Ore\.|Wash\.|Idaho|Utah|Texas|Ohio|Iowa)\)\s*', ' ', s)
     s = re.sub(r'\s*\*+$', '', s)
     return _clean(s)
@@ -251,7 +257,9 @@ def save_upload(program, games, source):
     import datetime
     spring = [g for g in games if int(g['date'][5:7]) <= 6]
     season = (max(spring, key=lambda g: g['date']) if spring else max(games, key=lambda g: g['date']))['date'][:4]
-    d = {'program': store.program_slug(program), 'season': season, 'source': os.path.basename(source or '')[:120],
+    src = source or ''
+    src = src if src.startswith('athletics site') else os.path.basename(src)      # a file name, or 'athletics site (<address>)'
+    d = {'program': store.program_slug(program), 'season': season, 'source': src[:120],
          'updated': datetime.date.today().isoformat(), 'games': sorted(games, key=lambda g: g['date'])}
     os.makedirs(DIR, exist_ok=True)
     _write(program, d)

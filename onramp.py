@@ -7,7 +7,7 @@ level, then this module:
      season's schedule, plus the opponent logos on it
   2. reads the last four springs' box scores, play-by-play and records (Season Stats tab)
   3. reads last season's stats and rosters of every opponent on the upcoming schedule (Scouting tab's season reports)
-  4. notes when the upcoming schedule isn't posted yet, so the app asks the coach to upload it (Excel, CSV, PDF or a photo) or type
+  4. notes when the upcoming schedule isn't posted yet, so the app asks the coach to upload it (Excel, CSV or PDF) or type
      it in; once a schedule is uploaded, step 3 runs again for the opponents on it
 
 Where it runs: reading four seasons of box scores takes 10-20 minutes, longer than a web request, and on Render every saved data
@@ -19,6 +19,7 @@ Progress and results: data/onramp/<program>.json. Usage (from the repo root):
     python -m onramp --pending              # every request that hasn't been run yet (what the workflow runs)
     python -m onramp --program westmont     # run one program's stored request again
     python -m onramp --recheck              # programs still without an upcoming schedule (the nightly scrape runs this)
+    python -m onramp --schedules            # every set-up program's upcoming schedule, read again for postseason games (same)
 """
 import argparse
 import collections
@@ -405,36 +406,15 @@ def run(req, log=None):
         name = g.get('opp') or ''
         if g.get('tournament') and not g.get('opp_site') and sidearm._EVENT.search(name):
             continue
-        key = opponents.team_for(name)
-        if key in seen or opponents.norm(name) in seen:
+        if opponents.team_for(name) in seen or opponents.norm(name) in seen:
             continue
         seen.add(opponents.norm(name))
+        key, why = find_opponent(name, site_of.get(opponents.norm(name)), site, sport, S.log)
         if not key:
-            raw = site_of.get(opponents.norm(name))
-            osite = _final_site(raw) if raw else ''
-            if not osite:
-                missing.append({'name': name, 'why': 'no link to their site on your schedule'})
-                continue
-            if osite == site:
-                continue
-            key = next((k for k, v in sites.items() if clean_site(v['site']) == osite), None)
-            if not key:
-                try:
-                    oschool = sidearm.site_school(osite, sport)
-                except Exception as e:
-                    oschool = ''
-                    S.log(f'  {name}: {osite} has no baseball roster page we can read ({e})')
-                if not oschool:
-                    missing.append({'name': name, 'site': osite, 'why': "their site isn't one we can read yet"})
-                    continue
-                key = store.slugify(name)[:40]
-                while key in sites and clean_site(sites[key]['site']) != osite:
-                    key += '_'
-                _add_opponent(key, {'label': name, 'site': osite, 'conf': '', 'level': '', 'names': sorted({name, oschool})})
-                sites = opponents.sites()
-            else:
-                _add_name(key, name)
-                sites = opponents.sites()
+            if why:
+                missing.append(dict(why, name=name))
+            continue
+        sites = opponents.sites()
         seen.add(key)
         cfg_o = sites[key]
         path = os.path.join(opponents.OUT_DIR, key + '.json')
@@ -457,6 +437,39 @@ def run(req, log=None):
     S.finish('done')
     S.log('Done.')
     return S.d
+
+
+def find_opponent(name, raw_site, own_site, sport='baseball', log=print):
+    """The data/opponent_sites.json key for a scheduled opponent, adding the team when it's new. raw_site is the link to the
+    opponent's athletics site from the program's schedule page. -> (key, None), or (None, {'site', 'why'}) when it can't be
+    scouted, or (None, None) for the program itself."""
+    from scrapers import opponents, sidearm
+    key = opponents.team_for(name)
+    if key:
+        return key, None
+    osite = _final_site(raw_site) if raw_site else ''
+    if not osite:
+        return None, {'why': 'no link to their site on your schedule'}
+    if osite == own_site:
+        return None, None
+    sites = opponents.sites()
+    key = next((k for k, v in sites.items() if clean_site(v['site']) == osite), None)
+    if key:
+        _add_name(key, name)
+        return key, None
+    try:
+        oschool = sidearm.site_school(osite, sport)
+    except Exception as e:
+        oschool = ''
+        log(f'  {name}: {osite} has no baseball roster page we can read ({e})')
+    if not oschool:
+        return None, {'site': osite, 'why': "their site isn't one we can read yet"}
+    key = store.slugify(name)[:40]
+    while key in sites and clean_site(sites[key]['site']) != osite:
+        key += '_'
+    _add_opponent(key, {'label': name, 'site': osite, 'conf': '', 'level': '', 'names': sorted({name, oschool})})
+    log(f'  new opponent: {name} ({osite})')
+    return key, None
 
 
 def _opp_sites_raw():
@@ -482,6 +495,111 @@ def _add_name(key, name):
     if key in d and name not in d[key].get('names', []):
         d[key].setdefault('names', []).append(name)
         _save_opp_sites(d)
+
+
+# ------------------------------------------------------------------- keeping a set-up program's schedule current (postseason games)
+_KEEP = ('date', 'time', 'at', 'opp', 'loc', 'tournament', 'opp_site')
+_TBD = re.compile(r'^(?:vs\.?\s+|at\s+)?(?:tba|tbd|opponent tba|tbd opponent|to be (?:announced|determined))$', re.I)
+
+
+def is_placeholder(g):
+    """A game whose opponent isn't known yet: 'NCAA Division II Regionals', 'PacWest Tournament', 'TBA'."""
+    from scrapers import sidearm
+    opp = (g.get('opp') or '').strip()
+    return not opp or bool(_TBD.match(opp) or sidearm._EVENT.search(opp))
+
+
+def merge_postseason(old, site):
+    """A schedule the coach uploaded or edited, updated from the site's: the coach's games all stay, real games the site lists after
+    the coach's last real game are added (conference tournament and NCAA games, once the opponents are known), and a placeholder
+    ('NCAA Regionals') goes once a real game is added whose date is nearer to it than to any other placeholder (within two weeks).
+    -> (games, added, dropped)."""
+    import schedule as sched
+    real = [g for g in old if not is_placeholder(g)]
+    last = max((g['date'] for g in real), default='')
+    added = [g for g in site if not is_placeholder(g) and g['date'] > last
+             and not any(o['date'] == g['date'] and sched._same_opp(o['opp'], g['opp']) for o in old)]
+    holders = [g for g in old if is_placeholder(g)]
+    day = datetime.date.fromisoformat
+    dropped = []
+    for g in added:                                     # each new game fills the placeholder nearest its date (within two weeks)
+        near = min(holders, key=lambda h: abs((day(h['date']) - day(g['date'])).days), default=None)
+        if near is not None and abs((day(near['date']) - day(g['date'])).days) <= 14 and not any(near is d for d in dropped):
+            dropped.append(near)
+    games = [g for g in old if not any(g is d for d in dropped)] + added
+    return sorted(games, key=lambda g: g['date']), added, dropped
+
+
+def refresh_schedule(program, cfg, log=print):
+    """Reads the program's upcoming schedule from its athletics site again and saves what changed. A schedule read from the site
+    is replaced by the site's (times and places get filled in as they're announced); one the coach uploaded or edited keeps
+    every game and only gains the postseason games the site adds (see merge_postseason). New opponents are added to
+    data/opponent_sites.json, so the scouting step reads them. -> names of the opponents added."""
+    import schedule as sched
+    from scrapers import sidearm
+    season, site, sport = season_now(), cfg['site'], cfg.get('sport') or 'baseball'
+    try:
+        old, _ = sched._raw(program)
+    except Exception:
+        old = None
+    old = old if isinstance(old, dict) else None
+    old_games = [g for g in (old or {}).get('games') or [] if isinstance(g, dict) and g.get('date')]
+    if not old_games:                                   # no schedule on file (Long Beach State): setup or the coach adds one first
+        log('  no schedule on file: skipped')
+        return []
+    games = sidearm.schedule_games(site, sport, season)
+    for g in games:
+        if not g.get('tournament'):
+            g['opp'] = sched._clean_opp(g['opp'])[:60] or g['opp']
+    if not any(g['date'][:4] == str(season) and int(g['date'][5:7]) <= 7 for g in games):
+        log(f'  {season} schedule: not posted yet')
+        return []
+    rows = [{k: g.get(k, '') for k in _KEEP} for g in games]
+    from_site = bool(old) and str(old.get('source', '')).startswith('athletics site') and not old.get('edited')
+    if not old or str(old.get('season')) != str(season) or from_site:
+        new, added = rows, [g for g in rows if not any(o['date'] == g['date'] and sched._same_opp(o['opp'], g['opp']) for o in old_games)]
+        sig = lambda gs: sorted(tuple(str(g.get(k, '')) for k in _KEEP) for g in gs)       # noqa: E731
+        if old_games and sig(new) == sig(old_games):
+            log(f'  {season} schedule: no changes')
+            return []
+        sched.save_upload(program, new, f'athletics site ({site})')
+        log(f'  {season} schedule: {len(new)} games from the site' + (f', {len(added)} new' if old_games else ''))
+    else:
+        new, added, dropped = merge_postseason(old_games, rows)
+        if not added:
+            log(f'  {season} schedule: kept the uploaded one, no new postseason games on the site')
+            return []
+        old['games'], old['updated'] = new, datetime.date.today().isoformat()
+        sched._write(program, old)
+        log(f"  {season} schedule: added {len(added)} game(s) from the site"
+            + (f", replacing {', '.join(sorted({d['opp'] for d in dropped}))}" if dropped else ''))
+    site_of = {g['opp']: g.get('opp_site') for g in rows}
+    names = []
+    for name in sorted({g['opp'] for g in added if not is_placeholder(g)}):
+        key, why = find_opponent(name, site_of.get(name), clean_site(site), sport, log)
+        if key:
+            names.append(name)
+        elif why:
+            log(f"  {name}: can't scout ({why['why']})")
+    return names
+
+
+def refresh_all(programs=None, log=print):
+    """Every program reading its athletics site (data/sources.json), except ones still waiting on setup's own recheck."""
+    import boxscores as bx
+    bx.refresh_sources()
+    waiting = {r['program'] for r in waiting_for_schedule()}
+    ok = True
+    for program, cfg in bx.PROGRAMS.items():
+        if (programs and program not in programs) or program in waiting or not cfg.get('site'):
+            continue
+        log(f"{cfg.get('label', program)} ({cfg['site']})")
+        try:
+            refresh_schedule(program, cfg, log)
+        except Exception as e:
+            ok = False
+            log(f'  schedule: FAILED ({e})')
+    return ok
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- CLI
@@ -515,7 +633,10 @@ def main(argv=None):
     ap.add_argument('--pending', action='store_true', help='run every request that has not been run yet')
     ap.add_argument('--program', action='append', help="run this program's stored request again (repeatable)")
     ap.add_argument('--recheck', action='store_true', help='programs still without an upcoming schedule: read their sites again')
+    ap.add_argument('--schedules', action='store_true', help="every set-up program: read its upcoming schedule again (postseason games)")
     a = ap.parse_args(argv)
+    if a.schedules:
+        return 0 if refresh_all(a.program) else 1
     reqs = pending() if a.pending else waiting_for_schedule() if a.recheck else [r for r in (request_of(p) for p in a.program or []) if r]
     if not reqs:
         print('Nothing to set up.')
