@@ -1,13 +1,16 @@
-"""Adds a full 56-game spring season to the bundled sample program (demo/): Demo University against eight invented schools.
+"""Adds a 25-game spring season to the bundled sample program (demo/): Demo University against six invented schools.
 
 Everything here is simulated with the same pitch model as gen_demo.py; no real players or real game data. Our side uses the sample
-program's pitchers and hitters, plus four relievers so the bullpen can cover a season. Eleven invented home plate umpires
-work the games, from strongly hitter friendly to strongly pitcher friendly, so the umpire reports have something to show. Re-running replaces the games it made before
+program's pitchers and hitters, plus four relievers so the bullpen can cover a season. Six invented home plate umpires
+work the games (four or five each), from strongly hitter friendly to strongly pitcher friendly, so the umpire reports have something to show. Re-running replaces the games it made before
 and leaves the fall live at-bats from gen_demo.py alone.
 
     python gen_demo_games.py          # writes demo/outings, demo/players.json, demo/schedules, demo/logos
 
-gen_demo.py rewrites the pitchers' files from scratch, so run this again after it.
+gen_demo.py rewrites the pitchers' files from scratch, so run this again after it, then gen_demo_catchers.py.
+
+Kept to 25 games on purpose (Dec 2026): every page of the demo reads all of its pitches, and the server is small, so the season is
+just long enough to fill every page (seven weekend series spread over February to May, plus four Tuesday games).
 """
 import datetime
 import json
@@ -58,8 +61,7 @@ LAST = ['Archer', 'Bishop', 'Crane', 'Dalton', 'Ellis', 'Foster', 'Gaines', 'Hol
         'Porter', 'Quill', 'Rowe', 'Sutton', 'Tolliver', 'Underwood', 'Vance', 'Wade', 'Yates', 'Zeller', 'Barlowe', 'Corbin', 'Drake', 'Emery', 'Fenwick',
         'Garner', 'Harlan', 'Irving', 'Jensen', 'Kerr', 'Lomax', 'Marsh', 'Noble', 'Orr', 'Pryor', 'Radley', 'Shaw', 'Thorne', 'Upton', 'Voss', 'Wilder']
 OPPS = [('Lakeshore Tech', 'LAK_TEC', '#1f4e8c', '#f2b632'), ('Pinecrest College', 'PIN_COL', '#1d5c3a', '#e8e1c8'), ('Redwood Valley', 'RED_VAL', '#7a1f1f', '#d9b56c'),
-        ('Mesa Grande', 'MES_GRA', '#b35a1f', '#2b2b2b'), ('Silver Creek', 'SIL_CRE', '#3d4a5c', '#c0c7cf'), ('Cedar Point', 'CED_POI', '#0f6b6b', '#f4f1e8'),
-        ('Ironwood University', 'IRO_UNI', '#2e2e2e', '#d64545'), ('Bayline State', 'BAY_STA', '#14395e', '#7fb3d5')]
+        ('Mesa Grande', 'MES_GRA', '#b35a1f', '#2b2b2b'), ('Silver Creek', 'SIL_CRE', '#3d4a5c', '#c0c7cf'), ('Cedar Point', 'CED_POI', '#0f6b6b', '#f4f1e8')]
 used = set()
 def newname():
     while True:
@@ -84,9 +86,8 @@ for lab, code, c1, c2 in OPPS:
 
 # ---------------------------------------------------------------- home plate umpires (all invented)
 # name, shift (ft the strike zone grows past the rule-book edge; + is pitcher friendly), width (ft of blur at the edge; bigger = less consistent)
-UMPS = [('Dale Hurley', .19, .10), ('Ray Castellano', .12, .085), ('Frank Ruiz', .10, .15), ('Tom Brandvold', .06, .07),
-        ('Victor Salas', 0.0, .05), ('Greg Whitcomb', .01, .07), ('Marcus Lindqvist', -.01, .14), ('Jim Okonkwo', -.06, .07),
-        ('Bill Haverford', -.11, .15), ('Pete Delgado', -.13, .085), ('Sean McAllister', -.20, .10)]
+UMPS = [('Dale Hurley', .19, .10), ('Tom Brandvold', .06, .07), ('Victor Salas', 0.0, .05), ('Marcus Lindqvist', -.01, .14),
+        ('Jim Okonkwo', -.06, .07), ('Sean McAllister', -.20, .10)]
 _HALF, _BOT, _TOP = 17 / 24 + 0.121, 1.5 - 0.121, 3.5 + 0.121     # the rule-book zone the umpire report grades against (umpire.py)
 
 
@@ -257,7 +258,7 @@ def gd_slug(n):
     return f'{first}_{last}'.lower().replace(' ', '_')
 
 
-DROP = ('PitchUID', 'Tilt', 'ZoneSpeed', 'pfxx', 'pfxz', 'PracticeType', 'PitchSession', 'CustomTags', 'Catcher', 'HomeTeam', 'AwayTeam',
+DROP = ('PitchUID', 'PitcherId', 'PitcherSet', 'Tilt', 'ZoneSpeed', 'pfxx', 'pfxz', 'PracticeType', 'PitchSession', 'CustomTags', 'Catcher', 'HomeTeam', 'AwayTeam',
         'Level', 'League', 'Stadium')
 TOWNS = {'Lakeshore Tech': 'Lakeshore, CA', 'Pinecrest College': 'Pinecrest, CA', 'Redwood Valley': 'Redwood Valley, CA', 'Mesa Grande': 'Mesa Grande, AZ',
          'Silver Creek': 'Silver Creek, NV', 'Cedar Point': 'Cedar Point, OR', 'Ironwood University': 'Ironwood, AZ', 'Bayline State': 'Bayline, CA'}
@@ -272,16 +273,19 @@ def _lean(rows):
 
 
 def schedule():
-    """56 games: fourteen Friday-Sunday series plus fourteen Tuesday games, February 13 through May 17, 2026."""
+    """25 games: seven Friday-Sunday series every other weekend (February 13 to May 10, 2026) plus four Tuesday games in the
+    weeks between."""
     games, opps = [], [o for o, *_ in OPPS]
     fri = datetime.date(2026, 2, 13)
-    for w in range(14):
-        opp = opps[w % len(opps)]
-        home = w % 2 == 0
+    for k in range(7):
+        w = 2 * k
+        opp = opps[k % len(opps)]
+        home = k % 2 == 0
         for i, (dt, tm) in enumerate(((0, '6:00 PM'), (1, '1:00 PM'), (2, '12:00 PM'))):
             games.append({'day': fri + datetime.timedelta(days=7 * w + dt), 'time': tm, 'opp': opp, 'home': home, 'st': ROT[i]})
+    for j, w in enumerate((3, 5, 9, 11)):
         tue = fri + datetime.timedelta(days=7 * w - 3)
-        games.append({'day': tue, 'time': '3:00 PM', 'opp': opps[(w * 3 + 1) % len(opps)], 'home': w % 3 != 2, 'st': MID[w % 2]})
+        games.append({'day': tue, 'time': '3:00 PM', 'opp': opps[(j * 3 + 1) % len(opps)], 'home': j % 3 != 2, 'st': MID[j % 2]})
     return sorted(games, key=lambda g: g['day'])
 
 
@@ -313,7 +317,7 @@ def main():
     for n, g in enumerate(schedule()):
         day, opp = g['day'].isoformat(), g['opp']
         sp = list(OPP[opp]['pitchers'])[n % 3]
-        ump = UMPS[(n * 4 + n // 11) % len(UMPS)]                   # every umpire works five or six games, spread across the season
+        ump = UMPS[(n * 5 + n // 6) % len(UMPS)]                    # every umpire works four or five games, spread across the season
         rows_us, rows_opp, score, _ = sim_game(day, opp, g['home'], g['st'], sp, n, rng.randint(0, 600), ump)
         guid = f'demo-{day}-{n}'
         for pk, ps in rows_us:
@@ -353,6 +357,8 @@ def main():
     with open(os.path.join(DEMO, 'schedules', P + '.json'), 'w', encoding='utf-8') as f:
         json.dump({'program': P, 'season': '2026', 'source': 'generated by gen_demo_games.py', 'games': sched}, f, indent=1)
     os.makedirs(os.path.join(DEMO, 'logos', 'opp'), exist_ok=True)
+    for f in os.listdir(os.path.join(DEMO, 'logos', 'opp')):     # schools no longer on the schedule go
+        os.remove(os.path.join(DEMO, 'logos', 'opp', f))
     for lab, code, c1, c2 in OPPS:
         ini = ''.join(w[0] for w in lab.split())[:2].upper()
         logo(os.path.join(DEMO, 'logos', 'opp', f'{P}--{_slugify(lab)}.png'), ini, c1, c2)

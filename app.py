@@ -1825,23 +1825,43 @@ def _game_decorate(m, program):
     return m
 
 
-@app.route('/team/<program>/schedule')
-@app.route('/team/<program>/games')
-@login_required
-def team_games(program):
-    """Schedule: every game of the season in date order. Played games open their Game Recap; scheduled games show when and where."""
-    _team_ok(program)
-    if not plans.allowed(program, 'games'):
-        return _upgrade('games')
+# --- Schedule seasons. A season is a spring year, and fall ball (July-December) belongs to the spring that follows it. The Schedule
+# opens on the newest season with a spring schedule or spring games on file (never past the season being prepared for), so a
+# finished season stays up, marked final, until the next one is uploaded; every older season is under Archived Seasons.
+def _sched_year(date):
+    return int(date[:4]) + (1 if int(date[5:7]) >= 7 else 0)
+
+
+def _sched_window(year, current):
+    """(start, end) ISO dates of a Schedule season; the current one is open-ended, so fall games after it show with it until the
+    next spring's schedule is on file."""
+    return (f'{year - 1}-07-01', None if year == current else f'{year}-07-01')
+
+
+def _sched_seasons(program):
+    """(current season, [archived seasons, newest first], the season being prepared for)."""
     import gamereport as gr
-    import datetime as _dt
+    import onramp
     import schedule as _sched
+    ahead = onramp.season_now()
+    dates = [x['date'] for x in _sched.load(program)] + [gm['date'] for gm in gr.summaries(program).values()]
+    dates += [gm['date'] for gm in gr.summaries(program, intrasquad=True).values()]
+    if _bx.has(program):
+        dates += [bg['date'] for bg in _bx.games_between(program, None, None)]
+    dates = [d for d in dates if d and len(d) >= 10]
+    springs = {int(d[:4]) for d in dates if int(d[5:7]) < 7 and int(d[:4]) <= ahead}
+    current = max(springs) if springs else ahead
+    archived = sorted({_sched_year(d) for d in dates if _sched_year(d) < current}, reverse=True)
+    return current, archived, ahead
+
+
+def _sched_played(program, win):
+    """Every played game in the window: tracked games (Game Recap) plus box-score games without tracking data."""
+    import gamereport as gr
     import season
-    g.theme_program = program
-    _win = season.window(program)
     played = []
     for gid, gm in gr.summaries(program).items():
-        if not season.in_window(gm['date'], _win):
+        if not season.in_window(gm['date'], win):
             continue
         played.append({'kind': 'played', 'gid': gid, 'opp': gm['opp'], 'date': gm['date'], 'n': gm['n'],
                        'opp_named': (cleanup.opp_name(gm['opp']) if cleanup.looks_like_code(gm['opp']) else None), 'us': gm['us'], 'them': gm['them'],
@@ -1851,17 +1871,60 @@ def team_games(program):
     if _bx.has(program):
         def _words(x):
             return {w for w in re.split(r'[^a-z]+', (x or '').lower()) if len(w) >= 4} - {'state', 'university', 'college'}
-        _bw = tuple(_win or (None, None))
-        if not _bw[0] and not _bw[1] and _bx.years(program):        # one open-ended season (no tracking data yet): show the latest spring
-            _ly = _bx.years(program)[-1]
-            _bw = (f'{_ly}-01-01', f'{_ly}-07-01')
         tracked = list(played)                                       # match against tracked games only (doubleheaders are two box games)
-        for bg in _bx.games_between(program, *_bw):
+        for bg in _bx.games_between(program, *win):
             if any(x['date'] == bg['date'] and (_words(x['opp']) & _words(bg['opp']) or store.slugify(x['opp'])[:4] == store.slugify(bg['opp'])[:4])
                    for x in tracked):
                 continue
             played.append({'kind': 'played', 'box': True, 'gid': bg['gid'], 'opp': bg['opp'], 'date': bg['date'], 'n': 0, 'us': bg['us'],
                            'them': bg['them'], 'partial': False, 'time': '', 'loc': bg.get('site') or '', 'at': bg['at']})
+    for x in played:
+        x['res'] = 'W' if x['us'] > x['them'] else ('L' if x['us'] < x['them'] else 'T')
+    return played
+
+
+def _sched_summary(program, year, current):
+    """One archived season's line: spring record (fall games never count), games, run differential, dates."""
+    xs = [x for x in _sched_played(program, _sched_window(year, current)) if int(x['date'][5:7]) < 7]
+    if not xs:
+        return {'year': year, 'n': 0}
+    return {'year': year, 'n': len(xs), 'w': sum(1 for x in xs if x['res'] == 'W'), 'l': sum(1 for x in xs if x['res'] == 'L'),
+            't': sum(1 for x in xs if x['res'] == 'T'), 'rd': sum(x['us'] - x['them'] for x in xs),
+            'tracked': sum(1 for x in xs if not x.get('box')), 'first': min(x['date'] for x in xs), 'last': max(x['date'] for x in xs)}
+
+
+@app.route('/team/<program>/schedule')
+@app.route('/team/<program>/games')
+@login_required
+def team_games(program):
+    """Schedule: every game of one season in date order (default: the current season; older ones under Archived Seasons). Played
+    games open their Game Recap; scheduled games show when and where."""
+    _team_ok(program)
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
+    import gamereport as gr
+    import datetime as _dt
+    import schedule as _sched
+    import season
+    g.theme_program = program
+    current, archived, ahead = _sched_seasons(program)
+    try:
+        year = int(request.args.get('season') or 0)
+    except ValueError:
+        year = 0
+    year = year if year in archived else current
+    view = 'archive' if request.args.get('view') == 'archive' and archived else 'season'
+    if view == 'archive':
+        seasons_ = [s_ for s_ in (_sched_summary(program, y, current) for y in archived)]
+        for s_ in seasons_:
+            if s_['n']:
+                s_['span'] = (_dt.date.fromisoformat(s_['first']).strftime('%b %-d') + ' &ndash; '
+                              + _dt.date.fromisoformat(s_['last']).strftime('%b %-d'))
+        return render_template('games.html', view='archive', seasons=seasons_, year=year, current=current, ahead=ahead, archived=archived,
+                               program=program, team_label=store.program_label(program), msg=request.args.get('msg'),
+                               can_edit=not (is_assistant() or is_player()))
+    _win = _sched_window(year, current)
+    played = _sched_played(program, _win)
     intra = []
     for gid, gm in gr.summaries(program, intrasquad=True).items():
         if not season.in_window(gm['date'], _win):
@@ -1877,10 +1940,8 @@ def team_games(program):
         if s_:
             x['at'] = s_.get('at') or x['at']
             x['loc'], x['time'], x['tournament'] = s_.get('loc') or '', s_.get('time') or '', s_.get('tournament') or ''
-        x['res'] = 'W' if x['us'] > x['them'] else ('L' if x['us'] < x['them'] else 'T')
     today = _dt.date.today().isoformat()
-    if _win and _win[0]:                         # games left over from an earlier season's schedule belong to that season
-        rest = [s_ for s_ in rest if s_['date'] >= _win[0]]
+    rest = [s_ for s_ in rest if season.in_window(s_['date'], _win)]     # scheduled games of other seasons belong to them
     items = played + [dict(s_, kind='sched', sid=_sched.sid(s_), past=s_['date'] < today, today=s_['date'] == today,
                            up=url_for('intake_bulk', program=program, session_type='Game', **({} if s_.get('tournament') else {'opponent': s_['opp']})))
                       for s_ in rest]
@@ -1897,11 +1958,11 @@ def team_games(program):
     nxt = next((x for x in items if x['kind'] == 'sched' and x['date'] >= today), None)
     if nxt:
         nxt['next'] = True
-    months = []
-    for x in items:
+    months = []                                  # spring months first; fall ball (July-December) after them, folded away
+    for x in sorted(items, key=lambda x: int(x['date'][5:7]) >= 7):
         lab = _dt.date.fromisoformat(x['date']).strftime('%B %Y')
         if not months or months[-1][0] != lab:
-            months.append((lab, []))
+            months.append((lab, [], int(x['date'][5:7]) >= 7))
         months[-1][1].append(x)
     # Fall games (July through December) are exhibitions: listed, but never part of the record, the form or the run differential
     for x in played:
@@ -1918,16 +1979,16 @@ def team_games(program):
     form = [x['res'] for x in sorted(counted, key=lambda x: x['date'])][-5:]
     rd = _run_diff(counted)
     n_sched = len(_sched.load(program))
-    other = None                                 # nothing played this season yet: point to the latest season that has games
-    if not played:
-        seen = sorted(gm['date'] for gm in gr.summaries(program).values())
-        for s_ in reversed(season.seasons(program)):
-            if s_['key'] != season.selected(program)['key'] and any(season.in_window(d, (s_['start'], s_['end'])) for d in seen):
-                xs = [gm for gm in gr.summaries(program).values() if season.in_window(gm['date'], (s_['start'], s_['end']))]
-                other = {'key': s_['key'], 'label': s_['label'], 'n': len(xs), 'w': sum(1 for x in xs if x['us'] > x['them']),
-                         'l': sum(1 for x in xs if x['us'] < x['them'])}
-                break
-    return render_template('games.html', other=other, program=program, team_label=store.program_label(program), months=months, intra=intra, rec=rec, split_rec=split_rec,
+    last = None                                  # the current season hasn't started: last season's final line, one click away
+    if year == current and not counted and archived:
+        last = _sched_summary(program, archived[0], current)
+        last = last if last['n'] else None
+    final = None                                 # an archived season, or the current one once its last game is played
+    if counted and not any(x['date'] >= today for x in rest if int(x['date'][5:7]) < 7) and (year < current or today[:4] > str(year) or today[5:7] >= '07'):
+        final = True
+    can_sched = not (is_assistant() or is_player() or is_demo_viewer()) and program not in store.DEMO_PROGRAMS
+    return render_template('games.html', view='season', year=year, current=current, ahead=ahead, archived=archived, last=last, final=final,
+                           can_sched=can_sched, program=program, team_label=store.program_label(program), months=months, intra=intra, rec=rec, split_rec=split_rec,
                            form=form, rd=rd, nxt=nxt, n_played=len(played), fall_n=len(fall_games), fall_rec=fall_rec, n_left=sum(1 for x in rest if x['date'] >= today), n_sched=n_sched,
                            msg=request.args.get('msg'), can_edit=not (is_assistant() or is_player()), show_ump=not is_player())
 
