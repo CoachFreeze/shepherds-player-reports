@@ -1805,14 +1805,13 @@ def team_games(program):
     g.theme_program = program
     _win = season.window(program)
     played = []
-    for gid, gm in gr.collect(program).items():
+    for gid, gm in gr.summaries(program).items():
         if not season.in_window(gm['date'], _win):
             continue
-        m = gr.build(gm['rows'])
         played.append({'kind': 'played', 'gid': gid, 'opp': gm['opp'], 'date': gm['date'], 'n': gm['n'],
-                       'opp_named': (cleanup.opp_name(gm['opp']) if cleanup.looks_like_code(gm['opp']) else None), 'us': m['score']['us'], 'them': m['score']['opp'],
-                       'partial': not (m['pitchers']['us'] and m['pitchers']['opp']), 'time': '', 'loc': '',
-                       'at': 'Home' if m['us_home'] else 'Away'})
+                       'opp_named': (cleanup.opp_name(gm['opp']) if cleanup.looks_like_code(gm['opp']) else None), 'us': gm['us'], 'them': gm['them'],
+                       'partial': gm['partial'], 'time': '', 'loc': '',
+                       'at': 'Home' if gm['us_home'] else 'Away'})
     # games from the official box scores that have no tracking data: shown as played, opening the box score
     if _bx.has(program):
         def _words(x):
@@ -1829,12 +1828,11 @@ def team_games(program):
             played.append({'kind': 'played', 'box': True, 'gid': bg['gid'], 'opp': bg['opp'], 'date': bg['date'], 'n': 0, 'us': bg['us'],
                            'them': bg['them'], 'partial': False, 'time': '', 'loc': bg.get('site') or '', 'at': bg['at']})
     intra = []
-    for gid, gm in gr.collect_intrasquads(program).items():
+    for gid, gm in gr.summaries(program, intrasquad=True).items():
         if not season.in_window(gm['date'], _win):
             continue
-        m = gr.build(gm['rows'])
         intra.append({'gid': gid, 'date': gm['date'], 'date_pretty': _dt.date.fromisoformat(gm['date']).strftime('%a %b %-d, %Y'), 'n': gm['n'],
-                      'home': m['score']['us'], 'vis': m['score']['opp']})
+                      'home': gm['us'], 'vis': gm['them']})
     intra.sort(key=lambda x: (x['date'], x['gid']), reverse=True)
     if intra:
         intra[0]['latest'] = True
@@ -1887,12 +1885,12 @@ def team_games(program):
     n_sched = len(_sched.load(program))
     other = None                                 # nothing played this season yet: point to the latest season that has games
     if not played:
-        seen = sorted(gm['date'] for gm in gr.collect(program).values())
+        seen = sorted(gm['date'] for gm in gr.summaries(program).values())
         for s_ in reversed(season.seasons(program)):
             if s_['key'] != season.selected(program)['key'] and any(season.in_window(d, (s_['start'], s_['end'])) for d in seen):
-                xs = [gr.build(gm['rows'])['score'] for gm in gr.collect(program).values() if season.in_window(gm['date'], (s_['start'], s_['end']))]
-                other = {'key': s_['key'], 'label': s_['label'], 'n': len(xs), 'w': sum(1 for x in xs if x['us'] > x['opp']),
-                         'l': sum(1 for x in xs if x['us'] < x['opp'])}
+                xs = [gm for gm in gr.summaries(program).values() if season.in_window(gm['date'], (s_['start'], s_['end']))]
+                other = {'key': s_['key'], 'label': s_['label'], 'n': len(xs), 'w': sum(1 for x in xs if x['us'] > x['them']),
+                         'l': sum(1 for x in xs if x['us'] < x['them'])}
                 break
     return render_template('games.html', other=other, program=program, team_label=store.program_label(program), months=months, intra=intra, rec=rec, split_rec=split_rec,
                            form=form, rd=rd, nxt=nxt, n_played=len(played), fall_n=len(fall_games), fall_rec=fall_rec, n_left=sum(1 for x in rest if x['date'] >= today), n_sched=n_sched,
@@ -2740,8 +2738,9 @@ def _opp_logo_url(program, opp_slug, label, mark=False):
     p = _opp_own_logo(program, opp_slug)
     if p:
         return url_for('scouting_logo', program=program, opp=opp_slug, v=int(os.path.getmtime(p)))
-    if pipeline.school_badge_file(label, None):
-        return url_for('scouting_logo', program=program, opp=opp_slug, label=label, **({'mark': 1} if mark else {}))
+    b = pipeline.school_badge_file(label, None)
+    if b:                                   # the shared library file: one address per school, cached by the browser across every page
+        return url_for('school_mark' if mark else 'school_logo', fname=b[0])
     return None
 
 

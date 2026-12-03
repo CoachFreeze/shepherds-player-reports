@@ -10,6 +10,8 @@ Files are committed to GitHub (github_sync.put_file) so they survive Render's fi
 """
 import json
 import os
+import pickle
+import threading
 
 import github_sync
 import store
@@ -33,6 +35,8 @@ def iso_date(d):
     """Any date a tracking system might export -> YYYY-MM-DD (unparseable text is returned unchanged)."""
     import datetime
     s = str(d or '').strip()
+    if len(s) == 10 and s[4] == '-' and s[7] == '-' and s[:4].isdigit() and s[5:7].isdigit() and s[8:].isdigit():
+        return s                                  # already YYYY-MM-DD (every stored date): the loop below would return it unchanged
     for cand in (s, s[:10], s.split(' ')[0].split('T')[0]):
         for fmt in _DATE_FORMATS:
             try:
@@ -87,8 +91,31 @@ def load(slug, real_only=False):
             p = dp
         else:
             return {'outings': []}
+    return _parsed(p)
+
+
+_PARSED = {}                     # file path -> ((modified time, size), the parsed and tidied file, pickled)
+_PARSED_LOCK = threading.Lock()
+
+
+def _parsed(p):
+    """The stored pitch file, parsed and tidied. Pages read the same files many times, so the tidied result is kept (pickled) until
+    the file changes on disk; every caller gets its own fresh copy, so nothing a caller changes leaks into another page."""
+    import cache
+    try:
+        st = os.stat(p)
+        sig = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        sig = None
+    hit = _PARSED.get(p) if sig and cache.enabled() else None
+    if hit and hit[0] == sig:
+        return pickle.loads(hit[1])
     with open(p, encoding='utf-8') as f:
-        return sift_types(_normalize_dates(json.load(f)))
+        data = sift_types(_normalize_dates(json.load(f)))
+    if sig and cache.enabled():
+        with _PARSED_LOCK:
+            _PARSED[p] = (sig, pickle.dumps(data, protocol=pickle.HIGHEST_PROTOCOL))
+    return data
 
 
 DEMO_OPP_PREFIX = 'opp-demo-'      # the sample program's opponent pitchers (demo/outings); no real upload makes this prefix

@@ -5,6 +5,7 @@ The zone is fixed (no batter height in the data): 17 in. plate, 1.5 to 3.5 ft hi
 Calls within an inch of the edge are never counted as misses. Trackman location is good to about an inch, so those are coin flips."""
 import re
 
+import cache
 import gamereport as gr
 import outings as outings_mod
 
@@ -112,6 +113,7 @@ def set_umpire(program, gid, name):
     return n
 
 
+@cache.memo
 def ledger(program):
     """{'umps': [{'name','games':[...],'calls','miss','acc','ms','mb','net100','lean','tone'}], 'none': [games without a name]}. Newest games first."""
     by, none = {}, []
@@ -139,6 +141,7 @@ def ledger(program):
     return {'umps': umps, 'none': none}
 
 
+@cache.memo
 def names(program):
     return sorted({clean(x['r'].get('Umpire')) for gm in gr.collect(program).values() for x in gm['rows'] if clean(x['r'].get('Umpire'))}, key=str.lower)
 
