@@ -224,6 +224,29 @@ LOGIN_PAGE = """
 
 
 _FOOTER_ENDPOINTS = {'view_outing', 'team_scouting_print', 'team_game_scorebook', 'team_game'}
+_CENTERED_PAGES = {'login', 'join'}   # flex-centered full-height bodies: the mark sits fixed at the bottom of the window
+
+
+@app.after_request
+def brand_footer(resp):
+    """A quiet one-color Dugout Tracer mark at the bottom of every app page (registered before prepared_for_footer, so it runs after
+    it and sits below the "Prepared for" line). Marketing pages already carry their own brand footer and are left alone."""
+    try:
+        if ((resp.mimetype or '') != 'text/html' or resp.direct_passthrough or resp.headers.get('Content-Disposition')):
+            return resp
+        html = resp.get_data(as_text=True)
+        k = html.rfind('</body>')
+        centered = request.endpoint in _CENTERED_PAGES
+        if 'site/brand/logo' in html or (k == -1 and not centered):
+            return resp
+        src = url_for('static', filename='site/brand/logo_mono_nav.svg')
+        pos = 'position:fixed;left:0;right:0;bottom:14px;' if centered else 'clear:both;padding:26px 16px 30px;'
+        mark = ('<div class="dt-foot" style="' + pos + 'text-align:center;line-height:0;pointer-events:none;">'
+                '<img src="' + src + '" alt="Dugout Tracer" width="76" height="22" style="height:22px;width:auto;opacity:.85;"></div>')
+        resp.set_data(html[:k] + mark + html[k:] if k > -1 else html + mark)
+    except Exception:
+        pass
+    return resp
 
 
 @app.after_request

@@ -57,7 +57,9 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - Fall games (Jul–Dec) never count toward a record, run differential or spring stats.
 - Class years are shown everywhere as the graduation year ("2027 Grad"), via `classyear.grad_label` (Dec 2026). Rosters and
   the profile edit form still take Fr/So/Jr/Sr/Gr; a typed graduation year wins. A Sr or Gr in the 2026-27 school year is 2027.
-- "Dugout Tracer" branding lives only in marketing.py for now; don't spread it until the owner says so.
+- "Dugout Tracer" branding: the marketing pages (marketing.py) carry the full brand. Inside the app it is slow-played on purpose
+  (owner's choice, Dec 2026): only a small one-color gray mark (`static/site/brand/logo_mono_nav.svg`) at the bottom of every page,
+  added by `brand_footer` in app.py. Keep it one color and quiet; the product is still called ShepSavant in the app until the owner says otherwise.
 - Design: every page uses the shared `_page_hero.html` and team theme colors; text and markers on charts are HTML, not
   stretched SVG text.
 - Speed (Dec 2026): Render runs one gunicorn process with 8 threads (free plan: a tenth of a CPU and 512 MB, so a second process
