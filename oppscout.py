@@ -414,6 +414,15 @@ def report(program, team, today=None):
     mode, new_roster = _status_mode(d, ly)
     old_roster = (d.get('rosters') or {}).get(str(ly)) or {'players': []}
     NI, OI = _Index((new_roster or {}).get('players') or []), _Index(old_roster['players'])
+    photo_idx = [_Index(v.get('players') or []) for y, v in sorted((d.get('rosters') or {}).items(), reverse=True)]
+
+    def photo(name, link=''):
+        """Address of his newest roster headshot on the school's own site (shown from there, never stored), or ''."""
+        for ix in photo_idx:
+            p = ix.get(name, link)
+            if p and p.get('photo'):
+                return d['site'] + p['photo'] + '?width=160&quality=80'
+        return ''
     vs_games, vs_h, vs_p = _vs_us(program, team, ly)
 
     def status(name, link):
@@ -441,7 +450,7 @@ def report(program, team, today=None):
         if not x['PA']:
             continue
         st, ro, grad = status(r['name'], r.get('link'))
-        x.update(name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
+        x.update(photo=photo(r['name'], r.get('link')), name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
                  cls=grad, bt=(ro or {}).get('bt') or '', status=st, tags=_hit_tags(x, hpool),
                  prev=prev_line(r['name'], r.get('link'), 'bat'), vs=_vs_line(vs_h, r['name']))
         hitters.append(x)
@@ -451,7 +460,7 @@ def report(program, team, today=None):
             continue
         st, ro, grad = status(r['name'], r.get('link'))
         bt = (ro or {}).get('bt') or ''
-        x.update(name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
+        x.update(photo=photo(r['name'], r.get('link')), name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
                  cls=grad, bt=bt, throws=_throws(bt, (ro or {}).get('pos')), status=st, tags=_pit_tags(x, ppool),
                  prev=prev_line(r['name'], r.get('link'), 'pit'), vs=_vs_line(vs_p, r['name']))
         x['role'] = 'Starter' if x['GS'] >= max(3, x['APP'] * .5) else ('Swing' if x['GS'] >= 2 else 'Reliever')
@@ -476,7 +485,8 @@ def report(program, team, today=None):
                 if not stat_idx.get(p['name'], p.get('link')):
                     quiet.append(p)
                 continue
-            new_faces.append(dict(p, kind=_newcomer_kind(p.get('cls')), cls=classyear.grad_label(p.get('cls'), ly + 1)))
+            new_faces.append(dict(p, kind=_newcomer_kind(p.get('cls')), cls=classyear.grad_label(p.get('cls'), ly + 1),
+                                  photo=photo(p['name'], p.get('link'))))
 
     rot = sorted([x for x in pitchers if back(x) and x['GS'] >= 2], key=lambda x: (-x['GS'], -x['outs']))[:4]
     pen = sorted([x for x in pitchers if back(x) and x['GS'] == 0 and x['APP'] >= 6], key=lambda x: (-x['SV'], -x['APP']))[:4]

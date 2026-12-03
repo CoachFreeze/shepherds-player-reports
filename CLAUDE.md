@@ -29,6 +29,7 @@ width, and check the server log for tracebacks.
 ## Rules
 - Licensing (see the project doc "Data sources and licensing"): never commit raw third-party data (Baseball Savant CSVs, MLB
   per-ball values); derived numbers only. No "Statcast" or "Baseball Savant" branding in the product. No real players in the demo.
-- No player photos are stored for scraped programs; roster data is number, position, class, height, weight and B/T only.
+- No player photo files are stored for scraped programs: roster data is number, position, class, height, weight, B/T and the
+  address of the school's own roster headshot, which pages load straight from the school's site (Dec 2026).
 - Fall games (July–December) never count toward a season record, run differential or spring stats.
 - Keep the design consistent with the existing pages (cards, Oswald/Barlow type, team theme colors).

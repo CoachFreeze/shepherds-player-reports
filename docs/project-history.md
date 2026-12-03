@@ -34,7 +34,10 @@ uploads, plus official box scores from the program's athletics site. Programs to
 
 ## Decisions to respect
 - Licensing rules: see `docs/data-sources-and-licensing.md`. No raw Savant data in the repo, no MLB branding, no real players in
-  the demo, no player photos for scraped programs.
+  the demo, no player photo files stored for scraped programs.
+- Roster headshots (Dec 2026, owner's choice "link, don't store"): for Biola, Long Beach State and the opponents, only the
+  photo's address on the school's own site is kept; pages load the image from there (`boxscores.photo_for`, `oppscout`).
+  An uploaded profile photo always wins. Players without a school photo keep the initials/number/logo fallback.
 - Fall games (Jul–Dec) never count toward a record, run differential or spring stats.
 - Class years are shown everywhere as the graduation year ("2027 Grad"), via `classyear.grad_label` (Dec 2026). Rosters and
   the profile edit form still take Fr/So/Jr/Sr/Gr; a typed graduation year wins. A Sr or Gr in the 2026-27 school year is 2027.

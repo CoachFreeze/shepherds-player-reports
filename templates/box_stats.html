@@ -88,8 +88,8 @@ h2{font:700 13px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase
 
 {% elif view == 'player' %}
 <div class="bar"><a href="{{ url_for('team_box_stats', program=program, year=year) }}" style="font:700 13px Barlow,sans-serif;color:var(--accent-ink,#3f7184);text-decoration:none;">&larr; Season Stats</a></div>
-{% set B = bio(program, pid, year) %}<div class="pp"><span class="jb">{{ B.num if B.num and B.year == year else '–' }}</span>
-<div><div class="nm">{{ P.name }}</div>
+{% set B = bio(program, pid, year) %}{% set ph = roster_photo(program, P.name) %}{% set jn = B.num if B.num and B.year == year else '' %}<div class="pp">{% if ph %}<span class="jb" style="overflow:hidden;position:relative;background:#e8edef;"><img src="{{ ph }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;" onerror="this.parentNode.textContent='{{ jn or '–' }}'"></span>{% else %}<span class="jb">{{ jn or '–' }}</span>{% endif %}
+<div><div class="nm">{% if ph and jn %}<span>#{{ jn }}</span>{% endif %}{{ P.name }}</div>
 <div class="ln">{% for k, v in [('Position', B.pos), ('Class', grad_label(B.cls, B.year)), ('B/T', B.bt), ('Height', B.ht), ('Weight', B.wt)] if v %}<div>{{ k }}<b>{{ v }}</b></div>{% endfor %}{% if B.year %}<div>Roster<b>{{ B.year }}</b></div>{% endif %}</div></div></div>
 {% if P.bat %}<h2>Hitting by season</h2><div class="card tw"><table>
 <thead><tr><th class="l">Year</th><th class="l">Pos</th><th>G</th><th>PA</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>RBI</th><th>BB</th><th>SO</th><th>SB</th><th class="grp">AVG</th><th>OBP</th><th>SLG</th><th>OPS</th><th class="grp">ISO</th><th>K%</th><th>BB%</th><th class="grp">wOBA</th><th>wRC+</th><th>WAR</th><th>WPA</th></tr></thead><tbody>

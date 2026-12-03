@@ -128,7 +128,7 @@ def _roster_from(html):
         out.append({'name': _txt(li.select_one('.sidearm-roster-player-name h3')), 'num': _txt(li.select_one('.sidearm-roster-player-jersey-number')),
                     'pos': pos, 'cls': cls,
                     'ht': _txt(li.select_one('.sidearm-roster-player-height')), 'wt': _txt(li.select_one('.sidearm-roster-player-weight')),
-                    'bt': _txt(li.select_one('.sidearm-roster-player-custom1')), 'link': _bio_link(li)})
+                    'bt': _txt(li.select_one('.sidearm-roster-player-custom1')), 'link': _bio_link(li), 'photo': _photo(li)})
     if out:
         return out
 
@@ -140,8 +140,36 @@ def _roster_from(html):
                     'pos': re.sub(r'^Position\s*', '', _txt(q(c, 's-person-details__bio-stats-person-position-short'))),
                     'cls': re.sub(r'^Academic Year\s*', '', _txt(q(c, 's-person-details__bio-stats-person-title'))),
                     'ht': re.sub(r'^Height\s*', '', _txt(q(c, 's-person-details__bio-stats-person-season'))),
-                    'wt': re.sub(r'^Weight\s*', '', _txt(q(c, 's-person-details__bio-stats-person-weight'))), 'bt': '', 'link': _bio_link(c)})
+                    'wt': re.sub(r'^Weight\s*', '', _txt(q(c, 's-person-details__bio-stats-person-weight'))), 'bt': '', 'link': _bio_link(c),
+                    'photo': _nuxt_photo(c)})
     return out
+
+
+def _photo(li):
+    """Path of the player's roster headshot on the school's site ('/images/2026/1/27/x.jpg'), or ''. Only the address is kept, never
+    the image: pages show it straight from the school's site."""
+    im = li.select_one('.sidearm-roster-player-image img')
+    src = (im.get('data-src') or im.get('src') or '') if im is not None else ''
+    if not src or re.search(r'default|placeholder|silhouette|no[-_]?image', src, re.I):
+        return ''
+    return urlparse(src).path
+
+
+def _nuxt_photo(card):
+    """The headshot address on the newer (Nuxt) Sidearm sites, which serve it through images.sidearmdev.com; '' when the card has none."""
+    for im in card.find_all('img'):
+        src = im.get('data-src') or im.get('src') or ''
+        alt = (im.get('alt') or '').lower()
+        if not src or 'logo' in alt or re.search(r'logo|default|placeholder|silhouette', src, re.I):
+            continue
+        if 'sidearmdev.com' in src or '/images/' in src or 'cloudfront' in src:
+            try:
+                inner = unquote(parse_qs(urlparse(src).query).get('url', [''])[0])
+            except Exception:
+                inner = ''
+            u = inner or src
+            return u if u.startswith('http') else urlparse(u).path
+    return ''
 
 
 def _bio_link(el):

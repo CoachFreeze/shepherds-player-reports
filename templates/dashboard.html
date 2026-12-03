@@ -49,7 +49,7 @@
     {% call card(href, last, first, p.school, p.class_grad or grad_label(ro.class_year, p.roster_ys), 'TWP' if two else pos, p.height_in, p.weight_lbs,
                  (('B/T ' ~ ro.bats ~ '/' ~ thr) if (two and ro.bats and thr) else ('Throws ' ~ thr if thr else '')),
                  (p.name ~ ' ' ~ (p.school or '') ~ ' ' ~ (pos or '') ~ ' ' ~ (p.grad_year or '') ~ (' two-way twp' if two else ''))|lower,
-                 (url_for('headshot', slug=slug) ~ '?v=' ~ p.photo_v) if p.has_photo else none, p.badge, (first[:1] ~ last[:1])|upper, pr=pr_new('p', slug)) %}
+                 (url_for('headshot', slug=slug) ~ '?v=' ~ p.photo_v) if p.has_photo else p.school_photo, p.badge, (first[:1] ~ last[:1])|upper, pr=pr_new('p', slug)) %}
       {% if p.graduated and not p.grad_year %}<div class="links"><span style="font:700 11px 'Barlow',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8a959b;">Graduated</span></div>{% endif %}
       {% if p.shep_links %}<div class="links">{% for t, u in p.shep_links %}<a href="{{ u }}">{{ t }}</a>{% endfor %}</div>{% endif %}
       {% if p.can_edit %}<div class="mg">

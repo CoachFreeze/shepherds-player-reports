@@ -5,3 +5,5 @@ __pycache__/
 .DS_Store
 # Claude Code local settings
 .claude/settings.local.json
+# Local auto-backups of the data folder (backup.py); they go to the data-backups branch, never here
+data/backups/
