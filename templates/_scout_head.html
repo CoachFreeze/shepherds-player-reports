@@ -1,6 +1,6 @@
 {# The scouted player's bio card, built like every team bio card (photo/badge circle, name, position · school · class, Throws/Bats · height · weight, session line, Edit Profile).
    Needs: name, is_pitcher, opp (team name), logo, logo_bg, initials, sbio, program, note_key, back_url, dates, n_label ("pitches tracked" etc.), plus throws (pitcher) or bats (hitter). #}
-{% set cls = sbio.y if sbio.y else ('Graduated' if sbio.gone else None) %}
+{% set cls = sbio.grad or (sbio.y if sbio.y else ('Graduated' if sbio.gone else None)) %}
 {% set pos_txt = (('RHP' if throws == 'R' else 'LHP' if throws == 'L' else 'Pitcher') if is_pitcher else (sbio.pos or 'Hitter')) %}
 {% set thr = (throws if is_pitcher else None) or sbio.thr %}
 {% set bt = (bats if not is_pitcher else None) or sbio.bat %}

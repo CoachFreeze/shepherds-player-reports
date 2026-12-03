@@ -112,15 +112,23 @@ def season_links(site, sport_path, year):
 
 # ------------------------------------------------------------------ roster page: numbers, positions, class (no photos)
 def roster(site, sport_path, year):
-    html = fetch(f'{site}/sports/{sport_path}/roster/{year}')
+    return _roster_from(fetch(f'{site}/sports/{sport_path}/roster/{year}'))
+
+
+def _roster_from(html):
     d = _soup(html)
     out = []
     for li in d.select('li.sidearm-roster-player'):                            # older Sidearm
         pos = [_txt(x) for x in li.select('.sidearm-roster-player-position-long-short')]
+        pos = (pos[1] if len(pos) > 1 else (pos[0] if pos else '')) or _txt(li.select_one('.sidearm-roster-player-position .text-bold'))
+        cls = _txt(li.select_one('.sidearm-roster-player-academic-year'))
+        c2 = _txt(li.select_one('.sidearm-roster-player-custom2'))
+        if not cls and re.fullmatch(r'(R-|RS-?)?(FR|SO|JR|SR|GR)\.?', c2, re.I):       # some sites keep the class in a custom field
+            cls = c2.title()
         out.append({'name': _txt(li.select_one('.sidearm-roster-player-name h3')), 'num': _txt(li.select_one('.sidearm-roster-player-jersey-number')),
-                    'pos': (pos[1] if len(pos) > 1 else (pos[0] if pos else '')), 'cls': _txt(li.select_one('.sidearm-roster-player-academic-year')),
+                    'pos': pos, 'cls': cls,
                     'ht': _txt(li.select_one('.sidearm-roster-player-height')), 'wt': _txt(li.select_one('.sidearm-roster-player-weight')),
-                    'bt': _txt(li.select_one('.sidearm-roster-player-custom1'))})
+                    'bt': _txt(li.select_one('.sidearm-roster-player-custom1')), 'link': _bio_link(li)})
     if out:
         return out
 
@@ -132,7 +140,97 @@ def roster(site, sport_path, year):
                     'pos': re.sub(r'^Position\s*', '', _txt(q(c, 's-person-details__bio-stats-person-position-short'))),
                     'cls': re.sub(r'^Academic Year\s*', '', _txt(q(c, 's-person-details__bio-stats-person-title'))),
                     'ht': re.sub(r'^Height\s*', '', _txt(q(c, 's-person-details__bio-stats-person-season'))),
-                    'wt': re.sub(r'^Weight\s*', '', _txt(q(c, 's-person-details__bio-stats-person-weight'))), 'bt': ''})
+                    'wt': re.sub(r'^Weight\s*', '', _txt(q(c, 's-person-details__bio-stats-person-weight'))), 'bt': '', 'link': _bio_link(c)})
+    return out
+
+
+def _bio_link(el):
+    """The player's bio path ('/sports/baseball/roster/isaac-veal/9924'), which the stats pages link to as well."""
+    a = el.select_one('a[href*="/roster/"]') if el is not None else None
+    return urlparse(a.get('href')).path if a is not None and a.get('href') else ''
+
+
+def roster_season(html):
+    """The season a roster page is for, from its title ('2027 Baseball Roster - ...'), or None."""
+    m = re.search(r'<title>\s*(\d{4})(?:-\d{2})?\s', html or '')
+    return int(m.group(1)) if m else None
+
+
+def roster_page(site, sport_path, year=None):
+    """(season, players) for the roster page of one season, or the current one when year is None."""
+    html = fetch(f'{site}/sports/{sport_path}/roster' + (f'/{year}' if year else ''))
+    return roster_season(html) or year, _roster_from(html)
+
+
+# ------------------------------------------------------------------ a season's cumulative stats page: every player's season line
+def _num(v):
+    v = (v or '').strip()
+    if v in ('', '-', '--'):
+        return None
+    try:
+        return float(v) if '.' in v else int(v)
+    except ValueError:
+        return v
+
+
+def stats_page(site, sport_path, year):
+    """{'record', 'bat', 'pit', 'fld', 'conf_bat', 'conf_pit', 'games', 'totals'} from the season's cumulative stats page
+    (the older Sidearm layout every one of these schools uses). Player rows carry 'name' ('Last, First'), 'num', 'link' and every
+    column under its own header; 'a-b' columns (GP-GS, SB-ATT, W-L, APP-GS) are split into two numbers."""
+    html = fetch(f'{site}/sports/{sport_path}/stats/{year}')
+    d = _soup(html)
+    out = {'record': None, 'totals': {}, 'games': []}
+    m = re.search(r'\((\d+-\d+(?:-\d+)?)[^)]*\)', _txt(d.find('title')) + ' ' + ' '.join(_txt(h) for h in d.find_all(['h1', 'h2'])[:6]))
+    out['record'] = m.group(1) if m else None
+    want = {'Individual Overall Batting Statistics': 'bat', 'Individual Overall Pitching Statistics': 'pit',
+            'Individual Overall Fielding Statistics': 'fld', 'Individual Conference Batting Statistics': 'conf_bat',
+            'Individual Conference Pitching Statistics': 'conf_pit', 'Game By Game Results': 'games'}
+    for t in d.find_all('table'):
+        cap = _txt(t.find('caption'))
+        key = want.get(cap)
+        if not key or (key in out and key != 'games') or (key == 'games' and out['games']):
+            continue
+        trs = t.find_all('tr')
+        if not trs:
+            continue
+        head = [_txt(c) for c in trs[0].find_all(['th', 'td'])]
+        rows = []
+        for tr in trs[1:]:
+            cells = tr.find_all(['th', 'td'], recursive=False)
+            if len(cells) != len(head):
+                continue
+            r = {}
+            for h, c in zip(head, cells):
+                if h in ('Bio Link', 'BIO', ''):
+                    continue
+                if h == 'Player':
+                    a = c.find('a')
+                    r['name'] = _txt(a) if a is not None else _txt(c)
+                    continue
+                v = _txt(c)
+                if key == 'games':
+                    r[h] = v
+                elif h == '#':
+                    r['num'] = v
+                elif re.fullmatch(r'[A-Z/%]+-[A-Z/%]+', h) and re.fullmatch(r'\d+-\d+', v):
+                    a_, b_ = h.split('-')
+                    x, y = v.split('-')
+                    r[a_], r[b_] = int(x), int(y)
+                else:
+                    r[h] = _num(v)
+            link = tr.find('a', href=re.compile(r'/roster/'))
+            if key == 'games':
+                if r.get('Date') and r.get('W/L'):
+                    rows.append(r)
+                continue
+            if r.get('name') in ('Totals', 'Opponents'):
+                out['totals'].setdefault(key, {})['team' if r['name'] == 'Totals' else 'opp'] = {k: v for k, v in r.items() if k not in ('name', 'num')}
+                continue
+            if not r.get('name'):
+                continue
+            r['link'] = urlparse(link.get('href')).path if link is not None else ''
+            rows.append(r)
+        out[key] = rows
     return out
 
 

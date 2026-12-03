@@ -32,6 +32,7 @@ import scoutbio
 import scoutroster
 import gamenotes
 import scoutplan
+import oppscout
 import pitchfx
 import savant_components as sc_mod
 import uuid
@@ -435,6 +436,10 @@ app.jinja_env.globals['is_fs'] = lambda program: store.is_fullswing(program)
 import boxscores as _bx
 import datetime as _dt_mod
 app.jinja_env.globals['has_box'] = lambda program: _bx.has(program)
+import classyear as _classyear
+import scoutbio as _scoutbio
+app.jinja_env.globals['grad_label'] = _classyear.grad_label          # every class year on the site shows as '2027 Grad'
+app.jinja_env.globals['school_year'] = _scoutbio.school_year
 from section_info import info as _section_info
 app.jinja_env.globals['info'] = _section_info
 import hotzones
@@ -585,7 +590,7 @@ def _build_groups():
         p['can_edit'] = can_manage(slug) and not store.is_demo(slug)
         import classyear
         _cs = classyear.player_state(p.get('program'), p.get('name'), (p.get('roster') or {}).get('class_year'), p.get('roster_ys'), p.get('grad_year'))
-        p['class_now'], p['graduated'], p['class_note'] = _cs['label'], _cs['graduated'], _cs['note']
+        p['class_now'], p['graduated'], p['class_note'], p['class_grad'] = _cs['label'], _cs['graduated'], _cs['note'], _cs['grad']
         p['has_photo'] = headshots.exists(slug)
         p['photo_v'] = int(os.path.getmtime(headshots.path(slug))) if p['has_photo'] else 0
         last, first = _split_name(p['name'])
@@ -1424,7 +1429,7 @@ def _pitcher_page(slug, bio, public=False, token=None):
     import classyear
     _cs = classyear.player_state(bio.get('program'), bio.get('name'), (bio.get('roster') or {}).get('class_year'), bio.get('roster_ys'), bio.get('grad_year'))
     spring_war = None if public else _spring_war(_prog, 'p', slug)
-    return render_template('player_overview.html', spring_war=spring_war, class_now=_cs['label'], class_grad=_cs['graduated'], ins=ins, wl=wl, arm_link=arm_link, armcare_url=__import__('armcare').URL, dr=_dr, public=public, photo_src=(url_for('public_share_photo', token=token) if public else None),
+    return render_template('player_overview.html', spring_war=spring_war, class_now=_cs['grad'], class_grad=_cs['graduated'], ins=ins, wl=wl, arm_link=arm_link, armcare_url=__import__('armcare').URL, dr=_dr, public=public, photo_src=(url_for('public_share_photo', token=token) if public else None),
                            share=(None if public else _share_ctx('pitcher', slug, _prog)), share_team=store.program_label(_prog) if (public and _prog) else '',
                            can_retag=can_retag, retag_types=[l for l, _ in outings_mod.RETAG_TYPES], pr_ent=(None if public else prs.for_pitcher(slug)), b=b, bio=bio, slug=slug, css=css, hitter_url=hitter_url, roles=roles, has_photo=has_photo, badge=badge,
                            photo_v=int(os.path.getmtime(headshots.path(slug))) if has_photo else 0,
@@ -2372,7 +2377,37 @@ def team_scouting(program):
         o['logo'] = _opp_logo_url(program, o['slug'], o['label'])
         o['initials'] = ''.join(w[0] for w in o['label'].split()[:3]).upper()
     import umpire
-    return render_template('scouting.html', program=program, team_label=store.program_label(program), opps=opps, opp=None, ump=(None if is_player() else umpire.ledger(program)))
+    season_opps = oppscout.upcoming(program)
+    for o in season_opps:
+        o['logo'] = _opp_logo_url(program, store.slugify(o['sched_name']) or o['team'], o['sched_name'])
+        o['initials'] = ''.join(w[0] for w in o['label'].split()[:3]).upper()
+        o['next_pretty'] = _dt_mod.date.fromisoformat(o['next']).strftime('%b %-d') if o['next'] else None
+    return render_template('scouting.html', program=program, team_label=store.program_label(program), opps=opps, opp=None, ump=(None if is_player() else umpire.ledger(program)),
+                           season_opps=season_opps)
+
+
+@app.route('/team/<program>/scouting/season/<team>')
+@login_required
+def team_scouting_season(program, team):
+    """Season scouting report for an upcoming opponent, from that school's own published stats and rosters."""
+    blocked = _scouting_ok(program)
+    if blocked:
+        return blocked
+    if team not in oppscout.scheduled(program):
+        abort(404)
+    R = oppscout.report(program, team)
+    if not R:
+        abort(404)
+    g.theme_program = program
+    name = next((x['sched_name'] for x in oppscout.upcoming(program) if x['team'] == team), R['label'])
+    for gm in R['upcoming']:
+        d = _dt_mod.date.fromisoformat(gm['date'])
+        gm['pretty'] = d.strftime('%a %b %-d')
+    for gm in R['vs_games']:
+        gm['pretty'] = _dt_mod.date.fromisoformat(gm['date']).strftime('%b %-d')
+    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R,
+                           logo=_opp_logo_url(program, store.slugify(name) or team, name),
+                           box_ok=plans.allowed(program, 'games') and _bx.has(program))
 
 
 def _scout_opp(program, opp):

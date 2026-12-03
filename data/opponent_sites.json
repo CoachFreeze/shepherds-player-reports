@@ -1,0 +1,17 @@
+{
+  "_about": "Opponents whose official athletics site (Sidearm) is read for scouting reports by scrapers/opponents.py: each season's cumulative stats page and the roster pages. Only teams on a program's schedule (data/schedules/<program>.json) are shown to that program. names = every spelling the schedules and box scores use for the team (matched without case or punctuation).",
+  "cal_state_la": {"label": "Cal State LA", "site": "https://lagoldeneagles.com", "conf": "CCAA", "level": "D2", "names": ["Cal State LA", "Cal State Los Angeles", "CSULA", "Cal St. LA"]},
+  "cedarville": {"label": "Cedarville", "site": "https://yellowjackets.cedarville.edu", "conf": "G-MAC", "level": "D2", "names": ["Cedarville", "Cedarville University"]},
+  "msu_billings": {"label": "MSU Billings", "site": "https://msubsports.com", "conf": "GNAC", "level": "D2", "names": ["Montana State University Billings", "Montana State Billings", "MSU Billings", "MSUB", "Montana St. Billings"]},
+  "cal_state_san_bernardino": {"label": "Cal State San Bernardino", "site": "https://csusbathletics.com", "conf": "CCAA", "level": "D2", "names": ["Cal State San Bernardino", "CSUSB", "Cal St. San Bernardino", "CSU San Bernardino"]},
+  "cal_state_san_marcos": {"label": "Cal State San Marcos", "site": "https://csusmcougars.com", "conf": "CCAA", "level": "D2", "names": ["Cal State San Marcos", "Cal St. San Marcos", "CSUSM", "CSU San Marcos"]},
+  "hope_international": {"label": "Hope International", "site": "https://hiuroyals.com", "conf": "GSAC", "level": "NAIA", "names": ["Hope International", "Hope International University", "HIU"]},
+  "hawaii_hilo": {"label": "Hawai'i Hilo", "site": "https://hiloathletics.com", "conf": "PacWest", "level": "D2", "names": ["Hawaii Hilo", "Hawai'i Hilo", "UH Hilo", "Hawaii-Hilo"]},
+  "concordia_irvine": {"label": "Concordia Irvine", "site": "https://cuigoldeneagles.com", "conf": "PacWest", "level": "D2", "names": ["Concordia", "Concordia University Irvine", "Concordia Irvine", "Concordia (Calif.)", "CUI"]},
+  "chaminade": {"label": "Chaminade", "site": "https://goswords.com", "conf": "PacWest", "level": "D2", "names": ["Chaminade", "Chaminade University"]},
+  "hawaii_pacific": {"label": "Hawai'i Pacific", "site": "https://hpusharks.com", "conf": "PacWest", "level": "D2", "names": ["Hawaii Pacific", "Hawai'i Pacific", "HPU"]},
+  "point_loma": {"label": "Point Loma", "site": "https://plnusealions.com", "conf": "PacWest", "level": "D2", "names": ["Point Loma", "Point Loma Nazarene", "PLNU"]},
+  "jessup": {"label": "Jessup", "site": "https://jessupathletics.com", "conf": "PacWest", "level": "D2", "names": ["Jessup", "Jessup University", "Jessup University (CA)"]},
+  "westmont": {"label": "Westmont", "site": "https://athletics.westmont.edu", "conf": "PacWest", "level": "D2", "names": ["Westmont", "Westmont College"]},
+  "vanguard": {"label": "Vanguard", "site": "https://vanguardlions.com", "conf": "PacWest", "level": "D2", "names": ["Vanguard", "Vanguard University"]}
+}

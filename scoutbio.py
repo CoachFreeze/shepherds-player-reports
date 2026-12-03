@@ -163,8 +163,10 @@ def resolved(program, key, name, ctx=None, opp=None):
         base, bys = mine['y'], mine.get('ys') or school_year(mine.get('at'))
     if rost.get('y') and (base is None or rost['ys'] > bys):
         base, bys, from_roster_y = rost['y'], rost['ys'], True
-    out['y'], out['gone'], out['y_note'] = None, False, ''
+    out['y'], out['gone'], out['y_note'], out['grad'] = None, False, '', ''
     if base:
+        import classyear
+        out['grad'] = classyear.grad_label(base, bys)
         label, steps = advance(base, bys)
         if label:
             out['y'] = label

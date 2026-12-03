@@ -44,7 +44,7 @@ def _carry(program, rc, opp_slug, key, name):
         import roster as roster_mod
         if not roster_mod.match_name(name, [(p['name'], p) for p in rec['players']]):
             return False, ''
-    return True, b.get('y') or ''
+    return True, b.get('grad') or b.get('y') or ''
 
 
 def opponents(program):

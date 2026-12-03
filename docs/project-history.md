@@ -17,6 +17,10 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - Season Stats tab (programs in `data/sources.json`): box-score season lines with wOBA, wRC+, FIP, WAR, WPA by level; player
   career pages; box score pages with win probability from the official play-by-play.
 - Scrapers (`scrapers/`, `.github/workflows/scrape.yml`): box scores, roster numbers and opponent logos from Sidearm sites.
+- Opponent season reports (Scouting tab, `oppscout.py`, `scrapers/opponents.py`, `templates/scout_season.html`; Dec 2026): for each
+  scheduled opponent in `data/opponent_sites.json`, last season's stats and the newest roster from its own site. Who is back is
+  confirmed from the next season's roster when posted, else estimated from class year (seniors and grads likely gone). Advanced
+  stats are measured against every game those opponents played; team tendencies are ranked among the program's opponents.
 - Opponent logo library `assets/schools/lib/` (index.json maps every name spelling to a logo).
 - Trackman team codes (e.g. LOY_LIO) are learned as real names in `data/opp_codes.json` when a coach types or renames them.
 
@@ -32,6 +36,8 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - Licensing rules: see `docs/data-sources-and-licensing.md`. No raw Savant data in the repo, no MLB branding, no real players in
   the demo, no player photos for scraped programs.
 - Fall games (Jul–Dec) never count toward a record, run differential or spring stats.
+- Class years are shown everywhere as the graduation year ("2027 Grad"), via `classyear.grad_label` (Dec 2026). Rosters and
+  the profile edit form still take Fr/So/Jr/Sr/Gr; a typed graduation year wins. A Sr or Gr in the 2026-27 school year is 2027.
 - "Dugout Tracer" branding lives only in marketing.py for now; don't spread it until the owner says so.
 - Design: every page uses the shared `_page_hero.html` and team theme colors; text and markers on charts are HTML, not
   stretched SVG text.
