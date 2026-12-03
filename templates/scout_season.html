@@ -51,7 +51,7 @@ details summary{cursor:pointer;font:700 13px Barlow,sans-serif;color:var(--accen
 {% else %}<p class="flag est"><b>{{ R.label }} hasn&rsquo;t posted a {{ NY }} roster yet</b>{% if R.roster_season and R.roster_season > Y %} (the {{ R.roster_season }} page has no players listed){% endif %}. Until it does, seniors and graduate students from the {{ Y }} roster are marked <b>likely gone</b> and everyone else <b>likely back</b>. Transfers out and newcomers can&rsquo;t be seen yet.</p>{% endif %}
 
 <div class="sum">
-  <div class="sc2"><div class="k">{{ Y }} record</div><div class="v">{% if R.record %}{{ R.record[0] }}&ndash;{{ R.record[1] }}{% else %}&ndash;{% endif %}{% if R.conf_record %}<small>{{ R.conf_record[0] }}&ndash;{{ R.conf_record[1] }} {{ R.conf }}</small>{% endif %}</div><div class="ft">{{ R.games|length }} games</div></div>
+  <div class="sc2"><div class="k">{{ Y }} record</div><div class="v">{% if R.record %}{{ R.record[0] }}&ndash;{{ R.record[1] }}{% else %}&ndash;{% endif %}{% if R.conf_record %}<small>{{ R.conf_record[0] }}&ndash;{{ R.conf_record[1] }} {{ R.conf or 'conf.' }}</small>{% endif %}</div><div class="ft">{{ R.games|length }} games</div></div>
   {% set rs, ra = R.team_rates.get('rpg'), R.team_rates.get('rapg') %}
   <div class="sc2"><div class="k">Runs per game</div><div class="v">{{ rs.txt if rs else '–' }}<small>allowed {{ ra.txt if ra else '–' }}</small></div><div class="ft">{% if rs %}Scored: {{ rs.where }} of {{ rs.of }} opponents{% endif %}</div></div>
   {% set wr = R.team_rates.get('wrc') %}{% set fp = R.team_rates.get('fip') %}

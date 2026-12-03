@@ -1143,6 +1143,8 @@ def team_setup(program):
     _team_ok(program)
     if not onramp.eligible(program):
         abort(404)
+    if onramp.is_set_up(program):               # read from its athletics site since before the onramp (Biola, Long Beach State)
+        return redirect(url_for('team_dashboard', program=program))
     label = store.program_label(program)
     err = None
     if request.method == 'POST':
