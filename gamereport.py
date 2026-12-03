@@ -9,6 +9,7 @@ import extract as e
 import hitting as H
 import outings as outings_mod
 import pitchfx
+import cache
 import store
 
 GAME_TYPES = ('Game', 'Scrimmage')
@@ -96,6 +97,18 @@ def collect_intrasquads(program):
         for i, k in enumerate(ks):
             gid = f"{d}--intrasquad" + (f"-g{i + 1}" if len(ks) > 1 else '')
             out[gid] = {'gid': gid, 'date': d, 'opp': 'Visitors', 'label': 'Home', 'n': len(groups[k]), 'rows': groups[k], 'kind': 'intrasquad'}
+    return out
+
+
+@cache.memo
+def summaries(program, intrasquad=False):
+    """{gid: {'gid','date','opp','n','us','them','partial','us_home'}} for every game (or intrasquad) with stored pitches: the few numbers
+    the Schedule page needs, kept until any data file changes. Only these small values are cached, never the pitch rows."""
+    out = {}
+    for gid, gm in (collect_intrasquads if intrasquad else collect)(program).items():
+        m = build(gm['rows'])
+        out[gid] = {'gid': gid, 'date': gm['date'], 'opp': gm['opp'], 'n': gm['n'], 'us': m['score']['us'], 'them': m['score']['opp'],
+                    'partial': not (m['pitchers']['us'] and m['pitchers']['opp']), 'us_home': m['us_home']}
     return out
 
 

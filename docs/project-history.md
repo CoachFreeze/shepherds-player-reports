@@ -60,6 +60,11 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - "Dugout Tracer" branding lives only in marketing.py for now; don't spread it until the owner says so.
 - Design: every page uses the shared `_page_hero.html` and team theme colors; text and markers on charts are HTML, not
   stretched SVG text.
+- Speed (Dec 2026): Render runs one gunicorn process with 8 threads (free plan: a tenth of a CPU and 512 MB, so a second process
+  only doubled memory and caches). Heavy results go through `cache.memo` (dropped when any data file changes); keep cached values
+  small and never change them in place (Schedule uses `gamereport.summaries`, not the pitch rows). `outings.load` keeps each parsed
+  file (pickled, about 23 MB for Biola) until it changes on disk and hands every caller its own copy. Opponent logos from the school
+  library link straight to `/school-logo` or `/school-mark`, so the browser fetches each school once for every page.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

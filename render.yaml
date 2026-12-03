@@ -4,7 +4,9 @@ services:
     env: python
     plan: free
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "gunicorn app:app --workers 2 --timeout 120"
+    # One process answering up to 8 requests at a time: the free plan has a tenth of a CPU and 512 MB, so a second process only doubled
+    # the memory and warmed its own copy of every cache, while a page and its logos waited in line behind each other.
+    startCommand: "gunicorn app:app --workers 1 --threads 8 --timeout 120"
     envVars:
       - key: SECRET_KEY
         generateValue: true
