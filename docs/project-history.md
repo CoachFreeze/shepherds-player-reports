@@ -55,6 +55,10 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - Run environment: `runenv.py` from tracked games; box-score levels measured from every loaded game at that level.
 
 ## Decisions to respect
+- Demo size (Dec 2026, owner's choice): Demo University's spring is 25 games (seven weekend series every other weekend, February to
+  May, plus four Tuesdays) against six invented schools, with six umpires; `gen_demo_games.py` makes it. Every demo page reads all of
+  its pitches on a small server, so don't grow it back: 56 games cost about 65 MB of memory and doubled the first load of Team Home
+  and the pitcher pages. The fall live at-bats (`gen_demo.py`) are unchanged.
 - Licensing rules: see `docs/data-sources-and-licensing.md`. No raw Savant data in the repo, no MLB branding, no real players in
   the demo, no player photo files stored for scraped programs.
 - Roster headshots (Dec 2026, owner's choice "link, don't store"): for Biola, Long Beach State and the opponents, only the
