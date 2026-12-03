@@ -1,0 +1,432 @@
+{
+ "program": "long_beach_state",
+ "season": "2027",
+ "source": "Long Beach State University Athletics.pdf",
+ "updated": "2026-12-03",
+ "games": [
+  {
+   "date": "2027-02-19",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "St. Thomas",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-02-20",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "St. Thomas",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-02-21",
+   "time": "1:00 PM",
+   "at": "Home",
+   "opp": "St. Thomas",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-02-26",
+   "time": "2:05 PM",
+   "at": "Away",
+   "opp": "Stanford",
+   "loc": "Palo Alto, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-02-27",
+   "time": "2:05 PM",
+   "at": "Away",
+   "opp": "Stanford",
+   "loc": "Palo Alto, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-02-28",
+   "time": "1:05 PM",
+   "at": "Away",
+   "opp": "Stanford",
+   "loc": "Palo Alto, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-01",
+   "time": "1:05 PM",
+   "at": "Away",
+   "opp": "Stanford",
+   "loc": "Palo Alto, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-04",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "Merrimack",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-05",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "Merrimack",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-06",
+   "time": "1:00 PM",
+   "at": "Home",
+   "opp": "Merrimack",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-10",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "Xavier",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-12",
+   "time": "6:05 PM",
+   "at": "Away",
+   "opp": "UNLV",
+   "loc": "Las Vegas, Nev.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-13",
+   "time": "2:05 PM",
+   "at": "Away",
+   "opp": "UNLV",
+   "loc": "Las Vegas, Nev.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-14",
+   "time": "1:05 PM",
+   "at": "Away",
+   "opp": "UNLV",
+   "loc": "Las Vegas, Nev.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-16",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "USC",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-19",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "California Baptist",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-20",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "California Baptist",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-21",
+   "time": "1:00 PM",
+   "at": "Home",
+   "opp": "California Baptist",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-23",
+   "time": "6:00 PM",
+   "at": "Away",
+   "opp": "UCLA",
+   "loc": "Los Angeles, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-25",
+   "time": "2:00 PM",
+   "at": "Away",
+   "opp": "UC Riverside",
+   "loc": "Riverside, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-26",
+   "time": "2:00 PM",
+   "at": "Away",
+   "opp": "UC Riverside",
+   "loc": "Riverside, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-27",
+   "time": "1:00 PM",
+   "at": "Away",
+   "opp": "UC Riverside",
+   "loc": "Riverside, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-03-29",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "San Diego",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-02",
+   "time": "6:00 PM",
+   "at": "Away",
+   "opp": "UC San Diego",
+   "loc": "La Jolla, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-03",
+   "time": "2:00 PM",
+   "at": "Away",
+   "opp": "UC San Diego",
+   "loc": "La Jolla, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-04",
+   "time": "1:00 PM",
+   "at": "Away",
+   "opp": "UC San Diego",
+   "loc": "La Jolla, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-06",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "Pepperdine",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-09",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "Cal State Bakersfield",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-10",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "Cal State Bakersfield Cal State Bakersfield",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-13",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "UCLA",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-16",
+   "time": "6:00 PM",
+   "at": "Away",
+   "opp": "Utah Valley",
+   "loc": "Orem, Utah",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-17",
+   "time": "3:00 PM",
+   "at": "Away",
+   "opp": "Utah Valley",
+   "loc": "Orem, Utah",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-18",
+   "time": "12:00 PM",
+   "at": "Away",
+   "opp": "Utah Valley",
+   "loc": "Orem, Utah",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-19",
+   "time": "6:00 PM",
+   "at": "Away",
+   "opp": "BYU",
+   "loc": "Provo, Utah",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-23",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "Sacramento State",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-24",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "Sacramento State",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-25",
+   "time": "1:00 PM",
+   "at": "Home",
+   "opp": "Sacramento State",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-27",
+   "time": "6:00 PM",
+   "at": "Away",
+   "opp": "San Diego",
+   "loc": "San Diego, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-04-30",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "CSUN",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-01",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "CSUN",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-02",
+   "time": "1:00 PM",
+   "at": "Home",
+   "opp": "CSUN",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-04",
+   "time": "6:00 PM",
+   "at": "Away",
+   "opp": "USC",
+   "loc": "Los Angeles, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-05",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "Fresno State",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-07",
+   "time": "6:00 PM",
+   "at": "Away",
+   "opp": "UC Irvine",
+   "loc": "Irvine, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-08",
+   "time": "1:00 PM",
+   "at": "Away",
+   "opp": "UC Irvine",
+   "loc": "Irvine, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-09",
+   "time": "1:00 PM",
+   "at": "Away",
+   "opp": "UC Irvine",
+   "loc": "Irvine, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-11",
+   "time": "6:00 PM",
+   "at": "Away",
+   "opp": "San Diego State",
+   "loc": "San Diego, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-14",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "UC Santa Barbara",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-15",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "UC Santa Barbara",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-16",
+   "time": "1:00 PM",
+   "at": "Home",
+   "opp": "UC Santa Barbara",
+   "loc": "Long Beach, Calif. | Bohl Diamond at Blair Field",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-20",
+   "time": "6:00 PM",
+   "at": "Away",
+   "opp": "Cal State Fullerton",
+   "loc": "Fullerton, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-21",
+   "time": "6:00 PM",
+   "at": "Home",
+   "opp": "Cal State Fullerton",
+   "loc": "Fullerton, Calif.",
+   "tournament": ""
+  },
+  {
+   "date": "2027-05-22",
+   "time": "1:00 PM",
+   "at": "Home",
+   "opp": "Cal State Fullerton",
+   "loc": "Fullerton, Calif.",
+   "tournament": ""
+  }
+ ]
+}
