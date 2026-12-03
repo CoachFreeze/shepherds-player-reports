@@ -29,6 +29,12 @@ uploads, plus official box scores from the program's athletics site. Programs to
   opponent's last-season stats. Runs on GitHub Actions (`onramp.yml`, triggered by the request file the app commits); locally, in a thread.
   When the site has no upcoming schedule, the coach uploads one (Excel, CSV or PDF; photos are not accepted) or
   types it in; saving a schedule re-reads the opponents on it.
+- Schedule scouting for programs set up before the onramp (Dec 2026, `onramp.scout`, Biola and Long Beach State): when their head coach
+  uploads a season schedule, the app commits `data/onramp/scouting/requests/<program>.json` and the same workflow reads the opponents
+  on it: logos from the program's own schedule page (also filed under the uploaded spellings, matched to the site's games by date, e.g.
+  "Stanford" = "Stanford University"), each opponent's site from the schedule page's links, then last season's stats and roster.
+  `data/sources.json` is left alone. Results in `data/onramp/scouting/<program>.json`. Some athletics sites' bot protection turns away a
+  share of requests with a 403, so `sidearm.fetch` retries a 403 (not a 404).
 - Postseason opponents (Dec 2026, `onramp.refresh_schedule`, run by the twice-daily `scrape.yml` as `python -m onramp --schedules`): each
   program with a schedule on file has its site's upcoming schedule read again. A schedule read from the site is replaced by the site's;
   one the coach uploaded or edited (`edited` in the file) keeps every game and only gains real games the site lists after the coach's last

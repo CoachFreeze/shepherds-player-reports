@@ -27,6 +27,8 @@ width, and check the server log for tracebacks.
 - `onramp.py` sets up a new program from its athletics site (roster, schedule, last four springs, scheduled opponents); requests in
   `data/onramp/requests/`, progress in `data/onramp/<program>.json`, run by `.github/workflows/onramp.yml` (or a local thread without GitHub sync).
   Setup page: `/team/<program>/setup`. Schedule uploads (Excel/CSV/PDF): `schedule.parse_upload`.
+  Programs set up before the onramp (Biola, Long Beach State) get `onramp.scout` when they upload a schedule: opponent logos, stats and
+  rosters (requests in `data/onramp/scouting/requests/`).
   `python -m onramp --schedules` (in `scrape.yml`) re-reads set-up programs' schedules for postseason opponents (`refresh_schedule`).
 - `demo/` the simulated Demo University (read-only; never real players).
 

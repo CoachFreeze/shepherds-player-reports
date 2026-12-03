@@ -231,7 +231,8 @@ def parse_pdf(data):
                         rec = {k: (r[i] or '') for i, k in enumerate(cols) if k}
                         if rows and not re.search(r'\d', rec.get('date') or ''):
                             for k, v in rec.items():                     # a game split across a page break: the rest of the row above
-                                if _clean(v):
+                                prev = _clean(rows[-1].get(k))
+                                if _clean(v) and _clean(v) not in prev:  # a page that repeats the cell doesn't double it
                                     rows[-1][k] = (rows[-1].get(k) or '') + ' ' + v
                             continue
                         rows.append(rec)

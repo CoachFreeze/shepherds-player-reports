@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'data/onramp/requests/**'
+      - 'data/onramp/scouting/requests/**'     # an already set-up program uploaded a schedule: read its opponents
   workflow_dispatch:
     inputs:
       program:
