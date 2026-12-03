@@ -10,6 +10,10 @@ level, then this module:
   4. notes when the upcoming schedule isn't posted yet, so the app asks the coach to upload it (Excel, CSV or PDF) or type
      it in; once a schedule is uploaded, step 3 runs again for the opponents on it
 
+A program that was reading its athletics site before the onramp existed (Biola, Long Beach State) skips setup, but when its head
+coach uploads a season schedule, scout() reads the opponents on it: their logos (from the program's own schedule page, under the
+uploaded spellings too) and step 3. Request: data/onramp/scouting/requests/<program>.json; results: data/onramp/scouting/<program>.json.
+
 Where it runs: reading four seasons of box scores takes 10-20 minutes, longer than a web request, and on Render every saved data
 file redeploys the site. So the app writes a small request (data/onramp/requests/<program>.json) to GitHub, the "Set up a new
 program" workflow (.github/workflows/onramp.yml) runs this module there and commits the results, and Render redeploys with them.
@@ -17,7 +21,7 @@ Without GitHub sync (running locally), the app runs it in a background thread in
 
 Progress and results: data/onramp/<program>.json. Usage (from the repo root):
     python -m onramp --pending              # every request that hasn't been run yet (what the workflow runs)
-    python -m onramp --program westmont     # run one program's stored request again
+    python -m onramp --program westmont     # run one program's stored request again (or its schedule scouting request)
     python -m onramp --recheck              # programs still without an upcoming schedule (the nightly scrape runs this)
     python -m onramp --schedules            # every set-up program's upcoming schedule, read again for postseason games (same)
 """
@@ -35,6 +39,8 @@ import store
 
 DIR = os.path.join(store.BUILD_DIR, 'data', 'onramp')
 REQ_DIR = os.path.join(DIR, 'requests')
+SCOUT_DIR = os.path.join(DIR, 'scouting')       # schedule scouting for programs set up before the onramp (Biola, Long Beach State)
+SCOUT_REQ_DIR = os.path.join(SCOUT_DIR, 'requests')
 LEVELS = ('D1', 'D2', 'D3', 'NAIA', 'JUCO')
 STAT_YEARS = 4                                  # springs of box scores read for the program itself
 _RUNNING = {}                                   # program -> thread, for the local (no GitHub) mode
@@ -176,15 +182,15 @@ def start_local(program):
 
 def _run_safe(req):
     try:
-        run(req)
+        scout(req) if req.get('kind') == 'scout' else run(req)
     except Exception:
         traceback.print_exc()
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- run
 class _Status:
-    def __init__(self, req):
-        self.path = os.path.join(DIR, f"{store.program_slug(req['program'])}.json")
+    def __init__(self, req, path=None):
+        self.path = path or os.path.join(DIR, f"{store.program_slug(req['program'])}.json")
         old = _read(self.path) or {}
         self.d = {'program': req['program'], 'request': req['requested'], 'state': 'running', 'started': _now(), 'finished': None,
                   'season': season_now(), 'steps': dict(old.get('steps') or {}), 'log': [], 'need_site': False,
@@ -395,13 +401,23 @@ def run(req, log=None):
                    msg=', '.join(f"{r['year']}: {r['games']} games" for r in rows))
 
     # 3. opponents on the upcoming schedule: last season's stats and their rosters
-    games = _season_games(program, season)
     site_of = {}
     for g in last_games + site_games + sched.load(program):
         if g.get('opp_site') and not g.get('tournament'):
             site_of.setdefault(opponents.norm(g['opp']), g['opp_site'])
+    scout_opponents(_season_games(program, season), site_of, site, season, sport, S)
+    S.finish('done')
+    S.log('Done.')
+    return S.d
+
+
+def scout_opponents(games, site_of, own_site, season, sport, S, also=None):
+    """Last season's stats and the roster of every opponent on these games (the Scouting tab's season reports). site_of maps
+    opponents.norm(name) to the opponent's athletics site (from the program's schedule page); also maps a scheduled name to the
+    name the program's site uses for that team, kept as another spelling. Records the 'opponents' step on S."""
+    from scrapers import opponents, sidearm
     found, missing, seen = [], [], set()
-    sites = opponents.sites()
+    also = also or {}
     for g in games:
         name = g.get('opp') or ''
         if g.get('tournament') and not g.get('opp_site') and sidearm._EVENT.search(name):
@@ -409,14 +425,15 @@ def run(req, log=None):
         if opponents.team_for(name) in seen or opponents.norm(name) in seen:
             continue
         seen.add(opponents.norm(name))
-        key, why = find_opponent(name, site_of.get(opponents.norm(name)), site, sport, S.log)
+        key, why = find_opponent(name, site_of.get(opponents.norm(name)), own_site, sport, S.log)
         if not key:
             if why:
                 missing.append(dict(why, name=name))
             continue
-        sites = opponents.sites()
+        if also.get(name) and opponents.norm(also[name]) != opponents.norm(name):
+            _add_name(key, also[name])
         seen.add(key)
-        cfg_o = sites[key]
+        cfg_o = opponents.sites()[key]
         path = os.path.join(opponents.OUT_DIR, key + '.json')
         fresh = (_read(path) or {}).get('updated', '') >= (datetime.date.today() - datetime.timedelta(days=3)).isoformat()
         if not fresh:
@@ -431,12 +448,10 @@ def run(req, log=None):
         else:
             missing.append({'name': name, 'site': cfg_o['site'], 'why': 'no stats posted on their site'})
         S.step('opponents', ok=bool(found), found=found, missing=missing,
-               msg=f'{len(found)} of {len(found) + len(missing)} opponents with stats' if games else 'waiting for your schedule')
+               msg=f'{len(found)} of {len(found) + len(missing)} opponents with stats')
     if not games:
         S.step('opponents', ok=False, found=[], missing=[], msg='waiting for your schedule')
-    S.finish('done')
-    S.log('Done.')
-    return S.d
+    return found, missing
 
 
 def find_opponent(name, raw_site, own_site, sport='baseball', log=print):
@@ -602,17 +617,135 @@ def refresh_all(programs=None, log=print):
     return ok
 
 
+# ------------------------------------------------- a new schedule for a program set up before the onramp (Biola, Long Beach State)
+def scout_request_of(program):
+    return _read(os.path.join(SCOUT_REQ_DIR, f'{store.program_slug(program)}.json'))
+
+
+def scout_status_of(program):
+    return _read(os.path.join(SCOUT_DIR, f'{store.program_slug(program)}.json'))
+
+
+def scout_request(program, by=''):
+    """After the head coach of an already set-up program uploads a season schedule: read its opponents' logos, stats and rosters.
+    Runs where the onramp runs (GitHub when sync is configured, else a background thread). Returns 'github' or 'local'."""
+    import github_sync
+    req = {'program': program, 'kind': 'scout', 'by': by, 'requested': _now()}
+    _write(os.path.join(SCOUT_REQ_DIR, f'{store.program_slug(program)}.json'), req)
+    if github_sync.GITHUB_TOKEN and github_sync.GITHUB_REPO:
+        text = json.dumps(req, indent=1, ensure_ascii=False, sort_keys=True)
+        github_sync.put_file(f'data/onramp/scouting/requests/{store.program_slug(program)}.json', text.encode('utf-8'),
+                             message=f'Scout the opponents on {store.program_label(program)}\'s schedule', force=True)
+        return 'github'
+    with _LOCK:
+        t = _RUNNING.get('scout:' + program)
+        if not (t and t.is_alive()):
+            t = threading.Thread(target=_run_safe, args=(req,), daemon=True, name=f'scout-{program}')
+            _RUNNING['scout:' + program] = t
+            t.start()
+    return 'local'
+
+
+def _same_game(g, site_games):
+    """The game on the program's own schedule page played on the same date as an uploaded one, or None when it isn't clear."""
+    from scrapers import opponents
+    c = [x for x in site_games if x.get('date') == g.get('date') and not x.get('tournament')]
+    if len({opponents.norm(x['opp']) for x in c}) == 1:
+        return c[0]
+    n = opponents.norm(g.get('opp'))
+    c = [x for x in c if n and (n in opponents.norm(x['opp']) or opponents.norm(x['opp']) in n)]
+    return c[0] if len(c) == 1 else None
+
+
+def _alias_logos(also, log):
+    """Teaches the logo library the uploaded schedule's spelling of a team ('Stanford') when it knows the site's ('Stanford
+    University')."""
+    import pipeline
+    idx_path = os.path.join(pipeline.APP_DIR, 'assets', 'schools', 'lib', 'index.json')
+    idx = _read(idx_path) or {}
+    added = 0
+    for name, site_name in also.items():
+        a, b = pipeline._lib_norm(name), pipeline._lib_norm(site_name)
+        if a and b in idx and a not in idx:
+            idx[a] = idx[b]
+            added += 1
+    if added:
+        with open(idx_path, 'w') as f:
+            json.dump(idx, f, indent=0, sort_keys=True)
+        log(f'  logos: {added} more spelling(s) from your schedule')
+    pipeline._LIB = None
+
+
+def scout(req, log=None):
+    """The opponents on an already set-up program's season schedule: logos (from the program's own schedule page), then each
+    opponent's last-season stats and roster. Leaves the program's own settings (data/sources.json) as they are."""
+    import pipeline
+    import schedule as sched
+    from scrapers import opponents, sidearm
+    from scrapers import run as box
+    program = req['program']
+    S = _Status(req, path=os.path.join(SCOUT_DIR, f'{store.program_slug(program)}.json'))
+    cfg = _sources().get(program) or {}
+    site, sport, season = cfg.get('site') or '', cfg.get('sport') or 'baseball', S.d['season']
+    games = _season_games(program, season)
+    S.log(f"Scouting {cfg.get('label') or program}'s {season} schedule: {len(games)} spring games ({site or 'no site on file'})")
+    if not site or not games:
+        S.step('opponents', ok=False, found=[], missing=[], msg='waiting for your schedule' if site else 'no athletics site on file')
+        S.finish('failed' if not site else 'done')
+        return S.d
+    site_games, last_games = [], []
+    for y, out in ((season, site_games), (season - 1, last_games)):
+        try:
+            out.extend(sidearm.schedule_games(site, sport, y))
+        except Exception as e:
+            S.log(f'  {y} schedule on your site: not available ({e})')
+    raw = {id(g): g['opp'] for g in site_games}
+    for g in site_games + last_games:
+        if not g.get('tournament'):
+            g['opp'] = sched._clean_opp(g['opp'])[:60] or g['opp']
+    site_of, also = {}, {}
+    for g in last_games + site_games:
+        if g.get('opp_site') and not g.get('tournament'):
+            site_of.setdefault(opponents.norm(g['opp']), g['opp_site'])
+    for g in games:
+        x = _same_game(g, site_games)
+        if x:
+            also.setdefault(g['opp'], raw.get(id(x)) or x['opp'])
+            if x.get('opp_site'):
+                site_of.setdefault(opponents.norm(g['opp']), x['opp_site'])
+
+    # logos: every opponent on the program's own schedule page, under the uploaded schedule's spellings too
+    bcfg = dict(cfg, names=tuple(cfg.get('names') or ()), home=tuple(cfg.get('home') or ()))
+    for y in (season, season - 1):
+        try:
+            box.update_logos(program, bcfg, y, log=S.log)
+        except Exception as e:
+            S.log(f'  {y} logos: {e}')
+    _alias_logos(also, S.log)
+    names = sorted({g['opp'] for g in games if not g.get('tournament')})
+    no_logo = [n for n in names if not pipeline.school_badge_file(n, None)]
+    S.step('logos', ok=not no_logo, teams=len(names), missing=no_logo,
+           msg=f'{len(names) - len(no_logo)} of {len(names)} opponents with a logo')
+
+    # stats and rosters
+    scout_opponents(games, site_of, site, season, sport, S, also)
+    S.finish('done')
+    S.log('Done.')
+    return S.d
+
+
 # ---------------------------------------------------------------------------------------------------------------------------- CLI
 def pending():
-    """Requests that have no finished status for them yet."""
+    """Requests (setup and schedule scouting) that have no finished status for them yet."""
     out = []
-    for fn in sorted(os.listdir(REQ_DIR)) if os.path.isdir(REQ_DIR) else []:
-        req = _read(os.path.join(REQ_DIR, fn)) if fn.endswith('.json') else None
-        if not req or not req.get('program'):
-            continue
-        st = status_of(req['program']) or {}
-        if st.get('request') != req.get('requested') or st.get('state') == 'running':
-            out.append(req)
+    for d, status in ((REQ_DIR, status_of), (SCOUT_REQ_DIR, scout_status_of)):
+        for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            req = _read(os.path.join(d, fn)) if fn.endswith('.json') else None
+            if not req or not req.get('program'):
+                continue
+            st = status(req['program']) or {}
+            if st.get('request') != req.get('requested') or st.get('state') == 'running':
+                out.append(req)
     return out
 
 
@@ -637,14 +770,14 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.schedules:
         return 0 if refresh_all(a.program) else 1
-    reqs = pending() if a.pending else waiting_for_schedule() if a.recheck else [r for r in (request_of(p) for p in a.program or []) if r]
+    reqs = pending() if a.pending else waiting_for_schedule() if a.recheck else [r for r in (request_of(p) or scout_request_of(p) for p in a.program or []) if r]
     if not reqs:
         print('Nothing to set up.')
         return 0
     ok = True
     for r in reqs:
         try:
-            d = run(r)
+            d = scout(r) if r.get('kind') == 'scout' else run(r)
             ok = ok and d.get('state') == 'done'
         except Exception as e:
             ok = False

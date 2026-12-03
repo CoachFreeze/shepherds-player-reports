@@ -28,20 +28,21 @@ def _s():
 
 
 def fetch(url, binary=False):
-    """GET with one retry. Returns text (or bytes), or raises."""
+    """GET with retries. Returns text (or bytes), or raises. Some sites' bot protection turns away a share of requests with a 403
+    and lets the next one through, so a 403 is tried again too (a 404 isn't)."""
     last = None
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             r = _s().get(url, timeout=TIMEOUT)
             if r.status_code == 200:
                 time.sleep(PAUSE)
                 return r.content if binary else r.text
             last = RuntimeError(f'{r.status_code} for {url}')
-            if r.status_code in (403, 404):
+            if r.status_code == 404:
                 break
         except requests.RequestException as e:
             last = e
-        time.sleep(PAUSE * 3)
+        time.sleep(PAUSE * 3 * (attempt + 1))
     raise last
 
 

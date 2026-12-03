@@ -1150,18 +1150,30 @@ def team_sched_upload(program):
         return redirect(back + sep + 'msg=' + _q(msg) + frag)
     with github_sync.batch('Upload the season schedule'):
         n = _sched.save_upload(program, games, f.filename)
-    _onramp_opponents(program)
-    return redirect(back + sep + 'msg=' + _q(f'Schedule saved: {n} game{"s" if n != 1 else ""}.') + frag)
+    scouting = _onramp_opponents(program)
+    return redirect(back + sep + 'msg=' + _q(f'Schedule saved: {n} game{"s" if n != 1 else ""}.'
+                                             + (" Your opponents' logos, stats and rosters are being read now; their scouting reports "
+                                                "appear on the Scouting tab as they come in." if scouting else '')) + frag)
 
 
 # --- New program setup (onramp.py): read the program's athletics site, its last four springs and its opponents -------------------
 def _onramp_opponents(program):
-    """After a new schedule is saved, read the opponents on it (scouting) for a program set up through the onramp."""
+    """After a new schedule is saved, read the opponents on it (logos, stats and rosters for the Scouting tab): through the onramp
+    for a program set up there, or onramp.scout for one that was reading its athletics site before (Biola, Long Beach State)."""
     import onramp
+    if not onramp.eligible(program):
+        return False
     req = onramp.request_of(program)
-    if req and onramp.eligible(program) and req.get('site'):
+    if req and req.get('site'):
         onramp.request(program, req.get('label') or store.program_label(program), req.get('site'), req.get('level'),
                        by=session.get('coach') or '', parts=('opponents',))
+        return True
+    if onramp.is_set_up(program):
+        try:
+            onramp.scout_request(program, by=session.get('coach') or '')
+        except Exception:
+            app.logger.exception('schedule scouting request for %s', program)
+            return False
         return True
     return False
 
