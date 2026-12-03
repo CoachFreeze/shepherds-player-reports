@@ -19,32 +19,111 @@ REPO_DATA_DIR = os.path.join(BUILD_DIR, 'data')
 # Persistent disk: set SHEPSAVANT_DATA_DIR (e.g. /var/data) on a paid Render instance with a disk attached.
 # Unset = original behaviour (data lives in the repo folder and is backed up through GitHub only).
 DATA_DIR = os.environ.get('SHEPSAVANT_DATA_DIR') or REPO_DATA_DIR
-_SEED = ('players.json', 'coaches.json', 'bio_overrides.json', 'outings', 'headshots', 'reports', 'csv', 'rosters', 'team')
+# Read from the deployed code, never from the disk: the scheduled jobs write these, and they reach the app with each deploy.
+BUILD_OWNED = {'boxscores', 'opponents', 'onramp', 'sources.json', 'opponent_sites.json', 'backups', 'mlb_arsenals_2026.csv',
+               'mlb_arsenals_history.csv', 'mlb_id_cache.json', 'mlb_reference.json', 'location_run_values.json', 'pitch_videos.json'}
+SYNC_STATE = '.repo_sync.json'
 
 
-def _seed_data_dir():
-    """First boot on a new disk: copies the repo's data (players, coaches, outings, headshots...) onto it.
-    Only copies what is missing, so later deploys never overwrite what the disk already holds."""
+def _sha(path):
+    import hashlib
+    h = hashlib.sha1()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _repo_files():
+    out = {}
+    for root, dirs, files in os.walk(REPO_DATA_DIR):
+        rel_root = os.path.relpath(root, REPO_DATA_DIR)
+        top = rel_root.split(os.sep)[0]
+        if top in BUILD_OWNED:
+            dirs[:] = []
+            continue
+        dirs[:] = [d for d in dirs if not d.startswith('.') and (rel_root != '.' or d not in BUILD_OWNED)]
+        for fn in files:
+            if fn.startswith('.') or (rel_root == '.' and fn in BUILD_OWNED):
+                continue
+            rel = os.path.normpath(os.path.join(rel_root, fn))
+            out[rel] = os.path.join(root, fn)
+    return out
+
+
+def sync_data_dir(log=print):
+    """With a persistent disk (SHEPSAVANT_DATA_DIR), brings the repo's data onto it at every start, without ever overwriting a save.
+    For each file the disk remembers the last version both sides agreed on (data/.repo_sync.json on the disk):
+      - missing on the disk -> copied (the first boot copies everything)
+      - changed in the repo, unchanged on the disk -> the repo's version (a scheduled job's update, e.g. postseason games, or a data
+        fix in a commit)
+      - changed on the disk -> the disk's version is kept (the coach's save; with GitHub backup on, the repo usually has it too)
+      - removed from the repo, unchanged on the disk -> removed
+    Returns {'copied', 'updated', 'kept', 'removed'} counts, or None without a disk."""
     if DATA_DIR == REPO_DATA_DIR:
-        return
+        return None
+    import json as _json
     import shutil
     os.makedirs(DATA_DIR, exist_ok=True)
-    for name in _SEED:
-        src, dst = os.path.join(REPO_DATA_DIR, name), os.path.join(DATA_DIR, name)
-        if not os.path.exists(src):
+    state_path = os.path.join(DATA_DIR, SYNC_STATE)
+    try:
+        with open(state_path, encoding='utf-8') as f:
+            base = _json.load(f)
+    except (OSError, ValueError):
+        base = {}
+    n = {'copied': 0, 'updated': 0, 'kept': 0, 'removed': 0}
+    repo = _repo_files()
+    new_base = {}
+
+    def put(src, dst):
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        tmp = dst + '.sync-tmp'
+        shutil.copy2(src, tmp)
+        os.replace(tmp, dst)
+
+    for rel, src in sorted(repo.items()):
+        dst = os.path.join(DATA_DIR, rel)
+        rh = _sha(src)
+        b = base.get(rel)
+        if not os.path.exists(dst):
+            if b is not None and b == rh:           # removed on the disk since (the app deleted it): stays removed
+                new_base[rel] = rh
+                continue
+            put(src, dst)
+            n['copied'] += 1
+            new_base[rel] = rh
             continue
-        if os.path.isdir(src):
-            for root, _, files in os.walk(src):
-                for fn in files:
-                    d = os.path.join(dst, os.path.relpath(os.path.join(root, fn), src))
-                    if not os.path.exists(d):
-                        os.makedirs(os.path.dirname(d), exist_ok=True)
-                        shutil.copy2(os.path.join(root, fn), d)
-        elif not os.path.exists(dst):
-            shutil.copy2(src, dst)
+        dh = _sha(dst)
+        if dh == rh:
+            new_base[rel] = rh
+        elif b is not None and dh == b:             # only the repo changed
+            put(src, dst)
+            n['updated'] += 1
+            new_base[rel] = rh
+        else:                                       # the disk changed (or first sight of both): the disk wins
+            if b is not None and rh != b:
+                log(f'data sync: {rel} changed on both the disk and in the repo; kept the disk\'s version')
+            n['kept'] += 1
+            new_base[rel] = rh
+    for rel, b in base.items():                     # gone from the repo
+        if rel in repo:
+            continue
+        dst = os.path.join(DATA_DIR, rel)
+        if os.path.exists(dst) and _sha(dst) == b:
+            os.remove(dst)
+            n['removed'] += 1
+    tmp = state_path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        _json.dump(new_base, f, sort_keys=True)
+    os.replace(tmp, state_path)
+    log('data sync: ' + ', '.join(f'{v} {k}' for k, v in n.items()))
+    return n
 
 
-_seed_data_dir()
+try:
+    sync_data_dir()
+except Exception as _e:                             # never stop the app from starting; the disk keeps what it has
+    print(f'data sync FAILED: {_e}', flush=True)
 COACHES_PATH = os.path.join(DATA_DIR, 'coaches.json')
 PLAYERS_PATH = os.path.join(DATA_DIR, 'players.json')
 

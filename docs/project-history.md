@@ -55,6 +55,12 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - Run environment: `runenv.py` from tracked games; box-score levels measured from every loaded game at that level.
 
 ## Decisions to respect
+- Persistent disk (Dec 2026, Starter plan): the app's data is on a 1 GB Render disk at /var/data. `store.sync_data_dir` runs at every
+  start with a three-way check per file (the last agreed version is kept in /var/data/.repo_sync.json): missing on the disk -> copied;
+  changed in the repo only -> the repo's (scheduled jobs' schedule updates, data fixes in commits); changed on the disk -> kept (a
+  save is never overwritten; a change on both sides is logged). GitHub backup stays on; `render.yaml`'s `buildFilter.ignoredPaths`
+  lists the app's own data so its backup commits don't redeploy. Don't go back to a one-time seed list: it missed schedules, seasons,
+  plans, shares and logos. New app-written data under a new folder should be added to `ignoredPaths`.
 - Schedule seasons (Dec 2026, owner's request; `app._sched_seasons`): the Schedule page shows one season, a spring year, with the fall ball
   before it (July-December) folded into a "Fall ball" section below the spring games. It opens on the newest season with spring games or
   a spring schedule on file (never past `onramp.season_now()`), so the 2026 season stays up, marked final, until the 2027 schedule is
