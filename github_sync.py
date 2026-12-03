@@ -58,7 +58,8 @@ def atomic_write(path, text):
 
 
 def enabled():
-    # SHEPSAVANT_GITHUB_BACKUP=off turns commits off (e.g. once a persistent disk holds the data, so saves stop redeploying).
+    # SHEPSAVANT_GITHUB_BACKUP=off turns commits off. Keep it on with the persistent disk too: GitHub is the off-site backup, the scheduled
+    # jobs build on what it holds, and render.yaml's build filter keeps these commits from redeploying.
     if (os.environ.get('SHEPSAVANT_GITHUB_BACKUP') or '').lower() in ('off', '0', 'false', 'no'):
         return False
     return bool(GITHUB_TOKEN and GITHUB_REPO)

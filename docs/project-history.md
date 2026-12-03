@@ -55,6 +55,12 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - Run environment: `runenv.py` from tracked games; box-score levels measured from every loaded game at that level.
 
 ## Decisions to respect
+- Persistent disk (Dec 2026, Starter plan): the app's data is on a 1 GB Render disk at /var/data. `store.sync_data_dir` runs at every
+  start with a three-way check per file (the last agreed version is kept in /var/data/.repo_sync.json): missing on the disk -> copied;
+  changed in the repo only -> the repo's (scheduled jobs' schedule updates, data fixes in commits); changed on the disk -> kept (a
+  save is never overwritten; a change on both sides is logged). GitHub backup stays on; `render.yaml`'s `buildFilter.ignoredPaths`
+  lists the app's own data so its backup commits don't redeploy. Don't go back to a one-time seed list: it missed schedules, seasons,
+  plans, shares and logos. New app-written data under a new folder should be added to `ignoredPaths`.
 - Schedule seasons (Dec 2026, owner's request; `app._sched_seasons`): the Schedule page shows one season, a spring year, with the fall ball
   before it (July-December) folded into a "Fall ball" section below the spring games. It opens on the newest season with spring games or
   a spring schedule on file (never past `onramp.season_now()`), so the 2026 season stays up, marked final, until the 2027 schedule is
@@ -77,7 +83,7 @@ uploads, plus official box scores from the program's athletics site. Programs to
   added by `brand_footer` in app.py. Keep it one color and quiet; the product is still called ShepSavant in the app until the owner says otherwise.
 - Design: every page uses the shared `_page_hero.html` and team theme colors; text and markers on charts are HTML, not
   stretched SVG text.
-- Speed (Dec 2026): Render runs one gunicorn process with 8 threads (free plan: a tenth of a CPU and 512 MB, so a second process
+- Speed (Dec 2026): Render runs one gunicorn process with 8 threads (Starter since Dec 2026, earlier Free: 512 MB either way, so a second process
   only doubled memory and caches). Heavy results go through `cache.memo` (dropped when any data file changes); keep cached values
   small and never change them in place (Schedule uses `gamereport.summaries`, not the pitch rows). `outings.load` keeps each parsed
   file (pickled, about 23 MB for Biola) until it changes on disk and hands every caller its own copy. Opponent logos from the school

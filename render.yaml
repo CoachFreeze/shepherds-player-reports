@@ -2,20 +2,46 @@ services:
   - type: web
     name: shepherds-player-reports
     env: python
-    plan: free
+    plan: starter                    # paid instance since Dec 2026 (half a CPU, 512 MB, never spins down); keep this in step with the dashboard
     buildCommand: "pip install -r requirements.txt"
-    # One process answering up to 8 requests at a time: the free plan has a tenth of a CPU and 512 MB, so a second process only doubled
-    # the memory and warmed its own copy of every cache, while a page and its logos waited in line behind each other.
+    # One process answering up to 8 requests at a time: 512 MB of memory, so a second process would double the memory and warm its own
+    # copy of every cache, while a page and its logos waited in line behind each other.
     startCommand: "gunicorn app:app --workers 1 --threads 8 --timeout 120"
     envVars:
       - key: SECRET_KEY
         generateValue: true
       - key: PYTHON_VERSION
         value: 3.11.15
+      - key: SHEPSAVANT_DATA_DIR       # the app's data lives on the disk below (store.sync_data_dir brings the repo's data onto it)
+        value: /var/data
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    # Saves in the app are still backed up to GitHub (an off-site copy), but those commits no longer redeploy: the app already has
+    # them on its disk. Commits by the scheduled jobs (box scores, opponents, schedules, setup) and code changes still deploy.
+    buildFilter:
+      ignoredPaths:
+        - data/*.json                  # coaches, players, plans, shares, usage... (sources.json and opponent_sites.json only change
+        - data/outings/**              #   together with data/boxscores or data/opponents, which deploy)
+        - data/uploads/**
+        - data/csv/**
+        - data/headshots/**
+        - data/logos/**
+        - data/reports/**
+        - data/rosters/**
+        - data/team/**
+        - data/armcare/**
+        - data/backups/**
+        - data/scouting/**
 
-# --- When you upgrade to a paid plan (Starter or higher) with a persistent disk ---
-# 1. In the Render dashboard: Settings > Disks > Add Disk, mount path /var/data (1 GB is plenty).
-# 2. Add env var SHEPSAVANT_DATA_DIR = /var/data. On the first boot the app copies the current data onto the disk.
-# 3. Optional: add SHEPSAVANT_GITHUB_BACKUP = off to stop saves from committing to GitHub (and redeploying).
-#    Leave it on if you want GitHub as an off-site backup.
-# 4. Change "plan: free" above to "plan: starter". (A disk requires a paid plan.)
+# --- Persistent disk (Starter, Dec 2026) ---
+# If this service is managed as a Blueprint, syncing this file sets up the disk, the variable and the build filter. Otherwise, in the
+# Render dashboard for the service:
+# 1. Disks > Add Disk: name data, mount path /var/data, 1 GB.
+# 2. Environment: add SHEPSAVANT_DATA_DIR = /var/data.
+# 3. Settings > Build Filters > Ignored Paths: the paths listed under buildFilter above.
+# The next start copies every data file onto the disk. On every later start, store.sync_data_dir takes a file from the repo only
+# when the disk's copy is unchanged since the last start (a scheduled job's update, or a data fix in a commit), so a save is never
+# overwritten. Keep SHEPSAVANT_GITHUB_BACKUP on: GitHub stays the off-site backup, and the scheduled jobs build on what it holds.
+# Note: Render turns off zero-downtime deploys for a service with a disk, so a code deploy has about a minute of downtime.

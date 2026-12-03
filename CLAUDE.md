@@ -18,6 +18,11 @@ width, and check the server log for tracebacks.
 ## Layout
 - `app.py` routes; `templates/` pages (shared hero `_page_hero.html`, top menu `_topnav.html`).
 - Data lives as files under `data/` (players, coaches, uploads) and is backed up to GitHub by `github_sync.py`.
+  On Render the app's data lives on a persistent disk (`SHEPSAVANT_DATA_DIR=/var/data`, Dec 2026). At every start
+  `store.sync_data_dir` takes a file from the repo only if the disk's copy hasn't changed since the last start, so a data fix
+  committed here reaches the app unless a coach saved that same file meanwhile. Scraped data (`data/boxscores`, `data/opponents`,
+  `data/onramp`, `sources.json`, `opponent_sites.json`) is read from the deployed code, never the disk. Saves still commit to
+  GitHub, but `render.yaml`'s build filter keeps those commits from redeploying.
 - `boxscores.py` season box scores and play-by-play (`data/boxscores/<program>/<year>.json`, `roster.json`), Season Stats tab.
   Only programs listed in `data/sources.json` (keyed by the program's id in the app, e.g. `biola_university`) are used.
 - `winprob.py` win expectancy and WPA; `war.py` spring-only WAR; `runenv.py` run environment from tracked games.
