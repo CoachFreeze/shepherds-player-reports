@@ -17,6 +17,10 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - Season Stats tab (programs in `data/sources.json`): box-score season lines with wOBA, wRC+, FIP, WAR, WPA by level; player
   career pages; box score pages with win probability from the official play-by-play.
 - Scrapers (`scrapers/`, `.github/workflows/scrape.yml`): box scores, roster numbers and opponent logos from Sidearm sites.
+- Opponent season reports (Scouting tab, `oppscout.py`, `scrapers/opponents.py`, `templates/scout_season.html`; Dec 2026): for each
+  scheduled opponent in `data/opponent_sites.json`, last season's stats and the newest roster from its own site. Who is back is
+  confirmed from the next season's roster when posted, else estimated from class year (seniors and grads likely gone). Advanced
+  stats are measured against every game those opponents played; team tendencies are ranked among the program's opponents.
 - Opponent logo library `assets/schools/lib/` (index.json maps every name spelling to a logo).
 - Trackman team codes (e.g. LOY_LIO) are learned as real names in `data/opp_codes.json` when a coach types or renames them.
 

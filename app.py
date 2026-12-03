@@ -32,6 +32,7 @@ import scoutbio
 import scoutroster
 import gamenotes
 import scoutplan
+import oppscout
 import pitchfx
 import savant_components as sc_mod
 import uuid
@@ -2372,7 +2373,37 @@ def team_scouting(program):
         o['logo'] = _opp_logo_url(program, o['slug'], o['label'])
         o['initials'] = ''.join(w[0] for w in o['label'].split()[:3]).upper()
     import umpire
-    return render_template('scouting.html', program=program, team_label=store.program_label(program), opps=opps, opp=None, ump=(None if is_player() else umpire.ledger(program)))
+    season_opps = oppscout.upcoming(program)
+    for o in season_opps:
+        o['logo'] = _opp_logo_url(program, store.slugify(o['sched_name']) or o['team'], o['sched_name'])
+        o['initials'] = ''.join(w[0] for w in o['label'].split()[:3]).upper()
+        o['next_pretty'] = _dt_mod.date.fromisoformat(o['next']).strftime('%b %-d') if o['next'] else None
+    return render_template('scouting.html', program=program, team_label=store.program_label(program), opps=opps, opp=None, ump=(None if is_player() else umpire.ledger(program)),
+                           season_opps=season_opps)
+
+
+@app.route('/team/<program>/scouting/season/<team>')
+@login_required
+def team_scouting_season(program, team):
+    """Season scouting report for an upcoming opponent, from that school's own published stats and rosters."""
+    blocked = _scouting_ok(program)
+    if blocked:
+        return blocked
+    if team not in oppscout.scheduled(program):
+        abort(404)
+    R = oppscout.report(program, team)
+    if not R:
+        abort(404)
+    g.theme_program = program
+    name = next((x['sched_name'] for x in oppscout.upcoming(program) if x['team'] == team), R['label'])
+    for gm in R['upcoming']:
+        d = _dt_mod.date.fromisoformat(gm['date'])
+        gm['pretty'] = d.strftime('%a %b %-d')
+    for gm in R['vs_games']:
+        gm['pretty'] = _dt_mod.date.fromisoformat(gm['date']).strftime('%b %-d')
+    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R,
+                           logo=_opp_logo_url(program, store.slugify(name) or team, name),
+                           box_ok=plans.allowed(program, 'games') and _bx.has(program))
 
 
 def _scout_opp(program, opp):

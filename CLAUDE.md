@@ -22,6 +22,7 @@ width, and check the server log for tracebacks.
   Only programs listed in `data/sources.json` (keyed by the program's id in the app, e.g. `biola_university`) are used.
 - `winprob.py` win expectancy and WPA; `war.py` spring-only WAR; `runenv.py` run environment from tracked games.
 - `scrapers/` read each program's official athletics site (`data/sources.json`); run by `.github/workflows/scrape.yml`.
+  `scrapers/opponents.py` reads scheduled opponents (`data/opponent_sites.json`) for the Scouting tab's season reports (`oppscout.py`).
   Run by hand: `pip install -r scrapers/requirements.txt && python -m scrapers.run --program biola_university`.
 - `demo/` the simulated Demo University (read-only; never real players).
 

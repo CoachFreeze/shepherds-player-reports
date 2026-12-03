@@ -1,0 +1,121 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ team_label }} · Scouting · {{ R.label }}</title><style>{{ theme_css|safe }}</style>
+<style>
+:root{--ink:#22303a;--muted:#6b7680;--line:#dde2e5;--sh:0 1px 3px rgba(26,31,36,.08),0 6px 18px rgba(26,31,36,.06);}
+*{box-sizing:border-box;} body{margin:0;background:#f7f6f2;color:var(--ink);font-family:'Barlow',sans-serif;} .w{max-width:1240px;margin:0 auto;padding:20px 16px 60px;}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px;} .bar a.back{font:700 13px Barlow,sans-serif;color:var(--accent-ink,#3f7184);text-decoration:none;}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0 0 14px;}
+.sc2{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px;} .sc2 .k{font:700 11px Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);} .sc2 .v{font:700 28px Oswald,sans-serif;line-height:1.1;margin-top:2px;} .sc2 .v small{font:600 13px Barlow,sans-serif;color:var(--muted);margin-left:6px;} .sc2 .ft{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.4;}
+.card{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:14px;} .tw{overflow-x:auto;}
+.flag{border-radius:12px;padding:11px 14px;font-size:13.5px;line-height:1.5;margin:0 0 14px;} .flag.ok{background:#e9f5ee;color:#1d4d35;} .flag.est{background:#fff6dc;color:#5c4300;} .flag b{font-weight:700;}
+h2{font:700 13px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;} h2 span{font:600 12.5px Barlow,sans-serif;letter-spacing:0;text-transform:none;}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;} .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;}
+@media (max-width:900px){.three,.two{grid-template-columns:1fr;}}
+.col h4{font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;margin:0 0 8px;} .col h4.g{color:#9c3a2e;} .col h4.b{color:#25613a;} .col h4.s{color:#4a5760;}
+.ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f1f3f4;font-size:13.5px;} .ln:last-child{border-bottom:0;} .ln b{font:700 15px Oswald,sans-serif;white-space:nowrap;} .ln small{display:block;color:var(--muted);font-size:12px;}
+.none{color:var(--muted);font-size:13px;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;} .chips a,.chips span{display:inline-flex;align-items:center;gap:6px;font:600 12.5px Barlow,sans-serif;border-radius:999px;padding:5px 11px;background:#f1f4f5;color:var(--ink);text-decoration:none;white-space:nowrap;} .chips a:hover{background:#e4e9eb;}
+.chips i{font-style:normal;display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:5px;color:#fff;font-size:11px;background:#8a959c;} .chips i.W{background:#2e7d4f;} .chips i.L{background:#b23b2e;}
+.hb{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:6px 0 4px;} .hb div{display:flex;align-items:center;justify-content:center;font:700 12px Barlow,sans-serif;color:#fff;min-width:0;overflow:hidden;white-space:nowrap;}
+.hb .R{background:#3f6f86;} .hb .L{background:#c0703a;} .hb .S{background:#7a6aa8;} .hk{font-size:12.5px;color:var(--muted);}
+.rot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;} .rp{border:1px solid #eef1f2;border-radius:12px;padding:10px 12px;} .rp b{font:700 17px Oswald,sans-serif;display:block;} .rp .m{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:2px;}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums;} th{font:700 10.5px Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;background:#fff;}
+th.l,td.l{text-align:left;} td{padding:7px;text-align:right;border-bottom:1px solid #eef1f2;white-space:nowrap;vertical-align:top;} tr:hover td{background:#fafbfb;}
+td.nm b{font-weight:700;} td.nm small{display:block;color:var(--muted);font-size:12px;font-weight:500;} td.jn{color:#8a959c;font-weight:600;width:1%;}
+.st{display:inline-block;font:700 10.5px Barlow,sans-serif;letter-spacing:.04em;border-radius:999px;padding:2px 8px;white-space:nowrap;} .st.back{background:#e9f5ee;color:#1d6b46;} .st.lback{background:#eef5f1;color:#3d7258;border:1px dashed #9cc7ad;} .st.gone{background:#f1f3f4;color:#5a6670;} .st.lgone{background:#f6f6f6;color:#7d878d;border:1px dashed #c3cacd;}
+.tg{display:inline-block;font:700 11px Barlow,sans-serif;border-radius:5px;padding:2px 7px;margin:0 4px 3px 0;white-space:nowrap;} .tg.bad{background:#f8e6e3;color:#9c3a2e;} .tg.good{background:#e4f1e8;color:#25613a;} .tg.neutral{background:#eef1f3;color:#4a5760;}
+td.tags{white-space:normal;min-width:170px;text-align:left;}
+.note{font-size:12.5px;color:var(--muted);line-height:1.55;margin:10px 0 0;} .note b{color:var(--ink);}
+details summary{cursor:pointer;font:700 13px Barlow,sans-serif;color:var(--accent-ink,#3f7184);margin:4px 0;}
+.nf{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;} .nf div{border:1px solid #eef1f2;border-radius:10px;padding:8px 11px;font-size:13px;} .nf b{font-weight:700;} .nf small{display:block;color:var(--muted);font-size:12px;}
+.up{color:#25613a;} .dn{color:#9c3a2e;}
+@media print{.bar,.tnav{display:none;} body{background:#fff;} .card,.sc2{box-shadow:none;border:1px solid #e3e7e9;}}
+</style></head><body>
+{% macro f3(v) %}{{ ('%.3f'|format(v)).replace('0.', '.', 1) if v is not none else '–' }}{% endmacro %}
+{% macro pct(v) %}{{ '%.0f%%'|format(100 * v) if v is not none else '–' }}{% endmacro %}
+{% macro f2(v) %}{{ '%.2f'|format(v) if v is not none else '–' }}{% endmacro %}
+{% macro i0(v) %}{{ '%.0f'|format(v) if v is not none else '–' }}{% endmacro %}
+{% macro stp(s) %}<span class="st {{ {'back': 'back', 'likely back': 'lback', 'gone': 'gone', 'likely gone': 'lgone'}[s] }}">{{ {'back': 'Back', 'likely back': 'Likely back', 'gone': 'Gone', 'likely gone': 'Likely gone'}[s] }}</span>{% endmacro %}
+{% macro tags(t) %}{% for lab, tone, why in t %}<span class="tg {{ tone }}" title="{{ why }}">{{ lab }} <span style="font-weight:600;opacity:.8">{{ why }}</span></span>{% endfor %}{% endmacro %}
+{% set us = team_label %}{% set Y = R.year %}{% set NY = R.year + 1 %}
+{% set hero_title = R.label %}{% set hero_eyebrow = team_label ~ ' · Scouting · Season report' %}{% set topnav_on, hero_w = 'scout', '1240px' %}
+{% set hero_sub = (R.conf ~ ' · ' if R.conf else '') ~ R.level ~ ' · ' ~ Y ~ ' stats and the latest roster from ' ~ R.site.replace('https://', '') %}
+{% set wm_url = logo %}
+{% include '_page_hero.html' %}<div class="w">
+<div class="bar"><a class="back" href="{{ url_for('team_scouting', program=program) }}">&larr; Scouting</a></div>
+
+{% if R.mode == 'confirmed' %}<p class="flag ok"><b>{{ NY }} roster is posted</b> ({{ R.roster_players }} players, read {{ R.roster_read[5:].replace('-', '/') }}). Who is back and who is gone is confirmed against it.</p>
+{% else %}<p class="flag est"><b>{{ R.label }} hasn&rsquo;t posted a {{ NY }} roster yet</b>{% if R.roster_season and R.roster_season > Y %} (the {{ R.roster_season }} page has no players listed){% endif %}. Until it does, seniors and graduate students from the {{ Y }} roster are marked <b>likely gone</b> and everyone else <b>likely back</b>. Transfers out and newcomers can&rsquo;t be seen yet.</p>{% endif %}
+
+<div class="sum">
+  <div class="sc2"><div class="k">{{ Y }} record</div><div class="v">{% if R.record %}{{ R.record[0] }}&ndash;{{ R.record[1] }}{% else %}&ndash;{% endif %}{% if R.conf_record %}<small>{{ R.conf_record[0] }}&ndash;{{ R.conf_record[1] }} {{ R.conf }}</small>{% endif %}</div><div class="ft">{{ R.games|length }} games</div></div>
+  {% set rs, ra = R.team_rates.get('rpg'), R.team_rates.get('rapg') %}
+  <div class="sc2"><div class="k">Runs per game</div><div class="v">{{ rs.txt if rs else '–' }}<small>allowed {{ ra.txt if ra else '–' }}</small></div><div class="ft">{% if rs %}Scored: {{ rs.where }} of {{ rs.of }} opponents{% endif %}</div></div>
+  {% set wr = R.team_rates.get('wrc') %}{% set fp = R.team_rates.get('fip') %}
+  <div class="sc2"><div class="k">Offense &middot; wRC+</div><div class="v">{{ wr.txt if wr else '–' }}</div><div class="ft">{% if wr %}{{ wr.where }} of {{ wr.of }} &middot; 100 = average{% endif %}</div></div>
+  <div class="sc2"><div class="k">Pitching &middot; FIP</div><div class="v">{{ fp.txt if fp else '–' }}<small>ERA {{ R.team_rates.era.txt if R.team_rates.era else '–' }}</small></div><div class="ft">{% if fp %}{{ fp.where }} of {{ fp.of }}{% endif %}</div></div>
+  <div class="sc2"><div class="k">{{ 'Back' if R.mode == 'confirmed' else 'Likely back' }} from {{ Y }}</div><div class="v">{{ pct(R.ret.pa) }}<small>of PA</small></div><div class="ft">{{ pct(R.ret.ip) }} of innings &middot; {{ R.ret.hr[0] }} of {{ R.ret.hr[1] }} HR &middot; {{ R.ret.gs[0] }} of {{ R.ret.gs[1] }} starts</div></div>
+</div>
+
+<div class="card"><div class="two">
+  <div><h4 style="font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;">{{ NY }} games vs {{ us }}</h4>
+    {% if R.upcoming %}<div class="chips">{% for gm in R.upcoming %}<span>{{ gm.pretty }}{% if gm.time %} &middot; {{ gm.time }}{% endif %} &middot; {{ 'home' if gm.at == 'Home' else ('at ' ~ R.label if gm.at == 'Away' else gm.at|lower) }}</span>{% endfor %}</div>{% else %}<p class="none">None left on the schedule.</p>{% endif %}</div>
+  <div><h4 style="font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;">{{ Y }} vs {{ us }}{% if R.vs_games %} &middot; {{ R.vs_games|selectattr('res', 'equalto', 'W')|list|length }}&ndash;{{ R.vs_games|selectattr('res', 'equalto', 'L')|list|length }}{% endif %}</h4>
+    {% if R.vs_games %}<div class="chips">{% for gm in R.vs_games %}{% if box_ok %}<a href="{{ url_for('team_box_game', program=program, gid=gm.gid) }}">{% else %}<span>{% endif %}<i class="{{ gm.res }}">{{ gm.res }}</i>{{ gm.pretty }} &middot; {{ gm.us }}&ndash;{{ gm.them }}{{ '</a>'|safe if box_ok else '</span>'|safe }}{% endfor %}</div>{% else %}<p class="none">No meetings in {{ Y }}.</p>{% endif %}</div>
+</div></div>
+
+<h2>What stands out<span>{{ Y }}, ranked among {{ us }}&rsquo;s {{ R.n_opps }} opponents with stats</span></h2>
+<div class="card"><div class="three">
+  {% for key, cls, head in [('good', 'g', 'Strengths'), ('bad', 'b', 'Soft spots'), ('style', 's', 'Habits')] %}<div class="col"><h4 class="{{ cls }}">{{ head }}</h4>
+    {% for x in R.notes[key] %}<div class="ln"><div>{{ x.label }}<small>{{ x.where }}</small></div><b>{{ x.txt }}</b></div>{% else %}<p class="none">{{ 'Nothing near the top or bottom.' }}</p>{% endfor %}</div>{% endfor %}
+</div>
+<details style="margin-top:10px;"><summary>Every team stat</summary><div class="tw"><table><thead><tr><th class="l">Stat</th><th>{{ R.label }}</th><th class="l">Among {{ R.n_opps }}</th></tr></thead><tbody>
+{% for m, x in R.team_rates.items() %}<tr><td class="l">{{ x.label }}</td><td><b class="{{ 'dn' if x.good == True else ('up' if x.good == False else '') }}">{{ x.txt }}</b></td><td class="l">{{ x.where }}</td></tr>{% endfor %}</tbody></table></div></details>
+<p class="note">Red marks a strength for {{ R.label }}, green a soft spot {{ us }} can use. Habits have no good or bad side.</p></div>
+
+<div class="two">
+  <div class="card"><h4 style="font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0;">Lineup by batting side</h4>
+    {% if R.lineup %}<div class="hb">{% for h in ('R', 'L', 'S') %}{% if R.lineup.get(h) %}<div class="{{ h }}" style="flex:{{ R.lineup[h] }}">{{ h }} {{ pct(R.lineup[h]) }}</div>{% endif %}{% endfor %}</div><div class="hk">Share of {{ Y }} plate appearances by returning hitters &middot; R right, L left, S switch</div>
+    {% else %}<p class="none">The roster doesn&rsquo;t list how its hitters bat.</p>{% endif %}</div>
+  <div class="card"><h4 style="font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0;">Staff by throwing arm</h4>
+    {% if R.staff %}<div class="hb">{% for h in ('R', 'L') %}{% if R.staff.get(h) %}<div class="{{ h }}" style="flex:{{ R.staff[h] }}">{{ 'RHP' if h == 'R' else 'LHP' }} {{ pct(R.staff[h]) }}</div>{% endif %}{% endfor %}</div><div class="hk">Share of {{ Y }} innings by returning pitchers</div>
+    {% else %}<p class="none">The roster doesn&rsquo;t list how its pitchers throw.</p>{% endif %}</div>
+</div>
+
+<h2>Pitching staff<span>returning arms by role</span></h2>
+<div class="card">
+  <h4 style="font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;">Likely weekend starters</h4>
+  {% if R.rotation %}<div class="rot">{% for x in R.rotation %}<div class="rp"><b>{% if x.num %}#{{ x.num }} {% endif %}{{ x.name }}</b><div class="m">{{ {'R': 'RHP', 'L': 'LHP'}.get(x.throws, 'P') }}{% if x.cls %} &middot; {{ x.cls }}{% endif %} &middot; {{ x.GS }} starts, {{ x.IPs }} IP<br>{{ f2(x.ERA) }} ERA &middot; {{ f2(x.FIP) }} FIP &middot; {{ pct(x['K%']) }} K &middot; {{ pct(x['BB%']) }} BB</div>{% if x.tags %}<div style="margin-top:6px;">{{ tags(x.tags) }}</div>{% endif %}</div>{% endfor %}</div>
+  {% else %}<p class="none">No returning pitcher made more than one start in {{ Y }}.</p>{% endif %}
+  <h4 style="font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px;">Top relievers</h4>
+  {% if R.pen %}<div class="rot">{% for x in R.pen %}<div class="rp"><b>{% if x.num %}#{{ x.num }} {% endif %}{{ x.name }}</b><div class="m">{{ {'R': 'RHP', 'L': 'LHP'}.get(x.throws, 'P') }}{% if x.cls %} &middot; {{ x.cls }}{% endif %} &middot; {{ x.APP }} games{% if x.SV %}, {{ x.SV }} saves{% endif %}, {{ x.IPs }} IP<br>{{ f2(x.ERA) }} ERA &middot; {{ f2(x.FIP) }} FIP &middot; {{ pct(x['K%']) }} K &middot; {{ pct(x['BB%']) }} BB</div>{% if x.tags %}<div style="margin-top:6px;">{{ tags(x.tags) }}</div>{% endif %}</div>{% endfor %}</div>
+  {% else %}<p class="none">No returning pitcher worked 6+ games in relief in {{ Y }}.</p>{% endif %}
+</div>
+
+{% set back_h = R.hitters|selectattr('status', 'in', ['back', 'likely back'])|list %}{% set gone_h = R.hitters|rejectattr('status', 'in', ['back', 'likely back'])|list %}
+{% set back_p = R.pitchers|selectattr('status', 'in', ['back', 'likely back'])|list %}{% set gone_p = R.pitchers|rejectattr('status', 'in', ['back', 'likely back'])|list %}
+
+<h2>Returning hitters<span>{{ back_h|length }} &middot; {{ Y }} lines, most plate appearances first</span></h2>
+<div class="card"><div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Hitter</th><th class="l">Status</th><th>PA</th><th>AVG</th><th>OBP</th><th>SLG</th><th>wRC+</th><th>K%</th><th>BB%</th><th>HR</th><th>SB</th><th class="l">Scouting tags</th><th>vs {{ us }}</th></tr></thead><tbody>
+{% for x in back_h %}<tr><td class="jn l">{{ x.num }}</td><td class="nm l"><b>{{ x.name }}</b><small>{{ [x.pos, x.cls, ('B/T ' ~ x.bt) if x.bt else '']|select|join(' · ') }}{% if x.prev %}{{ ' · ' if x.pos or x.cls or x.bt }}{{ Y - 1 }}: {{ f3(x.prev.AVG) }}/{{ f3(x.prev.OBP) }}/{{ f3(x.prev.SLG) }} in {{ x.prev.PA }} PA{% endif %}</small></td>
+<td class="l">{{ stp(x.status) }}</td><td>{{ x.PA }}</td><td>{{ f3(x.AVG) }}</td><td>{{ f3(x.OBP) }}</td><td>{{ f3(x.SLG) }}</td><td><b>{{ i0(x['wRC+']) }}</b></td><td>{{ pct(x['K%']) }}</td><td>{{ pct(x['BB%']) }}</td><td>{{ x.HR }}</td><td>{{ x.SB }}-{{ x.ATT }}</td><td class="tags">{{ tags(x.tags) }}</td><td>{% if x.vs %}{{ x.vs.H }}-{{ x.vs.AB }}{% if x.vs.HR %}, {{ x.vs.HR }} HR{% endif %}{% else %}–{% endif %}</td></tr>
+{% else %}<tr><td colspan="14" class="l none">No returning hitters found.</td></tr>{% endfor %}</tbody></table></div>
+<p class="note">wRC+ compares each hitter&rsquo;s run value with every game these {{ R.env.teams if R.env else '' }} opponents played in {{ Y }} (100 = average; no park adjustment). Tags compare him with every hitter on those teams with {{ 40 }}+ PA: <span class="tg bad">red</span> is a threat, <span class="tg good">green</span> is something to attack.</p></div>
+
+<h2>Returning pitchers<span>{{ back_p|length }} &middot; {{ Y }} lines, most innings first</span></h2>
+<div class="card"><div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Pitcher</th><th class="l">Status</th><th class="l">Role</th><th>G-GS</th><th>IP</th><th>ERA</th><th>FIP</th><th>K%</th><th>BB%</th><th>HR/9</th><th>WHIP</th><th>Opp AVG</th><th class="l">Scouting tags</th><th>vs {{ us }}</th></tr></thead><tbody>
+{% for x in back_p %}<tr><td class="jn l">{{ x.num }}</td><td class="nm l"><b>{{ x.name }}</b><small>{{ [{'R': 'RHP', 'L': 'LHP'}.get(x.throws, ''), x.cls]|select|join(' · ') }}{% if x.prev %}{{ ' · ' if x.throws or x.cls }}{{ Y - 1 }}: {{ x.prev.IPs }} IP, {{ f2(x.prev.ERA) }} ERA{% endif %}</small></td>
+<td class="l">{{ stp(x.status) }}</td><td class="l">{{ x.role }}</td><td>{{ x.APP }}-{{ x.GS }}</td><td>{{ x.IPs }}</td><td>{{ f2(x.ERA) }}</td><td><b>{{ f2(x.FIP) }}</b></td><td>{{ pct(x['K%']) }}</td><td>{{ pct(x['BB%']) }}</td><td>{{ '%.1f'|format(x.HR9) if x.HR9 is not none else '–' }}</td><td>{{ f2(x.WHIP) }}</td><td>{{ f3(x.OAVG) }}</td><td class="tags">{{ tags(x.tags) }}</td><td>{% if x.vs %}{{ (x.vs.IP // 3) ~ '.' ~ (x.vs.IP % 3) }} IP, {{ x.vs.ER }} ER{% else %}–{% endif %}</td></tr>
+{% else %}<tr><td colspan="15" class="l none">No returning pitchers found.</td></tr>{% endfor %}</tbody></table></div>
+<p class="note">FIP uses only strikeouts, walks, hit batters and home runs, scaled so these opponents&rsquo; average FIP equals their average ERA ({{ f2(R.env.era) if R.env else '–' }}). Tags compare him with every pitcher on those teams who faced {{ 60 }}+ batters.</p></div>
+
+{% if R.new_faces %}<h2>New on the {{ NY }} roster<span>{{ R.new_faces|length }} &middot; not on the {{ Y }} roster</span></h2>
+<div class="card"><div class="nf">{% for p in R.new_faces %}<div><b>{% if p.num %}#{{ p.num }} {% endif %}{{ p.name }}</b><small>{{ [p.pos, p.cls, ('B/T ' ~ p.bt) if p.bt else '', p.kind]|select|join(' · ') }}</small></div>{% endfor %}</div>
+<p class="note">&ldquo;Transfer&rdquo; means the roster lists him as a sophomore or older. &ldquo;Newcomer&rdquo; means the class the school lists doesn&rsquo;t tell.</p></div>{% endif %}
+
+<h2>{{ 'Gone' if R.mode == 'confirmed' else 'Likely gone' }} from {{ Y }}<span>{{ gone_h|length }} hitter{{ 's' if gone_h|length != 1 }}, {{ gone_p|length }} pitcher{{ 's' if gone_p|length != 1 }}</span></h2>
+<div class="card">{% if gone_h or gone_p %}<div class="nf">{% for x in gone_h %}<div><b>{{ x.name }}</b><small>{{ [x.pos, x.cls]|select|join(' · ') }}{{ ' · ' if x.pos or x.cls }}{{ x.PA }} PA, {{ f3(x.AVG) }}/{{ f3(x.OBP) }}/{{ f3(x.SLG) }}, {{ x.HR }} HR</small></div>{% endfor %}{% for x in gone_p %}<div><b>{{ x.name }}</b><small>{{ [{'R': 'RHP', 'L': 'LHP'}.get(x.throws, 'P'), x.cls]|select|join(' · ') }} &middot; {{ x.IPs }} IP, {{ f2(x.ERA) }} ERA, {{ x.GS }} GS</small></div>{% endfor %}</div>
+{% else %}<p class="none">Everyone who played in {{ Y }} is {{ 'on the new roster' if R.mode == 'confirmed' else 'expected back' }}.</p>{% endif %}</div>
+
+<p class="note">Source: {{ R.label }}&rsquo;s official athletics site ({{ R.site.replace('https://', '') }}), {{ Y - 1 }}&ndash;{{ Y }} cumulative stats and rosters, read {{ R.updated[5:].replace('-', '/') if R.updated else '' }}. Head-to-head games come from {{ us }}&rsquo;s own box scores. Players are matched across stats and rosters by the school&rsquo;s bio link, then by name. Private to {{ us }}.</p>
+</div></body></html>

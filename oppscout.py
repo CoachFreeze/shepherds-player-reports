@@ -1,0 +1,600 @@
+"""Season scouting reports for upcoming opponents, built from each opponent's own published season stats and rosters
+(data/opponents/<team>.json, kept current by scrapers/opponents.py).
+
+For each opponent on a program's schedule: who is back from last season (confirmed from the new roster when the school has posted
+it, otherwise estimated from class year), last season's lines with advanced stats measured against every game these opponents
+played, team tendencies ranked among the program's opponents, the likely weekend rotation, new faces, and the head-to-head results
+from the program's own box scores. Private to the program whose schedule lists the opponent."""
+import datetime
+import json
+import os
+import re
+
+import store
+from boxscores import W, WOBA_SCALE
+
+DIR = os.path.join(store.BUILD_DIR, 'data', 'opponents')
+SITES = os.path.join(store.BUILD_DIR, 'data', 'opponent_sites.json')
+
+MIN_PA = 40          # a hitter needs this many PA to get tags and to count in the percentile pool
+MIN_BF = 60          # a pitcher needs this many batters faced
+SENIOR = re.compile(r'\b(sr|senior|gr|grad|graduate|5th|fifth|r-sr|rs-sr)\b', re.I)
+
+_cache = {}
+
+
+# ------------------------------------------------------------------ loading
+def _mt(p):
+    try:
+        return os.path.getmtime(p)
+    except OSError:
+        return 0
+
+
+def _files():
+    return sorted(f for f in os.listdir(DIR) if f.endswith('.json')) if os.path.isdir(DIR) else []
+
+
+def _load_all():
+    """{team key: stored file} for every opponent we have, cached until a file changes."""
+    sig = tuple((f, _mt(os.path.join(DIR, f))) for f in _files()) + (('sites', _mt(SITES)),)
+    if _cache.get('sig') != sig:
+        out = {}
+        for f in _files():
+            try:
+                with open(os.path.join(DIR, f), encoding='utf-8') as fh:
+                    out[f[:-5]] = json.load(fh)
+            except (OSError, ValueError):
+                continue
+        try:
+            with open(SITES) as fh:
+                sites = {k: v for k, v in json.load(fh).items() if not k.startswith('_')}
+        except (OSError, ValueError):
+            sites = {}
+        _cache.clear()
+        _cache.update(sig=sig, data=out, sites=sites)
+    return _cache['data']
+
+
+def _sites():
+    _load_all()
+    return _cache.get('sites') or {}
+
+
+def _norm(s):
+    return re.sub(r'[^a-z0-9]+', '', (s or '').lower())
+
+
+def team_for(name):
+    n = _norm(name)
+    if not n:
+        return None
+    for k, v in _sites().items():
+        if n in {_norm(x) for x in v.get('names', []) + [v['label']]}:
+            return k
+    return None
+
+
+# ------------------------------------------------------------------ names
+def _first_last(name):
+    """'Veal, Isaac' -> ('Isaac', 'Veal'); 'Isaac Veal' -> ('Isaac', 'Veal')."""
+    name = re.sub(r'\s+', ' ', (name or '').strip())
+    if ',' in name:
+        last, _, first = name.partition(',')
+        return first.strip(), last.strip()
+    parts = name.split(' ')
+    return (' '.join(parts[:-1]), parts[-1]) if len(parts) > 1 else ('', name)
+
+
+def pretty(name):
+    f, l = _first_last(name)
+    return f'{f} {l}'.strip()
+
+
+def _slug(link):
+    m = re.search(r'/roster/([^/]+)/', link or '')
+    return re.sub(r'-\d+$', '', m.group(1)) if m else ''
+
+
+def _keys(name, link=''):
+    f, l = _first_last(name)
+    k = [_slug(link), _norm(f + l), _norm(l) + ':' + _norm(f)[:1]]
+    return [x for x in k if x and x != ':']
+
+
+class _Index:
+    """Finds a roster player (or stat line) by bio link, full name, or last name + first initial when that is unique."""
+    def __init__(self, items):
+        self.by = {}
+        for it in items:
+            for i, k in enumerate(_keys(it.get('name'), it.get('link'))):
+                self.by.setdefault((i, k), []).append(it)
+
+    def get(self, name, link=''):
+        for i, k in enumerate(_keys(name, link)):
+            hit = self.by.get((i, k)) or []
+            if len(hit) == 1:
+                return hit[0]
+        return None
+
+
+# ------------------------------------------------------------------ numbers
+def _outs(ip):
+    if ip is None:
+        return 0
+    w, _, f = str(ip).partition('.')
+    return int(w or 0) * 3 + int((f or '0')[:1])
+
+
+def _n(r, k):
+    v = r.get(k)
+    return v if isinstance(v, (int, float)) else 0
+
+
+def env(year):
+    """League constants from every game these opponents played that season (their own totals and their opponents')."""
+    t = {k: 0 for k in ('AB', 'H', '2B', '3B', 'HR', 'BB', 'HBP', 'SF', 'SH', 'SO', 'R', 'outs', 'ER', 'g')}
+    for d in _load_all().values():
+        S = (d.get('seasons') or {}).get(str(year))
+        if not S:
+            continue
+        for side in ('team', 'opp'):
+            b = ((S.get('totals') or {}).get('bat') or {}).get(side) or {}
+            p = ((S.get('totals') or {}).get('pit') or {}).get(side) or {}
+            for k in ('AB', 'H', '2B', '3B', 'HR', 'BB', 'HBP', 'SF', 'SH', 'SO', 'R'):
+                t[k] += _n(b, k)
+            t['outs'] += _outs(p.get('IP'))
+            t['ER'] += _n(p, 'ER')
+            t['g'] += _n(b, 'GP')
+    if not t['AB'] or not t['outs']:
+        return None
+    pa = t['AB'] + t['BB'] + t['HBP'] + t['SF'] + t['SH']
+    single = t['H'] - t['2B'] - t['3B'] - t['HR']
+    woba = (W['BB'] * t['BB'] + W['HBP'] * t['HBP'] + W['1B'] * single + W['2B'] * t['2B'] + W['3B'] * t['3B'] + W['HR'] * t['HR']) / (t['AB'] + t['BB'] + t['SF'] + t['HBP'])
+    ip = t['outs'] / 3
+    era = 9 * t['ER'] / ip
+    fip_core = (13 * t['HR'] + 3 * (t['BB'] + t['HBP']) - 2 * t['SO']) / ip
+    return {'year': year, 'woba': woba, 'r_pa': t['R'] / pa, 'era': era, 'fip_const': era - fip_core, 'k_pct': t['SO'] / pa,
+            'bb_pct': t['BB'] / pa, 'teams': sum(1 for d in _load_all().values() if str(year) in (d.get('seasons') or {})), 'games': t['g'] // 2}
+
+
+def bat_line(r, E):
+    ab, h, bb, hbp, sf, sh = (_n(r, k) for k in ('AB', 'H', 'BB', 'HBP', 'SF', 'SH'))
+    d2, d3, hr, so = _n(r, '2B'), _n(r, '3B'), _n(r, 'HR'), _n(r, 'SO')
+    pa = ab + bb + hbp + sf + sh
+    single = h - d2 - d3 - hr
+    tb = single + 2 * d2 + 3 * d3 + 4 * hr
+    obp_d = ab + bb + hbp + sf
+    x = {'G': _n(r, 'GP'), 'GS': _n(r, 'GS'), 'PA': pa, 'AB': ab, 'H': h, '2B': d2, '3B': d3, 'HR': hr, 'BB': bb, 'HBP': hbp, 'SO': so,
+         'SB': _n(r, 'SB'), 'ATT': _n(r, 'ATT') or _n(r, 'SB'), 'SH': sh, 'RBI': _n(r, 'RBI'), 'R': _n(r, 'R'), 'GDP': _n(r, 'GDP')}
+    x['AVG'] = h / ab if ab else None
+    x['OBP'] = (h + bb + hbp) / obp_d if obp_d else None
+    x['SLG'] = tb / ab if ab else None
+    x['ISO'] = (x['SLG'] - x['AVG']) if ab else None
+    x['K%'] = so / pa if pa else None
+    x['BB%'] = bb / pa if pa else None
+    x['SB_rate'] = x['ATT'] / (single + bb + hbp) if (single + bb + hbp) else 0
+    wd = ab + bb + sf + hbp
+    x['wOBA'] = (W['BB'] * bb + W['HBP'] * hbp + W['1B'] * single + W['2B'] * d2 + W['3B'] * d3 + W['HR'] * hr) / wd if wd else None
+    x['wRC+'] = None
+    if E and x['wOBA'] is not None and pa:
+        x['wRC+'] = 100 * (((x['wOBA'] - E['woba']) / WOBA_SCALE + E['r_pa']) / E['r_pa'])
+    return x
+
+
+def pit_line(r, E):
+    outs = _outs(r.get('IP'))
+    ip = outs / 3
+    h, bb, hbp, so, hr, er = (_n(r, k) for k in ('H', 'BB', 'HBP', 'SO', 'HR', 'ER'))
+    bf = _n(r, 'AB') + bb + hbp + _n(r, 'SFA') + _n(r, 'SHA')
+    x = {'APP': _n(r, 'APP'), 'GS': _n(r, 'GS'), 'W': _n(r, 'W'), 'L': _n(r, 'L'), 'SV': _n(r, 'SV'), 'outs': outs,
+         'IPs': f'{outs // 3}.{outs % 3}', 'BF': bf, 'H': h, 'BB': bb, 'HBP': hbp, 'SO': so, 'HR': hr, 'ER': er, 'WP': _n(r, 'WP')}
+    x['ERA'] = 9 * er / ip if ip else None
+    x['WHIP'] = (h + bb) / ip if ip else None
+    x['K%'] = so / bf if bf else None
+    x['BB%'] = bb / bf if bf else None
+    x['K-BB%'] = (x['K%'] - x['BB%']) if bf else None
+    x['HR9'] = 9 * hr / ip if ip else None
+    x['OAVG'] = h / _n(r, 'AB') if _n(r, 'AB') else None
+    x['FIP'] = ((13 * hr + 3 * (bb + hbp) - 2 * so) / ip + E['fip_const']) if (ip and E) else None
+    return x
+
+
+def _pool(year):
+    """Every qualified hitter's and pitcher's line among all our opponents that season, for percentiles."""
+    E = env(year)
+    hs, ps = [], []
+    for d in _load_all().values():
+        S = (d.get('seasons') or {}).get(str(year))
+        if not S:
+            continue
+        hs += [x for x in (bat_line(r, E) for r in S.get('bat') or []) if x['PA'] >= MIN_PA]
+        ps += [x for x in (pit_line(r, E) for r in S.get('pit') or []) if x['BF'] >= MIN_BF]
+    return hs, ps
+
+
+def _pct(v, arr):
+    """Share of the pool below v (0..1)."""
+    arr = [a for a in arr if a is not None]
+    if v is None or not arr:
+        return None
+    return sum(1 for a in arr if a < v) / len(arr)
+
+
+def _hit_tags(x, pool):
+    if x['PA'] < MIN_PA:
+        return []
+    t = []
+    P = lambda k: _pct(x[k], [p[k] for p in pool])
+    if (P('ISO') or 0) >= .8 and x['HR'] >= 3:
+        t.append(('Power', 'bad', f"{x['HR']} HR, .{round(x['ISO'] * 1000):03d} ISO"))
+    if (P('BB%') or 0) >= .8:
+        t.append(('Walks', 'bad', f"{100 * x['BB%']:.0f}% BB"))
+    if (P('K%') or 1) <= .2:
+        t.append(('Tough to K', 'bad', f"{100 * x['K%']:.0f}% K"))
+    if (P('K%') or 0) >= .8:
+        t.append(('Swing and miss', 'good', f"{100 * x['K%']:.0f}% K"))
+    if x['ATT'] >= 8 or (x['ATT'] >= 5 and x['SB_rate'] >= .15):
+        t.append(('Runs', 'bad', f"{x['SB']}-for-{x['ATT']} SB"))
+    if x['SH'] >= 4:
+        t.append(('Bunts', 'neutral', f"{x['SH']} sac bunts"))
+    if x['HBP'] >= 8:
+        t.append(('Crowds plate', 'neutral', f"{x['HBP']} HBP"))
+    return t
+
+
+def _pit_tags(x, pool):
+    if x['BF'] < MIN_BF:
+        return []
+    t = []
+    P = lambda k: _pct(x[k], [p[k] for p in pool])
+    if (P('K%') or 0) >= .8:
+        t.append(('Strikeouts', 'bad', f"{100 * x['K%']:.0f}% K"))
+    if (P('BB%') or 1) <= .2:
+        t.append(('Strike thrower', 'bad', f"{100 * x['BB%']:.0f}% BB"))
+    if (P('BB%') or 0) >= .8:
+        t.append(('Wild', 'good', f"{100 * x['BB%']:.0f}% BB"))
+    if (P('HR9') or 0) >= .8 and x['HR'] >= 3:
+        t.append(('HR prone', 'good', f"{x['HR9']:.1f} HR/9"))
+    if (P('OAVG') or 0) >= .8:
+        t.append(('Hittable', 'good', f".{round(x['OAVG'] * 1000):03d} opp AVG"))
+    if x['WP'] >= 8:
+        t.append(('Wild pitches', 'good', f"{x['WP']} WP"))
+    return t
+
+
+# ------------------------------------------------------------------ team view
+def _team_rates(S, E):
+    T = S.get('totals') or {}
+    b, ob = (T.get('bat') or {}).get('team') or {}, (T.get('bat') or {}).get('opp') or {}
+    p = (T.get('pit') or {}).get('team') or {}
+    f = (T.get('fld') or {}).get('team') or {}
+    g = _n(b, 'GP') or len(S.get('games') or []) or 1
+    B, O, P = bat_line(b, E), bat_line(ob, E), pit_line(p, E)
+    sba, csb = _n(f, 'SBA'), _n(f, 'CSB')
+    return {'g': g, 'rpg': _n(b, 'R') / g, 'rapg': _n(ob, 'R') / g, 'avg': B['AVG'], 'obp': B['OBP'], 'slg': B['SLG'], 'woba': B['wOBA'],
+            'wrc': B['wRC+'], 'hr_g': B['HR'] / g, 'k_pct': B['K%'], 'bb_pct': B['BB%'], 'sb_att_g': B['ATT'] / g,
+            'sb_pct': B['SB'] / B['ATT'] if B['ATT'] else None, 'sh_g': B['SH'] / g, 'hbp_g': B['HBP'] / g,
+            'era': P['ERA'], 'fip': P['FIP'], 'pk_pct': P['K%'], 'pbb_pct': P['BB%'], 'hr9': P['HR9'], 'wp9': 27 * P['WP'] / P['outs'] if P['outs'] else None,
+            'fld': f.get('FLD%'), 'e_g': _n(f, 'E') / g, 'cs_pct': csb / (sba + csb) if (sba + csb) else None, 'sba_g': sba / g,
+            'pb': _n(f, 'PB')}
+
+
+# label, key, higher is (better for them: +1 / worse for them: -1), format
+METRICS = [('Runs per game', 'rpg', 1, 'f1'), ('Batting average', 'avg', 1, 'f3'), ('On-base', 'obp', 1, 'f3'), ('Slugging', 'slg', 1, 'f3'),
+           ('wRC+', 'wrc', 1, 'i0'), ('Home runs per game', 'hr_g', 1, 'f2'), ('Hitter K%', 'k_pct', -1, 'pct'), ('Hitter BB%', 'bb_pct', 1, 'pct'),
+           ('Steal attempts per game', 'sb_att_g', 0, 'f2'), ('Sac bunts per game', 'sh_g', 0, 'f2'), ('Hit by pitch per game', 'hbp_g', 0, 'f2'),
+           ('Runs allowed per game', 'rapg', -1, 'f1'), ('ERA', 'era', -1, 'f2'), ('FIP', 'fip', -1, 'f2'), ('Pitcher K%', 'pk_pct', 1, 'pct'),
+           ('Pitcher BB%', 'pbb_pct', -1, 'pct'), ('HR allowed per 9', 'hr9', -1, 'f2'), ('Wild pitches per 9', 'wp9', -1, 'f2'),
+           ('Fielding %', 'fld', 1, 'f3'), ('Errors per game', 'e_g', -1, 'f2'), ('Catchers: caught-stealing %', 'cs_pct', 1, 'pct'),
+           ('Steals allowed per game', 'sba_g', -1, 'f2')]
+
+
+def _fmt(v, f):
+    if v is None:
+        return '–'
+    if f == 'f3':
+        return ('%.3f' % v).replace('0.', '.', 1)
+    if f == 'pct':
+        return '%.1f%%' % (100 * v)
+    if f == 'i0':
+        return '%.0f' % v
+    return ('%.' + f[1] + 'f') % v
+
+
+def _ordinal(n):
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def _where(pos, of):
+    """Position by value, highest first -> 'highest', '3rd-highest', 'lowest', '2nd-lowest'."""
+    if pos == 1:
+        return 'highest'
+    if pos == of:
+        return 'lowest'
+    if pos <= (of + 1) // 2:
+        return f'{_ordinal(pos)}-highest'
+    return f'{_ordinal(of - pos + 1)}-lowest'
+
+
+def team_table(keys, year):
+    """{team: {metric: {'v', 'txt', 'pos' (1 = highest value), 'of', 'where', 'good' (True / False / None), 'label'}}}
+    for the opponents in `keys` that have that season. 'good' is from the opponent's point of view, None for style metrics."""
+    E = env(year)
+    D = _load_all()
+    R = {k: _team_rates(D[k]['seasons'][str(year)], E) for k in keys if str(year) in (D.get(k, {}).get('seasons') or {})}
+    out = {k: {} for k in R}
+    for lab, m, sign, f in METRICS:
+        vals = sorted([(R[k][m], k) for k in R if R[k][m] is not None], reverse=True)
+        n = len(vals)
+        top = max(2, round(n * .2))
+        for i, (v, k) in enumerate(vals):
+            pos = i + 1
+            hi, lo = pos <= top, pos > n - top
+            good = None
+            if sign and (hi or lo):
+                good = (hi and sign > 0) or (lo and sign < 0)
+            out[k][m] = {'v': v, 'txt': _fmt(v, f), 'pos': pos, 'of': n, 'where': _where(pos, n), 'edge': hi or lo,
+                         'good': good, 'label': lab, 'sign': sign}
+    return out
+
+
+# ------------------------------------------------------------------ the program's own games against them
+def _vs_us(program, team, year):
+    """(games, {hitter key: line}, {pitcher key: line}) from the program's box scores of that season against this team."""
+    try:
+        import boxscores as bx
+        S = bx.season(program, year) if bx.has(program) else None
+    except Exception:
+        S = None
+    games, H, P = [], {}, {}
+    for g in (S or {}).get('games', []):
+        if team_for(g.get('opp')) != team:
+            continue
+        games.append({'date': g['date'], 'us': g['us'], 'them': g['them'], 'at': g.get('at'), 'gid': g.get('gid'),
+                      'res': 'W' if g['us'] > g['them'] else ('L' if g['us'] < g['them'] else 'T')})
+        for b in g['bat']['opp']:
+            k = _bx_key(b['name'])
+            x = H.setdefault(k, {k2: 0 for k2 in ('AB', 'H', 'HR', 'BB', 'SO', 'G')})
+            x['G'] += 1
+            for k2 in ('AB', 'H', 'HR', 'BB', 'SO'):
+                x[k2] += b.get(k2, 0)
+        for q in g['pit']['opp']:
+            k = _bx_key(q['name'])
+            x = P.setdefault(k, {k2: 0 for k2 in ('IP', 'H', 'ER', 'BB', 'SO', 'G', 'GS')})
+            x['G'] += 1
+            x['GS'] += q.get('gs', 0)
+            for k2 in ('IP', 'H', 'ER', 'BB', 'SO'):
+                x[k2] += q.get(k2, 0)
+    return sorted(games, key=lambda x: x['date']), H, P
+
+
+def _bx_key(name):
+    """Box scores spell names 'Walsh,Carter', 'A. Harrison' or 'HARRISON, A' -> 'harrison:a'."""
+    n = (name or '').strip()
+    if ',' in n:
+        last, _, first = n.partition(',')
+    else:
+        parts = n.replace('.', '. ').split()
+        first, last = (parts[0], ' '.join(parts[1:])) if len(parts) > 1 else ('', n)
+    return _norm(last) + ':' + _norm(first)[:1]
+
+
+def _vs_line(lines, name):
+    f, l = _first_last(name)
+    return lines.get(_norm(l) + ':' + _norm(f)[:1])
+
+
+# ------------------------------------------------------------------ one opponent's report
+def _status_mode(d, ly):
+    """('confirmed', new roster) when the school has posted next season's roster with players, else ('estimated', None)."""
+    nr = (d.get('rosters') or {}).get(str(ly + 1))
+    if nr and nr.get('players'):
+        return 'confirmed', nr
+    return 'estimated', None
+
+
+def _last_year(d):
+    ys = sorted(int(y) for y in (d.get('seasons') or {}))
+    return ys[-1] if ys else None
+
+
+def report(program, team, today=None):
+    d = _load_all().get(team)
+    if not d:
+        return None
+    today = today or datetime.date.today()
+    ly = _last_year(d)
+    if not ly:
+        return None
+    S = d['seasons'][str(ly)]
+    prev = (d.get('seasons') or {}).get(str(ly - 1))
+    E, Ep = env(ly), env(ly - 1)
+    hpool, ppool = _pool(ly)
+    mode, new_roster = _status_mode(d, ly)
+    old_roster = (d.get('rosters') or {}).get(str(ly)) or {'players': []}
+    NI, OI = _Index((new_roster or {}).get('players') or []), _Index(old_roster['players'])
+    vs_games, vs_h, vs_p = _vs_us(program, team, ly)
+
+    def status(name, link):
+        o = OI.get(name, link)
+        if mode == 'confirmed':
+            n = NI.get(name, link)
+            return ('back' if n else 'gone'), (n or o)
+        cls = (o or {}).get('cls') or ''
+        return ('likely gone' if SENIOR.search(cls.replace('.', ' ')) else 'likely back'), o
+
+    def prev_line(name, link, kind):
+        if not prev:
+            return None
+        r = _Index(prev.get(kind) or []).get(name, link)
+        if not r:
+            return None
+        return bat_line(r, Ep) if kind == 'bat' else pit_line(r, Ep)
+
+    hitters, pitchers = [], []
+    for r in S.get('bat') or []:
+        x = bat_line(r, E)
+        if not x['PA']:
+            continue
+        st, ro = status(r['name'], r.get('link'))
+        x.update(name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
+                 cls=(ro or {}).get('cls') or '', bt=(ro or {}).get('bt') or '', status=st, tags=_hit_tags(x, hpool),
+                 prev=prev_line(r['name'], r.get('link'), 'bat'), vs=_vs_line(vs_h, r['name']))
+        hitters.append(x)
+    for r in S.get('pit') or []:
+        x = pit_line(r, E)
+        if not x['outs'] and not x['BF']:
+            continue
+        st, ro = status(r['name'], r.get('link'))
+        bt = (ro or {}).get('bt') or ''
+        x.update(name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
+                 cls=(ro or {}).get('cls') or '', bt=bt, throws=_throws(bt, (ro or {}).get('pos')), status=st, tags=_pit_tags(x, ppool),
+                 prev=prev_line(r['name'], r.get('link'), 'pit'), vs=_vs_line(vs_p, r['name']))
+        x['role'] = 'Starter' if x['GS'] >= max(3, x['APP'] * .5) else ('Swing' if x['GS'] >= 2 else 'Reliever')
+        pitchers.append(x)
+    hitters.sort(key=lambda x: -x['PA'])
+    pitchers.sort(key=lambda x: -x['outs'])
+
+    back = lambda x: x['status'] in ('back', 'likely back')
+    pa_tot, ip_tot = sum(x['PA'] for x in hitters), sum(x['outs'] for x in pitchers)
+    ret = {'pa': sum(x['PA'] for x in hitters if back(x)) / pa_tot if pa_tot else None,
+           'ip': sum(x['outs'] for x in pitchers if back(x)) / ip_tot if ip_tot else None,
+           'hr': (sum(x['HR'] for x in hitters if back(x)), sum(x['HR'] for x in hitters)),
+           'gs': (sum(x['GS'] for x in pitchers if back(x)), sum(x['GS'] for x in pitchers))}
+
+    # newcomers: on the new roster, not on last season's roster
+    new_faces, quiet = [], []
+    if new_roster:
+        stat_idx = _Index([dict(r, name=r['name']) for r in (S.get('bat') or []) + (S.get('pit') or [])])
+        for p in new_roster['players']:
+            if OI.get(p['name'], p.get('link')):
+                if not stat_idx.get(p['name'], p.get('link')):
+                    quiet.append(p)
+                continue
+            new_faces.append(dict(p, kind=_newcomer_kind(p.get('cls'))))
+
+    rot = sorted([x for x in pitchers if back(x) and x['GS'] >= 2], key=lambda x: (-x['GS'], -x['outs']))[:4]
+    pen = sorted([x for x in pitchers if back(x) and x['GS'] == 0 and x['APP'] >= 6], key=lambda x: (-x['SV'], -x['APP']))[:4]
+
+    keys = sorted(set(scheduled(program)) | {team})
+    TT = team_table(keys, ly).get(team, {})
+    notes = _team_notes(TT, len(keys))
+    lineup = _hands([(x['bt'][:1], x['PA']) for x in hitters if back(x) and x['bt']])
+    staff = _hands([(x['throws'], x['outs']) for x in pitchers if back(x) and x['throws']])
+
+    upcoming = []
+    try:
+        import schedule as sched
+        for gm in sched.load(program):
+            if team_for(gm.get('opp')) == team and gm['date'] >= today.isoformat():
+                upcoming.append(gm)
+    except Exception:
+        pass
+    T = (S.get('totals') or {})
+    return {'team': team, 'label': d['label'], 'site': d['site'], 'conf': d.get('conf'), 'level': d.get('level'), 'year': ly,
+            'record': S.get('record'), 'conf_record': S.get('conf_record'), 'games': S.get('games') or [], 'env': E,
+            'mode': mode, 'roster_season': (d.get('current_roster') or {}).get('season'), 'roster_read': (d.get('current_roster') or {}).get('read'),
+            'roster_players': (d.get('current_roster') or {}).get('players'), 'updated': d.get('updated'),
+            'hitters': hitters, 'pitchers': pitchers, 'ret': ret, 'new_faces': new_faces, 'quiet': quiet, 'rotation': rot, 'pen': pen,
+            'team_rates': TT, 'notes': notes, 'lineup': lineup, 'staff': staff, 'vs_games': vs_games, 'upcoming': upcoming,
+            'n_opps': len(keys), 'has_totals': bool(T)}
+
+
+def _throws(bt, pos):
+    bt = (bt or '').upper()
+    if '/' in bt:
+        t = bt.split('/')[-1][:1]
+        if t in ('L', 'R'):
+            return t
+    p = (pos or '').upper()
+    return 'L' if 'LHP' in p else ('R' if 'RHP' in p else '')
+
+
+def _newcomer_kind(cls):
+    """A player new to the roster: a freshman, a transfer (listed as a sophomore or older), or just 'Newcomer' when the class
+    the site lists can't tell (e.g. '1st', 'Rs.')."""
+    c = (cls or '').lower().replace('.', '').strip()
+    if re.fullmatch(r'(fr|freshman)', c):
+        return 'Freshman'
+    if re.search(r'\b(so|sophomore|jr|junior|sr|senior|gr|grad|graduate)\b', c.replace('-', ' ')):
+        return 'Transfer'
+    return 'Newcomer'
+
+
+def _hands(pairs):
+    tot = sum(w for _, w in pairs)
+    if not tot:
+        return None
+    out = {}
+    for h, w in pairs:
+        h = {'B': 'S'}.get(h, h)
+        if h in ('L', 'R', 'S'):
+            out[h] = out.get(h, 0) + w
+    return {k: v / tot for k, v in out.items()}
+
+
+def _team_notes(TT, n):
+    """Plain-language strengths, soft spots and habits: the metrics where this team sits near the top or bottom of the program's
+    opponents."""
+    good, bad, style = [], [], []
+    for lab, m, sign, f in METRICS:
+        x = TT.get(m)
+        if not x or not x['edge']:
+            continue
+        line = {'label': lab, 'txt': x['txt'], 'where': f"{x['where']} of {x['of']}"}
+        (style if not sign else good if x['good'] else bad).append(line)
+    return {'good': good, 'bad': bad, 'style': style}
+
+
+# ------------------------------------------------------------------ the list for a program
+def scheduled(program, today=None):
+    """Opponent keys on the program's schedule that we have stats for, in order of the next game against them."""
+    try:
+        import schedule as sched
+        games = sched.load(program)
+    except Exception:
+        games = []
+    D = _load_all()
+    seen = []
+    for g in games:
+        k = team_for(g.get('opp'))
+        if k and k in D and k not in seen:
+            seen.append(k)
+    return seen
+
+
+def upcoming(program, today=None):
+    """[{'team','label','next','n','record','ret_pa','ret_ip','mode'}] for scheduled opponents with stats, next game first."""
+    today = (today or datetime.date.today()).isoformat()
+    try:
+        import schedule as sched
+        games = sched.load(program)
+    except Exception:
+        games = []
+    D = _load_all()
+    out = {}
+    for g in games:
+        k = team_for(g.get('opp'))
+        if not k or k not in D:
+            continue
+        o = out.setdefault(k, {'team': k, 'label': D[k]['label'], 'sched_name': g.get('opp'), 'next': None, 'n': 0, 'past': 0})
+        if g['date'] >= today:
+            o['n'] += 1
+            o['next'] = o['next'] or g['date']
+        else:
+            o['past'] += 1
+    rows = []
+    for k, o in out.items():
+        ly = _last_year(D[k])
+        S = D[k]['seasons'][str(ly)] if ly else {}
+        mode, _ = _status_mode(D[k], ly) if ly else ('estimated', None)
+        o.update(year=ly, record=S.get('record'), conf_record=S.get('conf_record'), mode=mode, conf=D[k].get('conf'),
+                 roster_season=(D[k].get('current_roster') or {}).get('season'))
+        rows.append(o)
+    return sorted(rows, key=lambda o: (o['next'] is None, o['next'] or '', o['label']))
+
+
+def returning_share(program, team):
+    r = report(program, team)
+    return r['ret'] if r else None
