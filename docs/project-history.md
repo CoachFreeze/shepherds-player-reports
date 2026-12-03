@@ -77,7 +77,7 @@ uploads, plus official box scores from the program's athletics site. Programs to
   added by `brand_footer` in app.py. Keep it one color and quiet; the product is still called ShepSavant in the app until the owner says otherwise.
 - Design: every page uses the shared `_page_hero.html` and team theme colors; text and markers on charts are HTML, not
   stretched SVG text.
-- Speed (Dec 2026): Render runs one gunicorn process with 8 threads (free plan: a tenth of a CPU and 512 MB, so a second process
+- Speed (Dec 2026): Render runs one gunicorn process with 8 threads (Starter since Dec 2026, earlier Free: 512 MB either way, so a second process
   only doubled memory and caches). Heavy results go through `cache.memo` (dropped when any data file changes); keep cached values
   small and never change them in place (Schedule uses `gamereport.summaries`, not the pitch rows). `outings.load` keeps each parsed
   file (pickled, about 23 MB for Biola) until it changes on disk and hands every caller its own copy. Opponent logos from the school

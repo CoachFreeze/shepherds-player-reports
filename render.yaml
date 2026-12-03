@@ -2,10 +2,10 @@ services:
   - type: web
     name: shepherds-player-reports
     env: python
-    plan: free
+    plan: starter                    # paid instance since Dec 2026 (half a CPU, 512 MB, never spins down); keep this in step with the dashboard
     buildCommand: "pip install -r requirements.txt"
-    # One process answering up to 8 requests at a time: the free plan has a tenth of a CPU and 512 MB, so a second process only doubled
-    # the memory and warmed its own copy of every cache, while a page and its logos waited in line behind each other.
+    # One process answering up to 8 requests at a time: 512 MB of memory, so a second process would double the memory and warm its own
+    # copy of every cache, while a page and its logos waited in line behind each other.
     startCommand: "gunicorn app:app --workers 1 --threads 8 --timeout 120"
     envVars:
       - key: SECRET_KEY
@@ -18,4 +18,5 @@ services:
 # 2. Add env var SHEPSAVANT_DATA_DIR = /var/data. On the first boot the app copies the current data onto the disk.
 # 3. Optional: add SHEPSAVANT_GITHUB_BACKUP = off to stop saves from committing to GitHub (and redeploying).
 #    Leave it on if you want GitHub as an off-site backup.
-# 4. Change "plan: free" above to "plan: starter". (A disk requires a paid plan.)
+# (The service is on Starter since Dec 2026. Don't add the disk with these steps yet: the first-boot copy onto the disk misses
+#  several data files. A fix is in progress; these steps will be replaced with it.)
