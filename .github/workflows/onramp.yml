@@ -1,0 +1,64 @@
+# Sets up a new program: when a head coach starts setup in the app, the app commits data/onramp/requests/<program>.json, and this
+# workflow reads the program's athletics site (roster with headshots, upcoming schedule, opponent logos, the last four springs of
+# box scores) and every scheduled opponent's last-season stats and roster (scouting), then commits the results to main. Render
+# redeploys with them. Progress and results: data/onramp/<program>.json (the app's setup page reads it).
+#
+# Run it by hand: GitHub > Actions > "Set up a new program" > Run workflow (blank = every request not run yet).
+name: Set up a new program
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/onramp/requests/**'
+  workflow_dispatch:
+    inputs:
+      program:
+        description: "Run this program's stored request again (blank = every request not run yet), e.g. westmont"
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scrape                      # shares the queue with the nightly stats update, so two runs never commit over each other
+  cancel-in-progress: false
+
+jobs:
+  onramp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt -r scrapers/requirements.txt
+
+      - name: Read the program's and its opponents' athletics sites
+        env:
+          PROGRAM: ${{ github.event.inputs.program }}
+        run: |
+          if [ -n "$PROGRAM" ]; then python -m onramp --program "$PROGRAM"; else python -m onramp --pending; fi
+
+      - name: Commit the results
+        if: always()
+        run: |
+          git config user.name "shepsavant-stats-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/onramp data/sources.json data/opponent_sites.json data/boxscores data/opponents data/schedules assets/schools/lib
+          if git diff --cached --quiet; then
+            echo "Nothing new."
+            exit 0
+          fi
+          git commit -m "Set up new program(s) from their athletics sites ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin main && git push origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1

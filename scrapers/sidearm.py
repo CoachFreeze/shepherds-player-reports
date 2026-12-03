@@ -298,3 +298,106 @@ def logo_bytes(site, img_url):
     if 'cloudfront' in img_url or 'sidearmdev' in img_url:
         return fetch('https://images.sidearmdev.com/resize?url=' + quote(img_url, safe='') + '&width=256&height=256&type=png', binary=True)
     return fetch(img_url + '?width=256&height=256&mode=max', binary=True)
+
+
+# ------------------------------------------------------------------ schedule page: every game (date, time, home/away, opponent, place)
+_EVENT = re.compile(r'championship|regionals?\b|super regional|world series|\bfinals\b|^ncaa\b|^naia\b|tournament', re.I)
+_MON = {m: i for i, m in enumerate(('jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'), 1)}
+
+
+def _sched_date(text, season, aria=''):
+    """'Jan 29 (Fri)' on the season's page -> '2027-01-29'. The aria label's full date ('January 29, 2027') wins when there is one;
+    otherwise fall months (August on) belong to the year before the spring season."""
+    m = re.search(r'([A-Z][a-z]+)\s+(\d{1,2}),\s*(\d{4})', aria or '')
+    if m and m.group(1)[:3].lower() in _MON:
+        return f'{int(m.group(3))}-{_MON[m.group(1)[:3].lower()]:02d}-{int(m.group(2)):02d}'
+    m = re.search(r'\b([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})\b', text or '')
+    if not m or m.group(1).lower() not in _MON:
+        return ''
+    mo = _MON[m.group(1).lower()]
+    return f'{season - 1 if mo >= 8 else season}-{mo:02d}-{int(m.group(2)):02d}'
+
+
+def _sched_time(s):
+    low = (s or '').lower().strip()
+    m = re.search(r'(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?', low)
+    if m:
+        return f"{int(m.group(1))}:{m.group(2) or '00'} {m.group(3).upper()}M"
+    if 'after' in low or 'game 2' in low:
+        return 'After Game 1'
+    return 'TBA'
+
+
+def _site_root(href):
+    """'https://lagoldeneagles.com/' -> 'https://lagoldeneagles.com' (an opponent's athletics site), or ''."""
+    if not href or not href.startswith('http'):
+        return ''
+    href = href.strip()
+    u = urlparse(href)
+    if u.path.strip('/') not in ('', 'index.aspx', 'landing/index') or not u.netloc:
+        return ''
+    return f'{u.scheme}://{u.netloc}'
+
+
+def schedule_games(site, sport_path, year):
+    """[{'date','time','at','opp','loc','tournament','result','opp_site'}] for every game on the season's schedule page, in page
+    order. opp_site is the opponent's own athletics site when the page links to it (most Sidearm schedules do). Raises when the
+    page can't be read; returns [] when it has no games yet."""
+    html = fetch(f'{site}/sports/{sport_path}/schedule/{year}')
+    d = _soup(html)
+    out = []
+    for li in d.select('li.sidearm-schedule-game'):                            # older Sidearm
+        cls = li.get('class') or []
+        dt = li.select_one('.sidearm-schedule-game-opponent-date')
+        spans = [_txt(s) for s in dt.find_all('span')] if dt is not None else []
+        name_el = li.select_one('.sidearm-schedule-game-opponent-name')
+        a = name_el.find('a') if name_el is not None else None
+        aria = ' '.join(x.get('aria-label') or '' for x in li.select('a[aria-label]'))
+        opp = _txt(a) if a is not None else _txt(name_el)
+        opp = re.sub(r'\s*\((?:DH|dh)\)\s*$', '', opp).strip()
+        locs = li.select_one('.sidearm-schedule-game-location')
+        loc = ' / '.join(_txt(s) for s in locs.find_all('span', recursive=False) if _txt(s)) if locs is not None else ''
+        at = ('Neutral' if 'sidearm-schedule-neutral-game' in cls else 'Away' if 'sidearm-schedule-away-game' in cls
+              else 'Home' if 'sidearm-schedule-home-game' in cls else '')
+        vs = _txt(li.select_one('.sidearm-schedule-game-conference-vs')).lower()
+        if not at:
+            at = 'Away' if vs.startswith('at') else 'Home'
+        res = li.select_one('.sidearm-schedule-game-result')
+        tour = _txt(li.select_one('.sidearm-schedule-game-opponent-tournament, .sidearm-schedule-game-tournament'))
+        date = _sched_date(spans[0] if spans else '', year, aria)
+        if not date or not opp:
+            continue
+        if _EVENT.search(opp) and not tour:                                      # a postseason placeholder, not an opponent
+            tour, at, a = opp, 'Neutral', None
+        out.append({'date': date, 'time': _sched_time(spans[1] if len(spans) > 1 else ''), 'at': at, 'opp': opp[:60], 'loc': loc[:120],
+                    'tournament': tour[:80], 'result': _txt(res).replace(' ,', ',') if res is not None else '',
+                    'opp_site': _site_root(a.get('href') if a is not None else ''),
+                    'conf': bool(li.select_one('.sidearm-schedule-game-conference'))})
+    if out:
+        return out
+    for card in d.select('.c-schedulepage__games .s-game-card, .s-game-card'):   # newer Sidearm (Nuxt): best effort
+        txt = _txt(card)
+        ims = [i for i in card.find_all('img') if (i.get('alt') or '').endswith('Logo')]
+        names = [(i.get('alt') or '')[:-5].strip() for i in ims]
+        opp_a = next((x for x in card.select('a[href^="http"]') if _site_root(x.get('href')) and urlparse(x.get('href')).netloc not in site), None)
+        stamp = card.select_one('[data-test-id*="date"], time')
+        date = _sched_date(_txt(stamp) if stamp is not None else txt, year, stamp.get('datetime', '') if stamp is not None else '')
+        if not date:
+            m = re.search(r'(\d{4})-(\d{2})-(\d{2})', (stamp.get('datetime') or '') if stamp is not None else '')
+            date = m.group(0) if m else ''
+        opp = next((n for n in names if n and n.lower() not in _txt(d.title).lower()), names[-1] if names else '')
+        if not date or not opp:
+            continue
+        low = txt.lower()
+        out.append({'date': date, 'time': _sched_time(txt), 'at': 'Away' if re.search(r'\bat\b', low) and ' vs' not in low else 'Home',
+                    'opp': opp[:60], 'loc': '', 'tournament': '', 'result': '',
+                    'opp_site': _site_root(opp_a.get('href')) if opp_a is not None else '', 'conf': False})
+    return out
+
+
+def site_school(site, sport_path='baseball'):
+    """The school's own name as its roster page titles it ('2026 Baseball Roster - Biola University Athletics' -> 'Biola University'),
+    or ''. Also proves the site has a baseball roster page we can read."""
+    html = fetch(f'{site}/sports/{sport_path}/roster')
+    m = re.search(r'<title>[^<]*?Roster\s*[-|–]\s*([^<]+?)\s*(?:Athletics|Sports)?\s*</title>', html or '', re.I)
+    return re.sub(r'\s+', ' ', m.group(1)).strip() if m else ''

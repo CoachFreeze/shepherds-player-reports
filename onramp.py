@@ -1,0 +1,537 @@
+"""Setting up a new program from its official athletics site (the onramp).
+
+When a new program's head coach signs up, or logs in for the first time, the app asks for the program's athletics website and its
+level, then this module:
+
+  1. reads the newest roster (number, position, class, height, weight, B/T, the address of each roster headshot) and the upcoming
+     season's schedule, plus the opponent logos on it
+  2. reads the last four springs' box scores, play-by-play and records (Season Stats tab)
+  3. reads last season's stats and rosters of every opponent on the upcoming schedule (Scouting tab's season reports)
+  4. notes when the upcoming schedule isn't posted yet, so the app asks the coach to upload it (Excel, CSV, PDF or a photo) or type
+     it in; once a schedule is uploaded, step 3 runs again for the opponents on it
+
+Where it runs: reading four seasons of box scores takes 10-20 minutes, longer than a web request, and on Render every saved data
+file redeploys the site. So the app writes a small request (data/onramp/requests/<program>.json) to GitHub, the "Set up a new
+program" workflow (.github/workflows/onramp.yml) runs this module there and commits the results, and Render redeploys with them.
+Without GitHub sync (running locally), the app runs it in a background thread instead.
+
+Progress and results: data/onramp/<program>.json. Usage (from the repo root):
+    python -m onramp --pending              # every request that hasn't been run yet (what the workflow runs)
+    python -m onramp --program westmont     # run one program's stored request again
+    python -m onramp --recheck              # programs still without an upcoming schedule (the nightly scrape runs this)
+"""
+import argparse
+import collections
+import datetime
+import json
+import os
+import re
+import sys
+import threading
+import traceback
+
+import store
+
+DIR = os.path.join(store.BUILD_DIR, 'data', 'onramp')
+REQ_DIR = os.path.join(DIR, 'requests')
+LEVELS = ('D1', 'D2', 'D3', 'NAIA', 'JUCO')
+STAT_YEARS = 4                                  # springs of box scores read for the program itself
+_RUNNING = {}                                   # program -> thread, for the local (no GitHub) mode
+_LOCK = threading.Lock()
+
+
+def _now():
+    return datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def season_now(today=None):
+    """The spring season a program is getting ready for: from August on, next spring; January through July, this one."""
+    today = today or datetime.date.today()
+    return today.year + 1 if today.month >= 8 else today.year
+
+
+def _read(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _write(path, d):
+    import github_sync
+    github_sync.atomic_write(path, json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True))
+
+
+def request_of(program):
+    return _read(os.path.join(REQ_DIR, f'{store.program_slug(program)}.json'))
+
+
+def status_of(program):
+    return _read(os.path.join(DIR, f'{store.program_slug(program)}.json'))
+
+
+def _sources():
+    import boxscores as bx
+    return _read(bx.SOURCES_PATH) or {}
+
+
+def is_set_up(program):
+    """A program that was already reading its athletics site before the onramp existed (Biola, Long Beach State)."""
+    import boxscores as bx
+    bx.refresh_sources()
+    return program in bx.PROGRAMS and not status_of(program) and not request_of(program)
+
+
+def eligible(program):
+    return bool(program) and program not in store.DEMO_PROGRAMS and program not in store.ADMIN_ONLY_PROGRAMS
+
+
+def state(program):
+    """What the setup page shows: {'phase': none|queued|running|done|failed, 'req', 'st', 'need_schedule', 'need_site', 'season',
+    'schedule_games'}."""
+    req, st = request_of(program), status_of(program)
+    if not req:
+        phase = 'none'
+    elif not st or st.get('request') != req.get('requested'):
+        phase = 'running' if program in _RUNNING and _RUNNING[program].is_alive() else 'queued'
+    else:
+        phase = st.get('state') or 'queued'
+    season = (st or {}).get('season') or season_now()
+    n = len(_season_games(program, season))
+    return {'phase': phase, 'req': req or {}, 'st': st or {}, 'season': season, 'schedule_games': n,
+            'need_schedule': phase in ('done', 'failed') and n == 0 and not (st or {}).get('need_site'),
+            'need_site': bool((st or {}).get('need_site'))}
+
+
+def attention_key(program):
+    """What the setup page is waiting on the head coach for ('start', 'site', 'schedule:2027'), or '' when nothing. The login
+    sends a head coach to the setup page once per key, so skipping it isn't asked again until something new is needed."""
+    if not eligible(program) or is_set_up(program):
+        return ''
+    s = state(program)
+    if s['phase'] == 'none':
+        return 'start'
+    if s['need_site']:
+        return 'site'
+    if s['need_schedule']:
+        return f"schedule:{s['season']}"
+    return ''
+
+
+def _season_games(program, season):
+    import schedule as sched
+    return [g for g in sched.load(program) if g.get('date', '')[:4] == str(season) and int(g['date'][5:7]) <= 7]
+
+
+def known_site(label):
+    """A site we already read for a team with this name (an opponent another program plays), to prefill the setup form."""
+    try:
+        from scrapers import opponents
+        k = opponents.team_for(label)
+        return opponents.sites()[k]['site'] if k else ''
+    except Exception:
+        return ''
+
+
+def clean_site(raw):
+    """'athletics.biola.edu/sports/baseball' -> 'https://athletics.biola.edu'; '' when it isn't a web address."""
+    s = (raw or '').strip()
+    if not s:
+        return ''
+    if not re.match(r'^https?://', s, re.I):
+        s = 'https://' + s
+    m = re.match(r'^(https?)://([a-z0-9.-]+\.[a-z]{2,})(?::\d+)?(?:/|$)', s, re.I)
+    return f'https://{m.group(2).lower()}' if m else ''
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- start
+def request(program, label, site, level, by='', parts=('all',)):
+    """Records a setup request and starts it: on GitHub when sync is configured, else in a background thread here.
+    Returns 'github' or 'local'."""
+    import github_sync
+    req = {'program': program, 'label': label, 'site': site, 'level': level, 'sport': 'baseball', 'by': by, 'parts': list(parts),
+           'requested': _now()}
+    path = os.path.join(REQ_DIR, f'{store.program_slug(program)}.json')
+    _write(path, req)
+    if github_sync.GITHUB_TOKEN and github_sync.GITHUB_REPO:
+        text = json.dumps(req, indent=1, ensure_ascii=False, sort_keys=True)
+        github_sync.put_file(f'data/onramp/requests/{store.program_slug(program)}.json', text.encode('utf-8'),
+                             message=f'Set up {label}: read its athletics site', force=True)
+        return 'github'
+    start_local(program)
+    return 'local'
+
+
+def start_local(program):
+    with _LOCK:
+        t = _RUNNING.get(program)
+        if t and t.is_alive():
+            return
+        t = threading.Thread(target=_run_safe, args=(request_of(program),), daemon=True, name=f'onramp-{program}')
+        _RUNNING[program] = t
+        t.start()
+
+
+def _run_safe(req):
+    try:
+        run(req)
+    except Exception:
+        traceback.print_exc()
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- run
+class _Status:
+    def __init__(self, req):
+        self.path = os.path.join(DIR, f"{store.program_slug(req['program'])}.json")
+        old = _read(self.path) or {}
+        self.d = {'program': req['program'], 'request': req['requested'], 'state': 'running', 'started': _now(), 'finished': None,
+                  'season': season_now(), 'steps': dict(old.get('steps') or {}), 'log': [], 'need_site': False,
+                  'where': 'github' if os.environ.get('GITHUB_ACTIONS') else 'local'}
+        self.save()
+
+    def log(self, msg):
+        print(msg, flush=True)
+        self.d['log'] = (self.d['log'] + [msg])[-300:]
+
+    def step(self, key, **v):
+        self.d['steps'][key] = dict(v, at=_now())
+        self.save()
+
+    def save(self):
+        _write(self.path, self.d)
+
+    def finish(self, state='done'):
+        self.d.update(state=state, finished=_now())
+        self.save()
+
+
+def _final_site(site):
+    """Follows redirects ('http://www.hpusharks.com ' -> 'https://hpusharks.com')."""
+    from scrapers import sidearm
+    try:
+        r = sidearm._s().get(site.strip(), timeout=sidearm.TIMEOUT, allow_redirects=True)
+        if r.status_code < 400:
+            return clean_site(r.url) or clean_site(site)
+    except Exception:
+        pass
+    return clean_site(site)
+
+
+def _home_words(games):
+    """Home-city words from the home games' locations ('La Mirada, CA / Eagles Diamond' -> 'la mirada')."""
+    c = collections.Counter()
+    for g in games:
+        if g.get('at') == 'Home' and g.get('loc'):
+            city = re.split(r'[,/]', g['loc'])[0].strip().lower()
+            if 2 < len(city) < 40:
+                c[city] += 1
+    return [c.most_common(1)[0][0]] if c else []
+
+
+def _home_from_boxes(program, site, sport, year, log):
+    """The home city as the program's own box scores write it ('Site: Santa Barbara, Calif. (Russell Carr Field)'): read up to eight
+    of last season's box scores and take the most common site of the games where the program batted last. [] when none could be read."""
+    import boxscores as bx
+    from scrapers import sidearm
+    try:
+        links = sidearm.season_links(site, sport, year)['links']
+    except Exception:
+        return []
+    c = collections.Counter()
+    for link in links[:8]:
+        try:
+            raw = sidearm.extract_page(sidearm.fetch(link if link.startswith('http') else site + link))
+            g = bx.parse_game(raw, program)
+        except Exception:
+            continue
+        notes = ' '.join(raw.get('notes') or [])
+        m = re.search(r'Site\s*(.+?)(?:\s+VIEW|\s+Weather|\s+Notes|$)', notes) or re.search(r'Location:\s*(.+?)(?:Venue:|Umpires:|$)', notes)
+        if g and g.get('us_home') and m:
+            city = re.split(r'[,(]', m.group(1))[0].strip().lower()
+            city = re.sub(r'\s+(?:[a-z]{2}|calif\.?|ariz\.?|ore\.?|wash\.?|colo\.?|fla\.?|tex\.?)$', '', city).strip()
+            if 2 < len(city) < 40:
+                c[city] += 1
+    if c:
+        log(f'  home city from {sum(c.values())} home box scores: {c.most_common(3)}')
+    return sorted(k for k, v in c.items() if v >= 2)                    # every spelling seen twice (one-offs may be neutral sites)
+
+
+_GENERIC = re.compile(r'\b(university|college|of|the|state university|athletics)\b', re.I)
+
+
+def _names(label, school, opp_names):
+    """Words that pick this program out on its box scores (a team label contains one of them), never one an opponent's name also
+    contains."""
+    cands = set()
+    for n in (label, school):
+        n = re.sub(r'\s+', ' ', (n or '').lower()).strip()
+        if n:
+            cands.add(n)
+            short = re.sub(r'\s+', ' ', _GENERIC.sub(' ', n)).strip()
+            if short:
+                cands.add(short)
+    opp_low = [o.lower() for o in opp_names]
+    return sorted(c for c in cands if len(c) >= 4 and not any(c in o for o in opp_low))
+
+
+def _register(program, cfg):
+    import boxscores as bx
+    d = _sources()
+    d[program] = {k: cfg[k] for k in ('label', 'site', 'sport', 'level', 'names', 'home')}
+    with open(bx.SOURCES_PATH, 'w', encoding='utf-8') as f:
+        json.dump(d, f, indent=1, ensure_ascii=False)
+        f.write('\n')
+    bx.refresh_sources()
+
+
+def _save_schedule(program, season, games, site, S):
+    """Saves the site's schedule unless the coach already uploaded one for this season (theirs wins)."""
+    import schedule as sched
+    try:
+        old, _ = sched._raw(program)
+    except Exception:
+        old = None
+    if old and isinstance(old, dict) and str(old.get('season')) == str(season) and not str(old.get('source', '')).startswith('athletics site'):
+        S.log(f'  schedule: kept the {season} schedule the coach uploaded ({len(old.get("games") or [])} games)')
+        return False
+    keep = ('date', 'time', 'at', 'opp', 'loc', 'tournament', 'opp_site')
+    sched.save_upload(program, [{k: g.get(k, '') for k in keep} for g in games], f'athletics site ({site})')
+    return True
+
+
+def run(req, log=None):
+    """The whole setup for one request. Every step is best effort: a step that fails is recorded and the next one still runs."""
+    import boxscores as bx
+    import schedule as sched
+    from scrapers import opponents, sidearm
+    from scrapers import run as box
+    program, parts = req['program'], set(req.get('parts') or ['all'])
+    S = _Status(req)
+    season = S.d['season']
+    sport = req.get('sport') or 'baseball'
+    label = req.get('label') or store.program_label(program)
+    S.log(f"Setting up {label} ({req.get('site')}), {season} season")
+
+    # 0. the site: it must have a baseball roster page we can read
+    site = _final_site(req.get('site') or '')
+    try:
+        school = sidearm.site_school(site, sport) if site else ''
+        players_probe = sidearm.roster_page(site, sport, None) if site else (None, [])
+    except Exception as e:
+        school, players_probe = '', (None, [])
+        S.log(f'  site: {e}')
+    if not site or not (players_probe[1] or school):
+        S.d['need_site'] = True
+        S.step('site', ok=False, msg=f"Couldn't read a baseball roster at {req.get('site') or 'that address'}. Check the address of "
+                                     "your athletics site (the one with /sports/baseball/roster).")
+        S.finish('failed')
+        return S.d
+    S.step('site', ok=True, site=site, school=school)
+
+    # 1. schedule (upcoming season) and roster, plus logos
+    site_games, last_games = [], []
+    try:
+        site_games = sidearm.schedule_games(site, sport, season)
+    except Exception as e:
+        S.log(f'  {season} schedule: not available ({e})')
+    try:
+        last_games = sidearm.schedule_games(site, sport, season - 1)
+    except Exception as e:
+        S.log(f'  {season - 1} schedule: not available ({e})')
+    for g in site_games + last_games:                       # 'Cedarville (Ohio)' -> 'Cedarville', as an uploaded schedule spells it
+        if not g.get('tournament'):
+            g['opp'] = sched._clean_opp(g['opp'])[:60] or g['opp']
+    spring = [g for g in site_games if g['date'][:4] == str(season) and int(g['date'][5:7]) <= 7]
+    opp_names = {g['opp'] for g in site_games + last_games if not g.get('tournament')}
+    prev = (_sources().get(program) or {})
+    cfg = {'label': label, 'site': site, 'sport': sport, 'level': req.get('level') or prev.get('level') or 'D2',
+           'names': _names(label, school, opp_names) or [label.lower()],
+           'home': _home_words(site_games + last_games) or prev.get('home') or [label.lower()]}
+    _register(program, cfg)
+    if 'all' in parts:
+        box_home = _home_from_boxes(program, site, sport, season - 1, S.log)
+        if box_home:
+            cfg['home'] = sorted(set(box_home) | set(cfg['home']))
+            _register(program, cfg)
+    cfg = dict(cfg, names=tuple(cfg['names']), home=tuple(cfg['home']))
+    S.log(f"  box-score names {list(cfg['names'])}, home {list(cfg['home'])}, level {cfg['level']}")
+    sched_msg = ''
+    if 'all' in parts:
+        if spring:
+            saved = _save_schedule(program, season, site_games, site, S)
+            sched_msg = f'{len(spring)} spring games read from your site' if saved else 'kept the schedule you uploaded'
+        else:
+            sched_msg = f'your site has no {season} schedule posted yet'
+        S.step('schedule', ok=bool(_season_games(program, season)), msg=sched_msg, games=len(_season_games(program, season)))
+        os.makedirs(os.path.join(bx.BOX_DIR, program), exist_ok=True)
+        rseason, players = players_probe
+        if players:
+            hit, miss = bx.update_roster(program, rseason or season, players)
+            photos = sum(1 for p in players if p.get('photo'))
+            S.step('roster', ok=True, season=rseason, players=len(players), photos=photos,
+                   msg=f'{rseason or season} roster: {len(players)} players, {photos} with a photo on your site')
+        else:
+            S.step('roster', ok=False, season=rseason, players=0, msg='your roster page has no players listed yet')
+        for y in (season, season - 1):
+            try:
+                box.update_logos(program, cfg, y, log=S.log)
+            except Exception as e:
+                S.log(f'  {y} logos: {e}')
+
+        # 2. the last four springs: box scores, play-by-play, records, and each season's roster
+        years, rows = list(range(season - STAT_YEARS, season)), []
+        for y in years:
+            try:
+                n = box.update_box(program, cfg, y, log=S.log)
+                box.update_roster(program, cfg, y, log=S.log)
+                st = bx.stored_season_raw(program, y) or {}
+                rows.append({'year': y, 'games': len(st.get('games') or []), 'record': st.get('record'), 'new': n})
+            except Exception as e:
+                S.log(f'  {y}: FAILED ({e})')
+                rows.append({'year': y, 'games': 0, 'record': None, 'error': str(e)[:160]})
+            S.step('stats', ok=any(r['games'] for r in rows), years=rows,
+                   msg=', '.join(f"{r['year']}: {r['games']} games" for r in rows))
+
+    # 3. opponents on the upcoming schedule: last season's stats and their rosters
+    games = _season_games(program, season)
+    site_of = {}
+    for g in last_games + site_games + sched.load(program):
+        if g.get('opp_site') and not g.get('tournament'):
+            site_of.setdefault(opponents.norm(g['opp']), g['opp_site'])
+    found, missing, seen = [], [], set()
+    sites = opponents.sites()
+    for g in games:
+        name = g.get('opp') or ''
+        if g.get('tournament') and not g.get('opp_site') and sidearm._EVENT.search(name):
+            continue
+        key = opponents.team_for(name)
+        if key in seen or opponents.norm(name) in seen:
+            continue
+        seen.add(opponents.norm(name))
+        if not key:
+            raw = site_of.get(opponents.norm(name))
+            osite = _final_site(raw) if raw else ''
+            if not osite:
+                missing.append({'name': name, 'why': 'no link to their site on your schedule'})
+                continue
+            if osite == site:
+                continue
+            key = next((k for k, v in sites.items() if clean_site(v['site']) == osite), None)
+            if not key:
+                try:
+                    oschool = sidearm.site_school(osite, sport)
+                except Exception as e:
+                    oschool = ''
+                    S.log(f'  {name}: {osite} has no baseball roster page we can read ({e})')
+                if not oschool:
+                    missing.append({'name': name, 'site': osite, 'why': "their site isn't one we can read yet"})
+                    continue
+                key = store.slugify(name)[:40]
+                while key in sites and clean_site(sites[key]['site']) != osite:
+                    key += '_'
+                _add_opponent(key, {'label': name, 'site': osite, 'conf': '', 'level': '', 'names': sorted({name, oschool})})
+                sites = opponents.sites()
+            else:
+                _add_name(key, name)
+                sites = opponents.sites()
+        seen.add(key)
+        cfg_o = sites[key]
+        path = os.path.join(opponents.OUT_DIR, key + '.json')
+        fresh = (_read(path) or {}).get('updated', '') >= (datetime.date.today() - datetime.timedelta(days=3)).isoformat()
+        if not fresh:
+            S.log(f"  opponent {cfg_o['label']} ({cfg_o['site']})")
+            try:
+                opponents.update(key, cfg_o, [season - 2, season - 1], log=S.log)
+            except Exception as e:
+                S.log(f'    FAILED: {e}')
+        d = _read(path) or {}
+        if d.get('seasons'):
+            found.append({'team': key, 'name': cfg_o['label']})
+        else:
+            missing.append({'name': name, 'site': cfg_o['site'], 'why': 'no stats posted on their site'})
+        S.step('opponents', ok=bool(found), found=found, missing=missing,
+               msg=f'{len(found)} of {len(found) + len(missing)} opponents with stats' if games else 'waiting for your schedule')
+    if not games:
+        S.step('opponents', ok=False, found=[], missing=[], msg='waiting for your schedule')
+    S.finish('done')
+    S.log('Done.')
+    return S.d
+
+
+def _opp_sites_raw():
+    from scrapers import opponents
+    return _read(opponents.SITES_PATH) or {}
+
+
+def _save_opp_sites(d):
+    from scrapers import opponents
+    with open(opponents.SITES_PATH, 'w', encoding='utf-8') as f:
+        json.dump(d, f, indent=1, ensure_ascii=False)
+        f.write('\n')
+
+
+def _add_opponent(key, cfg):
+    d = _opp_sites_raw()
+    d[key] = cfg
+    _save_opp_sites(d)
+
+
+def _add_name(key, name):
+    d = _opp_sites_raw()
+    if key in d and name not in d[key].get('names', []):
+        d[key].setdefault('names', []).append(name)
+        _save_opp_sites(d)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- CLI
+def pending():
+    """Requests that have no finished status for them yet."""
+    out = []
+    for fn in sorted(os.listdir(REQ_DIR)) if os.path.isdir(REQ_DIR) else []:
+        req = _read(os.path.join(REQ_DIR, fn)) if fn.endswith('.json') else None
+        if not req or not req.get('program'):
+            continue
+        st = status_of(req['program']) or {}
+        if st.get('request') != req.get('requested') or st.get('state') == 'running':
+            out.append(req)
+    return out
+
+
+def waiting_for_schedule():
+    """Requests of programs set up through the onramp whose upcoming schedule still isn't on file: the nightly scrape checks
+    their sites again (box scores already stored aren't read twice, so this is quick)."""
+    out = []
+    for fn in sorted(os.listdir(REQ_DIR)) if os.path.isdir(REQ_DIR) else []:
+        req = _read(os.path.join(REQ_DIR, fn)) if fn.endswith('.json') else None
+        if req and req.get('program') and req.get('site') and not (status_of(req['program']) or {}).get('need_site') \
+                and not _season_games(req['program'], season_now()):
+            out.append(dict(req, parts=['all']))
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--pending', action='store_true', help='run every request that has not been run yet')
+    ap.add_argument('--program', action='append', help="run this program's stored request again (repeatable)")
+    ap.add_argument('--recheck', action='store_true', help='programs still without an upcoming schedule: read their sites again')
+    a = ap.parse_args(argv)
+    reqs = pending() if a.pending else waiting_for_schedule() if a.recheck else [r for r in (request_of(p) for p in a.program or []) if r]
+    if not reqs:
+        print('Nothing to set up.')
+        return 0
+    ok = True
+    for r in reqs:
+        try:
+            d = run(r)
+            ok = ok and d.get('state') == 'done'
+        except Exception as e:
+            ok = False
+            print(f"{r['program']}: FAILED: {e}")
+            traceback.print_exc(limit=3)
+    return 0 if ok else 1
+
+
+if __name__ == '__main__':
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    sys.exit(main())

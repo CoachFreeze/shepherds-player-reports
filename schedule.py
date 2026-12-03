@@ -256,3 +256,104 @@ def save_upload(program, games, source):
     os.makedirs(DIR, exist_ok=True)
     _write(program, d)
     return len(games)
+
+
+# ---- other upload formats: Excel / CSV (photos are not accepted: a coach types those games in) ------------------------------------------------
+_HEADS.update({'opponent(s)': 'opp', 'opp': 'opp', 'opponents': 'opp', 'team': 'opp', 'vs': 'opp', 'day/date': 'date', 'game date': 'date',
+               'start': 'time', 'start time': 'time', 'venue': 'loc', 'field': 'loc', 'city': 'loc', 'place': 'loc', 'home or away': 'at',
+               'h/a/n': 'at', 'location/venue': 'loc'})
+UPLOAD_TYPES = ('.pdf', '.xlsx', '.xlsm', '.csv')
+_PHOTO_TYPES = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic')
+
+
+def _cell(v):
+    import datetime
+    if isinstance(v, datetime.datetime):
+        return v.date().isoformat() if (v.hour, v.minute) == (0, 0) else v.isoformat(sep=' ', timespec='minutes')
+    if isinstance(v, (datetime.date, datetime.time)):
+        return v.isoformat()
+    return '' if v is None else str(v)
+
+
+def _games_from_rows(rows, year_hint=None):
+    """Rows of cells (a spreadsheet or CSV) -> games. Uses the header row (Date / Opponent / Time / Location / Home-Away ...)."""
+    import re
+    cols, games = None, []
+    for r in rows:
+        cells = [_clean(_cell(c)) for c in r]
+        keys = [_HEADS.get(c.lower().rstrip(':')) for c in cells]
+        if cols is None:
+            if 'date' in keys and 'opp' in keys:
+                cols = keys
+            continue
+        rec = {k: cells[i] for i, k in enumerate(cols) if k and i < len(cells)}
+        raw_date = rec.get('date') or ''
+        m = re.match(r'(\d{4})-(\d{2})-(\d{2})', raw_date)
+        date = m.group(0) if m else _parse_date(raw_date, year_hint)
+        tm = rec.get('time') or ''
+        if re.match(r'^\d{2}:\d{2}(:\d{2})?$', tm):                        # a spreadsheet time cell: 13:30:00
+            h, mi = int(tm[:2]), int(tm[3:5])
+            tm = f"{(h % 12) or 12}:{mi:02d} {'PM' if h >= 12 else 'AM'}"
+        elif ' ' in raw_date and re.search(r'\d{2}:\d{2}$', raw_date) and not tm:
+            h, mi = int(raw_date[-5:-3]), int(raw_date[-2:])
+            tm = f"{(h % 12) or 12}:{mi:02d} {'PM' if h >= 12 else 'AM'}"
+        opp = _clean_opp(rec.get('opp'))
+        if not date or not opp:
+            continue
+        games.append({'date': date, 'time': _parse_time(tm), 'at': _at(rec.get('at'), rec.get('opp')), 'opp': opp[:60],
+                      'loc': _clean(rec.get('loc'))[:120], 'tournament': _clean(rec.get('tournament'))[:80]})
+    if cols is None:
+        raise ValueError("Couldn't find the header row. The sheet needs a Date column and an Opponent column.")
+    if not games:
+        raise ValueError('The sheet has Date and Opponent columns, but no games with both could be read.')
+    return games
+
+
+def parse_excel(data):
+    import io
+    import openpyxl
+    wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    last = None
+    for ws in wb.worksheets:
+        try:
+            return _games_from_rows(ws.iter_rows(values_only=True))
+        except ValueError as e:
+            last = e
+    raise last or ValueError('That workbook has no sheets.')
+
+
+def parse_csv(data):
+    import csv
+    import io
+    text = data.decode('utf-8-sig', errors='replace')
+    return _games_from_rows(csv.reader(io.StringIO(text)))
+
+
+def parse_upload(filename, data, team=''):
+    """Any accepted schedule file -> games, or ValueError with a message for the coach."""
+    ext = os.path.splitext((filename or '').lower())[1]
+    if ext not in UPLOAD_TYPES:
+        if ext in _PHOTO_TYPES:
+            raise ValueError("Photos of a schedule can't be read. Upload it as Excel, CSV or a PDF printed from your athletics site.")
+        if ext in ('.xls', '.numbers', '.doc', '.docx'):
+            raise ValueError({'.xls': 'Save the spreadsheet as .xlsx (Excel: File > Save As) or .csv and upload that.',
+                              '.numbers': 'Export the sheet from Numbers as Excel (.xlsx) or CSV and upload that.'}
+                             .get(ext, 'Print the document to PDF and upload that.'))
+        raise ValueError('Upload the schedule as an Excel (.xlsx), CSV or PDF file.')
+    if ext in ('.xlsx', '.xlsm'):
+        try:
+            return parse_excel(data)
+        except ValueError:
+            raise
+        except Exception:
+            raise ValueError("Couldn't open that spreadsheet. Save it again as .xlsx or .csv and try once more.")
+    if ext == '.csv':
+        return parse_csv(data)
+    if not data.startswith(b'%PDF'):
+        raise ValueError("That file isn't a readable PDF.")
+    try:
+        return parse_pdf(data)
+    except ValueError:
+        raise
+    except Exception:
+        raise ValueError("Couldn't read that PDF. Use one printed from your athletics site, or an Excel or CSV file.")

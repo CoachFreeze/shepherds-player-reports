@@ -24,6 +24,9 @@ width, and check the server log for tracebacks.
 - `scrapers/` read each program's official athletics site (`data/sources.json`); run by `.github/workflows/scrape.yml`.
   `scrapers/opponents.py` reads scheduled opponents (`data/opponent_sites.json`) for the Scouting tab's season reports (`oppscout.py`).
   Run by hand: `pip install -r scrapers/requirements.txt && python -m scrapers.run --program biola_university`.
+- `onramp.py` sets up a new program from its athletics site (roster, schedule, last four springs, scheduled opponents); requests in
+  `data/onramp/requests/`, progress in `data/onramp/<program>.json`, run by `.github/workflows/onramp.yml` (or a local thread without GitHub sync).
+  Setup page: `/team/<program>/setup`. Schedule uploads (Excel/CSV/PDF): `schedule.parse_upload`.
 - `demo/` the simulated Demo University (read-only; never real players).
 
 ## Rules

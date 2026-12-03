@@ -1,0 +1,120 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ team_label }} &middot; Set up your team</title>
+<style>{{ theme_css|safe }}</style>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#22303a;--muted:#6b7680;}
+  *{box-sizing:border-box;} body{background:#f7f6f2;font-family:'Barlow',sans-serif;color:var(--ink);margin:0;}
+  .ov{max-width:900px;margin:0 auto;padding:18px 14px 60px;}
+  .card{background:#fff;box-shadow:0 1px 3px rgba(26,31,36,.08),0 6px 18px rgba(26,31,36,.06);border-radius:16px;padding:20px;margin-top:14px;}
+  .card h2{font:600 20px/1.2 'Oswald',sans-serif;margin:0 0 6px;} .card p{margin:6px 0;line-height:1.5;} .muted{color:var(--muted);font-size:14px;}
+  .msg{background:#eef6f0;border-left:4px solid #2f7a4b;border-radius:10px;padding:12px 14px;margin-top:14px;font-weight:600;}
+  .msg.err{background:#fbeeee;border-color:#b23b3b;}
+  label{display:block;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;}
+  input[type=text],input[type=date],select{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #d5dadd;border-radius:10px;background:#fff;color:var(--ink);}
+  .row2{display:grid;grid-template-columns:2fr 1fr;gap:12px;} @media (max-width:640px){.row2{grid-template-columns:1fr;}}
+  .btn{display:inline-block;background:var(--accent,#5c97a8);color:var(--accent-text,#fff);border:0;border-radius:999px;padding:11px 20px;font:700 15px 'Barlow',sans-serif;cursor:pointer;text-decoration:none;margin-top:16px;}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid #d5dadd;}
+  .steps{list-style:none;margin:8px 0 0;padding:0;}
+  .steps li{display:flex;gap:14px;padding:14px 0;border-top:1px solid #eef0f1;} .steps li:first-child{border-top:0;}
+  .dot{flex:0 0 30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 14px 'Oswald',sans-serif;background:#eef0f1;color:var(--muted);}
+  .dot.ok{background:#2f7a4b;color:#fff;} .dot.warn{background:#c98a1b;color:#fff;} .dot.run{background:var(--accent,#5c97a8);color:#fff;animation:pulse 1.4s ease-in-out infinite;}
+  @keyframes pulse{50%{opacity:.45;}}
+  .card a:not(.btn){color:var(--accent-ink,var(--accent,#5c97a8));font-weight:700;}
+  .steps b{display:inline;font-size:16px;} .steps .d b{font-size:inherit;color:var(--ink);} .est{display:inline-block;margin-left:6px;font:600 11px 'Oswald',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:#f0f2f3;border-radius:999px;padding:2px 8px;vertical-align:2px;} .steps .d{color:var(--muted);font-size:14px;margin-top:2px;line-height:1.45;}
+  .miss{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:14px;} .steps .miss li{display:list-item;padding:2px 0;border:0;}
+  .links{display:flex;flex-wrap:wrap;gap:10px;} .links .btn{margin-top:6px;}
+  .grid{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px;} .grid th{font:600 12px 'Oswald',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 4px;}
+  .grid td{padding:4px;} .grid input,.grid select{padding:8px;font-size:14px;}
+  .gwrap{overflow-x:auto;} .grid{min-width:640px;}
+  .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:18px 0 4px;text-transform:uppercase;letter-spacing:.1em;} .or:before,.or:after{content:'';flex:1;height:1px;background:#e3e6e8;}
+  .file{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;} .file input{font:inherit;font-size:14px;max-width:100%;} .file .btn{margin-top:0;}
+  .glist{margin:8px 0 0;padding:0;list-style:none;font-size:14px;max-height:220px;overflow:auto;border:1px solid #eef0f1;border-radius:10px;}
+  .glist li{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-top:1px solid #f2f3f4;} .glist li:first-child{border-top:0;} .glist span{color:var(--muted);white-space:nowrap;}
+</style></head><body>
+{% set hero_title, hero_w = 'Set up your team', '900px' %}{% set hero_sub = "We read your athletics site so your roster, schedule, last four seasons and scouting reports are ready for you." %}{% include '_page_hero.html' %}
+<div class="ov">
+{% if msg %}<div class="msg{% if 'saved' not in msg.lower() %} err{% endif %}">{{ msg }}</div>{% endif %}
+{% if err %}<div class="msg err">{{ err }}</div>{% endif %}
+{% set st = S.st %}{% set steps = st.steps or {} %}
+
+{% if S.phase == 'none' or S.need_site %}
+<div class="card">
+  <h2>{% if first %}Welcome. {% endif %}Where's your athletics website?</h2>
+  <p class="muted">The site that has your baseball roster and schedule (most college sites run on Sidearm, like athletics.yourschool.edu). We read only public pages: your roster and headshots, your schedule, the last four springs of box scores, and your opponents' stats.</p>
+  {% if S.need_site and steps.site %}<div class="msg err">{{ steps.site.msg }}</div>{% endif %}
+  <form method="post">
+    <div class="row2">
+      <div><label for="site">Athletics website</label><input id="site" type="text" name="site" value="{{ site }}" placeholder="athletics.yourschool.edu" required autocapitalize="none" autocomplete="url"></div>
+      <div><label for="level">Level</label><select id="level" name="level" required><option value="">Choose&hellip;</option>{% for l in levels %}<option value="{{ l }}"{% if l == level %} selected{% endif %}>{{ {'D1':'NCAA Division I','D2':'NCAA Division II','D3':'NCAA Division III','NAIA':'NAIA','JUCO':'Junior college'}[l] }}</option>{% endfor %}</select></div>
+    </div>
+    <button class="btn" type="submit">Start setup</button>
+  </form>
+</div>
+<div class="card">
+  <h2>What happens when you press Start</h2>
+  <p class="muted">It takes <b>about 15 minutes</b> (up to 30 with a long schedule). You don't have to wait here: keep using the site, and your tabs fill in when it's done.</p>
+  <ul class="steps">
+    <li><div class="dot">1</div><div><b>Roster and schedule</b> <span class="est">about 1 minute</span><div class="d">Your newest roster (number, position, graduation year, height, weight, B/T) with each player's headshot shown from your site, your {{ season }} schedule, and your opponents' logos.</div></div></li>
+    <li><div class="dot">2</div><div><b>Your last four seasons</b> <span class="est">5 to 15 minutes</span><div class="d">Every box score and play-by-play from {{ season - 4 }} to {{ season - 1 }}, with each season's record. It becomes your <b>Season Stats</b> tab: season lines with wOBA, wRC+, FIP, WAR and WPA, and every game's box score.</div></div></li>
+    <li><div class="dot">3</div><div><b>Scouting your opponents</b> <span class="est">2 to 5 minutes</span><div class="d">Last season's stats and the current roster of every team on your {{ season }} schedule, from each team's own site. Each one gets a season report on your <b>Scouting</b> tab.</div></div></li>
+    <li><div class="dot">4</div><div><b>Your {{ season }} schedule</b> <span class="est">only if it's missing</span><div class="d">If your site hasn't posted the {{ season }} schedule yet, we'll ask you for it on this page: upload it (Excel, CSV or PDF) or type it in, and step 3 runs again for everyone on it. We also keep checking your site for it.</div></div></li>
+  </ul>
+  <p class="muted" style="margin-top:10px;">We only read public pages of your athletics site and your opponents' sites. No hometowns or high schools are kept, and player photos are shown from your site, never copied. After setup, new games are added on their own, twice a day in the spring.</p>
+</div>
+{% else %}
+<div class="card" id="progress" data-phase="{{ S.phase }}">
+  <h2>{% if S.phase in ('queued','running') %}Setting up {{ team_label }}&hellip;{% elif S.phase == 'failed' %}Setup stopped{% else %}{{ team_label }} is set up{% endif %}</h2>
+  <p class="muted">{% if S.phase in ('queued','running') %}Reading {{ S.req.site.replace('https://', '') }}{% if S.req.requested %}, started <span class="when" data-utc="{{ S.req.requested }}">{{ S.req.requested[11:16] }} UTC</span>{% endif %}. It usually takes <b>about 15 minutes</b> (up to 30 with a long schedule). You don't need to keep this page open: keep using the site, and your Season Stats and Scouting tabs fill in when it's done.{% else %}From {{ (steps.site or {}).site or S.req.site }}{% if st.finished %}, finished {{ st.finished[:10] }}{% endif %}.{% endif %}</p>
+  {% set busy = S.phase in ('queued','running') %}
+  <ul class="steps">
+    {% set r = steps.roster %}
+    <li><div class="dot {{ dots.roster }}">1</div><div><b>Roster and schedule</b>{% if busy and not r %} <span class="est">about 1 minute</span>{% endif %}
+      <div class="d">{% if r %}{{ r.msg }}.{% if steps.schedule %} Schedule: {{ steps.schedule.msg }}.{% endif %} Opponent logos come from your schedule.{% else %}Your newest roster (with headshots shown from your site), the {{ season }} schedule and your opponents' logos.{% endif %}</div></div></li>
+    {% set x = steps.stats %}
+    <li><div class="dot {{ dots.stats }}">2</div><div><b>Last four seasons</b>{% if busy and dots.stats != 'ok' %} <span class="est">5 to 15 minutes</span>{% endif %}
+      <div class="d">{% if x %}Box scores, play-by-play and records &middot; {{ x.msg }}.{% if x.ok and dots.stats != 'run' %} See them on the <a href="{{ url_for('team_box_stats', program=program) if has_box(program) else '#' }}">Season Stats</a> tab.{% endif %}{% else %}Every box score and play-by-play from {{ season - 4 }} to {{ season - 1 }}, with each season's record.{% endif %}</div></div></li>
+    {% set o = steps.opponents %}
+    <li><div class="dot {{ dots.opponents }}">3</div><div><b>Scouting your opponents</b>{% if busy %} <span class="est">2 to 5 minutes</span>{% endif %}
+      <div class="d">{% if o %}{{ o.msg }}.{% if o.ok and dots.opponents != 'run' %} Season reports are on the <a href="{{ url_for('team_scouting', program=program) }}">Scouting</a> tab.{% endif %}{% else %}Last season's stats and the current roster of every team on your {{ season }} schedule.{% endif %}</div>
+      {% if o and o.missing %}<ul class="miss">{% for m in o.missing %}<li>{{ m.name }}: {{ m.why }}</li>{% endfor %}</ul>{% endif %}</div></li>
+    <li><div class="dot {{ 'ok' if games else ('warn' if S.need_schedule else '') }}">4</div><div><b>Your {{ season }} schedule</b>
+      <div class="d">{% if games %}{{ games|length }} spring games on file.{% elif S.need_schedule %}Your site doesn't have a {{ season }} schedule posted yet. Upload it or type it in below, and we'll scout everyone on it.{% else %}Read from your site in step 1; if it isn't posted yet, we'll ask you for it here.{% endif %}</div></div></li>
+  </ul>
+  {% if S.phase == 'failed' and not S.need_site %}<p class="muted">Something on your site couldn't be read. <a href="mailto:?subject=ShepSavant setup">Let us know</a>, or start again below.</p>{% endif %}
+  {% if not busy %}<div class="links" style="margin-top:8px;"><a class="btn" href="{{ url_for('team_dashboard', program=program) }}">Go to Team Home</a><a class="btn ghost" href="{{ url_for('intake_bulk') }}?welcome=1">Upload a Trackman CSV</a></div>{% endif %}
+</div>
+{% endif %}
+
+{% if S.phase != 'none' and not S.need_site %}
+<div class="card" id="schedule">
+  <h2>{% if games %}Your {{ season }} schedule{% else %}Add your {{ season }} schedule{% endif %}</h2>
+  {% if games %}<ul class="glist">{% for g in games %}<li><div>{{ g.dlabel }} &middot; {{ {'Home':'vs','Away':'at','Neutral':'vs'}.get(g.at, 'vs') }} {{ g.opp }}</div><span>{{ g.time }}</span></li>{% endfor %}</ul>
+  <details style="margin-top:10px;"><summary class="muted" style="cursor:pointer;">Replace it with a different file or typed list</summary>{% endif %}
+  <p class="muted">Upload the schedule as an Excel or CSV file (with Date and Opponent columns), a PDF printed from your site, or type the games in below.{% if games %} This replaces every game on file.{% endif %}</p>
+  <form class="file" method="post" enctype="multipart/form-data" action="{{ url_for('team_setup_schedule', program=program) }}"><input type="file" name="schedule_file" accept="{{ accept }}" required aria-label="Schedule file"><button class="btn" type="submit">Upload schedule</button></form>
+  <div class="or">or type the games in</div>
+  <form method="post" action="{{ url_for('team_setup_schedule', program=program) }}" id="typed"><input type="hidden" name="form" value="typed"><input type="hidden" name="rows" value="12" id="nrows">
+    <div class="gwrap"><table class="grid"><thead><tr><th style="width:150px;">Date</th><th style="width:100px;">Time</th><th style="width:110px;">Home / away</th><th>Opponent</th><th>Location</th></tr></thead><tbody id="gbody">
+    {% for i in range(12) %}<tr><td><input type="date" name="date_{{ i }}" aria-label="Date"></td><td><input type="text" name="time_{{ i }}" placeholder="6:00 PM" aria-label="Time"></td><td><select name="at_{{ i }}" aria-label="Home or away"><option>Home</option><option>Away</option><option>Neutral</option></select></td><td><input type="text" name="opp_{{ i }}" maxlength="60" aria-label="Opponent"></td><td><input type="text" name="loc_{{ i }}" maxlength="120" aria-label="Location"></td></tr>{% endfor %}
+    </tbody></table></div>
+    <button class="btn ghost" type="button" id="more">Add 12 more rows</button> <button class="btn" type="submit">Save these games</button>
+  </form>
+  {% if games %}</details>{% endif %}
+</div>
+{% endif %}
+</div>
+<script>
+(function(){
+  var b=document.getElementById('more'), body=document.getElementById('gbody'), n=document.getElementById('nrows');
+  if(b){b.addEventListener('click',function(){var k=+n.value;for(var i=0;i<12;i++){var tr=body.rows[0].cloneNode(true);tr.querySelectorAll('input,select').forEach(function(el){el.name=el.name.replace(/_\d+$/,'_'+(k+i));if(el.tagName==='INPUT')el.value='';else el.selectedIndex=0;});body.appendChild(tr);}n.value=k+12;});}
+  document.querySelectorAll('.when[data-utc]').forEach(function(el){var d=new Date(el.dataset.utc);if(!isNaN(d))el.textContent=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});});
+  var p=document.getElementById('progress');
+  if(p&&(p.dataset.phase==='queued'||p.dataset.phase==='running')){
+    setInterval(function(){fetch('{{ url_for('team_setup_status', program=program) }}',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
+      if(j.phase!==p.dataset.phase||JSON.stringify(j.steps)!==p.dataset.steps){if(p.dataset.steps!==undefined)location.reload();p.dataset.steps=JSON.stringify(j.steps);}
+    }).catch(function(){});},15000);
+  }
+})();
+</script>
+</body></html>
