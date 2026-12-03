@@ -458,6 +458,15 @@ import classyear as _classyear
 import scoutbio as _scoutbio
 app.jinja_env.globals['grad_label'] = _classyear.grad_label          # every class year on the site shows as '2027 Grad'
 app.jinja_env.globals['school_year'] = _scoutbio.school_year
+def _has_setup(program):
+    try:
+        import onramp
+        return bool(onramp.request_of(program))
+    except Exception:
+        return False
+
+
+app.jinja_env.globals['has_setup'] = _has_setup                  # set up from its athletics site through the onramp (tour, menus)
 app.jinja_env.globals['roster_photo'] = _bx.photo_for            # roster headshot address on the school's own site (never stored)
 from section_info import info as _section_info
 app.jinja_env.globals['info'] = _section_info

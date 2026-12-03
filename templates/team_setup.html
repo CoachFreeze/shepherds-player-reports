@@ -21,7 +21,7 @@
   .dot.ok{background:#2f7a4b;color:#fff;} .dot.warn{background:#c98a1b;color:#fff;} .dot.run{background:var(--accent,#5c97a8);color:#fff;animation:pulse 1.4s ease-in-out infinite;}
   @keyframes pulse{50%{opacity:.45;}}
   .card a:not(.btn){color:var(--accent-ink,var(--accent,#5c97a8));font-weight:700;}
-  .steps b{display:block;font-size:16px;} .steps .d{color:var(--muted);font-size:14px;margin-top:2px;line-height:1.45;}
+  .steps b{display:inline;font-size:16px;} .steps .d b{font-size:inherit;color:var(--ink);} .est{display:inline-block;margin-left:6px;font:600 11px 'Oswald',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:#f0f2f3;border-radius:999px;padding:2px 8px;vertical-align:2px;} .steps .d{color:var(--muted);font-size:14px;margin-top:2px;line-height:1.45;}
   .miss{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:14px;} .steps .miss li{display:list-item;padding:2px 0;border:0;}
   .links{display:flex;flex-wrap:wrap;gap:10px;} .links .btn{margin-top:6px;}
   .grid{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px;} .grid th{font:600 12px 'Oswald',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 4px;}
@@ -51,20 +51,31 @@
     <button class="btn" type="submit">Start setup</button>
   </form>
 </div>
+<div class="card">
+  <h2>What happens when you press Start</h2>
+  <p class="muted">It takes <b>about 15 minutes</b> (up to 30 with a long schedule). You don't have to wait here: keep using the site, and your tabs fill in when it's done.</p>
+  <ul class="steps">
+    <li><div class="dot">1</div><div><b>Roster and schedule</b> <span class="est">about 1 minute</span><div class="d">Your newest roster (number, position, graduation year, height, weight, B/T) with each player's headshot shown from your site, your {{ season }} schedule, and your opponents' logos.</div></div></li>
+    <li><div class="dot">2</div><div><b>Your last four seasons</b> <span class="est">5 to 15 minutes</span><div class="d">Every box score and play-by-play from {{ season - 4 }} to {{ season - 1 }}, with each season's record. It becomes your <b>Season Stats</b> tab: season lines with wOBA, wRC+, FIP, WAR and WPA, and every game's box score.</div></div></li>
+    <li><div class="dot">3</div><div><b>Scouting your opponents</b> <span class="est">2 to 5 minutes</span><div class="d">Last season's stats and the current roster of every team on your {{ season }} schedule, from each team's own site. Each one gets a season report on your <b>Scouting</b> tab.</div></div></li>
+    <li><div class="dot">4</div><div><b>Your {{ season }} schedule</b> <span class="est">only if it's missing</span><div class="d">If your site hasn't posted the {{ season }} schedule yet, we'll ask you for it on this page: upload it (Excel, CSV, PDF or a photo) or type it in, and step 3 runs again for everyone on it. We also keep checking your site for it.</div></div></li>
+  </ul>
+  <p class="muted" style="margin-top:10px;">We only read public pages of your athletics site and your opponents' sites. No hometowns or high schools are kept, and player photos are shown from your site, never copied. After setup, new games are added on their own, twice a day in the spring.</p>
+</div>
 {% else %}
 <div class="card" id="progress" data-phase="{{ S.phase }}">
   <h2>{% if S.phase in ('queued','running') %}Setting up {{ team_label }}&hellip;{% elif S.phase == 'failed' %}Setup stopped{% else %}{{ team_label }} is set up{% endif %}</h2>
-  <p class="muted">{% if S.phase in ('queued','running') %}Reading {{ S.req.site }}. This usually takes 10 to 20 minutes; you can leave this page and come back, and it updates itself while it's open.{% else %}From {{ (steps.site or {}).site or S.req.site }}{% if st.finished %}, finished {{ st.finished[:10] }}{% endif %}.{% endif %}</p>
+  <p class="muted">{% if S.phase in ('queued','running') %}Reading {{ S.req.site.replace('https://', '') }}{% if S.req.requested %}, started <span class="when" data-utc="{{ S.req.requested }}">{{ S.req.requested[11:16] }} UTC</span>{% endif %}. It usually takes <b>about 15 minutes</b> (up to 30 with a long schedule). You don't need to keep this page open: keep using the site, and your Season Stats and Scouting tabs fill in when it's done.{% else %}From {{ (steps.site or {}).site or S.req.site }}{% if st.finished %}, finished {{ st.finished[:10] }}{% endif %}.{% endif %}</p>
   {% set busy = S.phase in ('queued','running') %}
   <ul class="steps">
     {% set r = steps.roster %}
-    <li><div class="dot {{ dots.roster }}">1</div><div><b>Roster and schedule</b>
+    <li><div class="dot {{ dots.roster }}">1</div><div><b>Roster and schedule</b>{% if busy and not r %} <span class="est">about 1 minute</span>{% endif %}
       <div class="d">{% if r %}{{ r.msg }}.{% if steps.schedule %} Schedule: {{ steps.schedule.msg }}.{% endif %} Opponent logos come from your schedule.{% else %}Your newest roster (with headshots shown from your site), the {{ season }} schedule and your opponents' logos.{% endif %}</div></div></li>
     {% set x = steps.stats %}
-    <li><div class="dot {{ dots.stats }}">2</div><div><b>Last four seasons</b>
+    <li><div class="dot {{ dots.stats }}">2</div><div><b>Last four seasons</b>{% if busy and dots.stats != 'ok' %} <span class="est">5 to 15 minutes</span>{% endif %}
       <div class="d">{% if x %}Box scores, play-by-play and records &middot; {{ x.msg }}.{% if x.ok and dots.stats != 'run' %} See them on the <a href="{{ url_for('team_box_stats', program=program) if has_box(program) else '#' }}">Season Stats</a> tab.{% endif %}{% else %}Every box score and play-by-play from {{ season - 4 }} to {{ season - 1 }}, with each season's record.{% endif %}</div></div></li>
     {% set o = steps.opponents %}
-    <li><div class="dot {{ dots.opponents }}">3</div><div><b>Scouting your opponents</b>
+    <li><div class="dot {{ dots.opponents }}">3</div><div><b>Scouting your opponents</b>{% if busy %} <span class="est">2 to 5 minutes</span>{% endif %}
       <div class="d">{% if o %}{{ o.msg }}.{% if o.ok and dots.opponents != 'run' %} Season reports are on the <a href="{{ url_for('team_scouting', program=program) }}">Scouting</a> tab.{% endif %}{% else %}Last season's stats and the current roster of every team on your {{ season }} schedule.{% endif %}</div>
       {% if o and o.missing %}<ul class="miss">{% for m in o.missing %}<li>{{ m.name }}: {{ m.why }}</li>{% endfor %}</ul>{% endif %}</div></li>
     <li><div class="dot {{ 'ok' if games else ('warn' if S.need_schedule else '') }}">4</div><div><b>Your {{ season }} schedule</b>
@@ -98,6 +109,7 @@
 (function(){
   var b=document.getElementById('more'), body=document.getElementById('gbody'), n=document.getElementById('nrows');
   if(b){b.addEventListener('click',function(){var k=+n.value;for(var i=0;i<12;i++){var tr=body.rows[0].cloneNode(true);tr.querySelectorAll('input,select').forEach(function(el){el.name=el.name.replace(/_\d+$/,'_'+(k+i));if(el.tagName==='INPUT')el.value='';else el.selectedIndex=0;});body.appendChild(tr);}n.value=k+12;});}
+  document.querySelectorAll('.when[data-utc]').forEach(function(el){var d=new Date(el.dataset.utc);if(!isNaN(d))el.textContent=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});});
   var p=document.getElementById('progress');
   if(p&&(p.dataset.phase==='queued'||p.dataset.phase==='running')){
     setInterval(function(){fetch('{{ url_for('team_setup_status', program=program) }}',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
