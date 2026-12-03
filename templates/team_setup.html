@@ -58,7 +58,7 @@
     <li><div class="dot">1</div><div><b>Roster and schedule</b> <span class="est">about 1 minute</span><div class="d">Your newest roster (number, position, graduation year, height, weight, B/T) with each player's headshot shown from your site, your {{ season }} schedule, and your opponents' logos.</div></div></li>
     <li><div class="dot">2</div><div><b>Your last four seasons</b> <span class="est">5 to 15 minutes</span><div class="d">Every box score and play-by-play from {{ season - 4 }} to {{ season - 1 }}, with each season's record. It becomes your <b>Season Stats</b> tab: season lines with wOBA, wRC+, FIP, WAR and WPA, and every game's box score.</div></div></li>
     <li><div class="dot">3</div><div><b>Scouting your opponents</b> <span class="est">2 to 5 minutes</span><div class="d">Last season's stats and the current roster of every team on your {{ season }} schedule, from each team's own site. Each one gets a season report on your <b>Scouting</b> tab.</div></div></li>
-    <li><div class="dot">4</div><div><b>Your {{ season }} schedule</b> <span class="est">only if it's missing</span><div class="d">If your site hasn't posted the {{ season }} schedule yet, we'll ask you for it on this page: upload it (Excel, CSV, PDF or a photo) or type it in, and step 3 runs again for everyone on it. We also keep checking your site for it.</div></div></li>
+    <li><div class="dot">4</div><div><b>Your {{ season }} schedule</b> <span class="est">only if it's missing</span><div class="d">If your site hasn't posted the {{ season }} schedule yet, we'll ask you for it on this page: upload it (Excel, CSV or PDF) or type it in, and step 3 runs again for everyone on it. We also keep checking your site for it.</div></div></li>
   </ul>
   <p class="muted" style="margin-top:10px;">We only read public pages of your athletics site and your opponents' sites. No hometowns or high schools are kept, and player photos are shown from your site, never copied. After setup, new games are added on their own, twice a day in the spring.</p>
 </div>
@@ -91,9 +91,8 @@
   <h2>{% if games %}Your {{ season }} schedule{% else %}Add your {{ season }} schedule{% endif %}</h2>
   {% if games %}<ul class="glist">{% for g in games %}<li><div>{{ g.dlabel }} &middot; {{ {'Home':'vs','Away':'at','Neutral':'vs'}.get(g.at, 'vs') }} {{ g.opp }}</div><span>{{ g.time }}</span></li>{% endfor %}</ul>
   <details style="margin-top:10px;"><summary class="muted" style="cursor:pointer;">Replace it with a different file or typed list</summary>{% endif %}
-  <p class="muted">Upload the schedule as an Excel or CSV file (with Date and Opponent columns), a PDF printed from your site, or {% if photos_ok %}a photo or screenshot of it{% else %}type the games in below{% endif %}.{% if games %} This replaces every game on file.{% endif %}</p>
+  <p class="muted">Upload the schedule as an Excel or CSV file (with Date and Opponent columns), a PDF printed from your site, or type the games in below.{% if games %} This replaces every game on file.{% endif %}</p>
   <form class="file" method="post" enctype="multipart/form-data" action="{{ url_for('team_setup_schedule', program=program) }}"><input type="file" name="schedule_file" accept="{{ accept }}" required aria-label="Schedule file"><button class="btn" type="submit">Upload schedule</button></form>
-  {% if not photos_ok %}<p class="muted" style="font-size:13px;">Photos and scanned PDFs can't be read automatically yet; type those games in below.</p>{% endif %}
   <div class="or">or type the games in</div>
   <form method="post" action="{{ url_for('team_setup_schedule', program=program) }}" id="typed"><input type="hidden" name="form" value="typed"><input type="hidden" name="rows" value="12" id="nrows">
     <div class="gwrap"><table class="grid"><thead><tr><th style="width:150px;">Date</th><th style="width:100px;">Time</th><th style="width:110px;">Home / away</th><th>Opponent</th><th>Location</th></tr></thead><tbody id="gbody">

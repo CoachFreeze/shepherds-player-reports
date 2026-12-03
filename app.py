@@ -1184,7 +1184,7 @@ def team_setup(program):
     return render_template('team_setup.html', dots=dots, program=program, team_label=label, S=S, err=err, games=games, season=season,
                            site=request.form.get('site') or req.get('site') or onramp.known_site(label),
                            level=request.form.get('level') or req.get('level') or '', levels=onramp.LEVELS, msg=request.args.get('msg', '')[:200],
-                           photos_ok=_sched.can_read_images(), accept=','.join(_sched.UPLOAD_TYPES), is_admin=is_admin(),
+                           accept=','.join(_sched.UPLOAD_TYPES), is_admin=is_admin(),
                            coach_key=session.get('coach') or '', first=bool(request.args.get('welcome')))
 
 
@@ -1203,7 +1203,7 @@ def team_setup_status(program):
 @login_required
 @head_required
 def team_setup_schedule(program):
-    """Step 4: the coach uploads the upcoming schedule (Excel, CSV, PDF or a photo) or types it in."""
+    """Step 4: the coach uploads the upcoming schedule (Excel, CSV or PDF) or types it in."""
     from urllib.parse import quote
     import onramp
     import schedule as _sched

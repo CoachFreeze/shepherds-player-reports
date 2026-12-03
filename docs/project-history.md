@@ -27,7 +27,7 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - New program onramp (Dec 2026, `onramp.py`, `templates/team_setup.html`): sign-up and a head coach's login go to Team > Setup, which asks for the
   athletics website and level, then reads the roster and headshots, the upcoming schedule and logos, the last four springs, and every scheduled
   opponent's last-season stats. Runs on GitHub Actions (`onramp.yml`, triggered by the request file the app commits); locally, in a thread.
-  When the site has no upcoming schedule, the coach uploads one (Excel, CSV, PDF, or a photo read by Claude when ANTHROPIC_API_KEY is set) or
+  When the site has no upcoming schedule, the coach uploads one (Excel, CSV or PDF; photos are not accepted) or
   types it in; saving a schedule re-reads the opponents on it.
 
 ## Stats methods

@@ -258,12 +258,12 @@ def save_upload(program, games, source):
     return len(games)
 
 
-# ---- other upload formats: Excel / CSV, and photos or scanned PDFs (read by Claude when an API key is set) ------------------------------------
+# ---- other upload formats: Excel / CSV (photos are not accepted: a coach types those games in) ------------------------------------------------
 _HEADS.update({'opponent(s)': 'opp', 'opp': 'opp', 'opponents': 'opp', 'team': 'opp', 'vs': 'opp', 'day/date': 'date', 'game date': 'date',
                'start': 'time', 'start time': 'time', 'venue': 'loc', 'field': 'loc', 'city': 'loc', 'place': 'loc', 'home or away': 'at',
                'h/a/n': 'at', 'location/venue': 'loc'})
-IMAGE_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif'}
-UPLOAD_TYPES = ('.pdf', '.xlsx', '.xlsm', '.csv') + tuple(IMAGE_TYPES)
+UPLOAD_TYPES = ('.pdf', '.xlsx', '.xlsm', '.csv')
+_PHOTO_TYPES = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic')
 
 
 def _cell(v):
@@ -329,86 +329,17 @@ def parse_csv(data):
     return _games_from_rows(csv.reader(io.StringIO(text)))
 
 
-def can_read_images():
-    """Photos and scanned PDFs are read by Claude, which needs ANTHROPIC_API_KEY on the server (and the anthropic package)."""
-    if not os.environ.get('ANTHROPIC_API_KEY'):
-        return False
-    import importlib.util
-    return importlib.util.find_spec('anthropic') is not None
-
-
-_GAME_SCHEMA = {
-    'type': 'object', 'additionalProperties': False, 'required': ['season', 'games'],
-    'properties': {
-        'season': {'type': 'integer', 'description': 'The spring season this schedule is for, e.g. 2027'},
-        'games': {'type': 'array', 'items': {
-            'type': 'object', 'additionalProperties': False, 'required': ['date', 'time', 'at', 'opp', 'loc', 'tournament'],
-            'properties': {
-                'date': {'type': 'string', 'description': 'YYYY-MM-DD'},
-                'time': {'type': 'string', 'description': "first pitch like '6:00 PM', 'TBA' when not shown"},
-                'at': {'type': 'string', 'enum': ['Home', 'Away', 'Neutral', '']},
-                'opp': {'type': 'string', 'description': 'opponent school name as printed, without vs/at or rankings'},
-                'loc': {'type': 'string', 'description': "city / field when printed, else ''"},
-                'tournament': {'type': 'string', 'description': "tournament or event name when the game is part of one, else ''"}}}}}}
-
-
-def parse_with_claude(data, media_type, team=''):
-    """Reads a schedule from a photo, screenshot, graphic or scanned PDF with Claude. Returns games; raises ValueError when nothing
-    readable came back. Only call when can_read_images()."""
-    import base64
-    import json
-    import anthropic
-    b64 = base64.standard_b64encode(data).decode('ascii')
-    block = ({'type': 'document', 'source': {'type': 'base64', 'media_type': 'application/pdf', 'data': b64}} if media_type == 'application/pdf'
-             else {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': b64}})
-    prompt = (f"This is {team + chr(39) + 's' if team else 'a college'} baseball schedule. List every game on it, one entry per game "
-              "(a doubleheader is two entries on the same date). Use the opponent's name as printed. 'vs' or a home marker means Home, "
-              "'at' or '@' means Away, and a game at a third team's field or tournament site is Neutral. If a date has no year, use the "
-              "spring season's year for January through July and the year before it for August through December. Skip anything that "
-              "isn't a game (practices, banquets). If you can't find a schedule in it, return an empty games list.")
-    client = anthropic.Anthropic()
-    try:
-        resp = client.beta.messages.create(
-            model='claude-opus-5-5', max_tokens=16000, betas=['server-side-fallback-2026-07-01'], fallbacks='default',
-            output_config={'effort': 'low', 'format': {'type': 'json_schema', 'schema': _GAME_SCHEMA}},
-            messages=[{'role': 'user', 'content': [block, {'type': 'text', 'text': prompt}]}])
-    except anthropic.APIConnectionError:
-        raise ValueError("Couldn't reach the service that reads schedule images. Try again in a minute, or type the games in below.")
-    except anthropic.RateLimitError:
-        raise ValueError('The image reader is busy right now. Try again in a minute, or type the games in below.')
-    except anthropic.APIStatusError as e:
-        print(f'WARNING: schedule image read failed: {e.status_code} {e.message[:200]}')
-        raise ValueError("Couldn't read that file. Try a clearer photo or a PDF, or type the games in below.")
-    if resp.stop_reason in ('refusal', 'max_tokens'):
-        raise ValueError("Couldn't read a schedule from that file. Try a clearer photo or a PDF, or type the games in below.")
-    text = next((b.text for b in resp.content if b.type == 'text'), '')
-    try:
-        out = json.loads(text)
-    except ValueError:
-        raise ValueError("Couldn't read a schedule from that file. Try a clearer photo or a PDF, or type the games in below.")
-    games = []
-    for g in out.get('games') or []:
-        date = _parse_date(g.get('date'), out.get('season')) if not str(g.get('date', '')).count('-') == 2 else str(g['date'])[:10]
-        opp = _clean_opp(g.get('opp'))
-        if not date or not opp:
-            continue
-        games.append({'date': date, 'time': _parse_time(g.get('time')), 'at': g.get('at') if g.get('at') in ('Home', 'Away', 'Neutral') else '',
-                      'opp': opp[:60], 'loc': _clean(g.get('loc'))[:120], 'tournament': _clean(g.get('tournament'))[:80]})
-    if not games:
-        raise ValueError("No games could be read from that file. Try a clearer photo or a PDF, or type the games in below.")
-    return games
-
-
 def parse_upload(filename, data, team=''):
     """Any accepted schedule file -> games, or ValueError with a message for the coach."""
     ext = os.path.splitext((filename or '').lower())[1]
     if ext not in UPLOAD_TYPES:
-        if ext in ('.xls', '.numbers', '.heic', '.doc', '.docx'):
+        if ext in _PHOTO_TYPES:
+            raise ValueError("Photos of a schedule can't be read. Upload it as Excel, CSV or a PDF printed from your athletics site.")
+        if ext in ('.xls', '.numbers', '.doc', '.docx'):
             raise ValueError({'.xls': 'Save the spreadsheet as .xlsx (Excel: File > Save As) or .csv and upload that.',
-                              '.numbers': 'Export the sheet from Numbers as Excel (.xlsx) or CSV and upload that.',
-                              '.heic': 'Upload the photo as a JPEG (on iPhone: Settings > Camera > Formats > Most Compatible), or take a screenshot of it.'}
+                              '.numbers': 'Export the sheet from Numbers as Excel (.xlsx) or CSV and upload that.'}
                              .get(ext, 'Print the document to PDF and upload that.'))
-        raise ValueError('Upload the schedule as an Excel (.xlsx), CSV, PDF, or JPEG/PNG photo.')
+        raise ValueError('Upload the schedule as an Excel (.xlsx), CSV or PDF file.')
     if ext in ('.xlsx', '.xlsm'):
         try:
             return parse_excel(data)
@@ -418,16 +349,11 @@ def parse_upload(filename, data, team=''):
             raise ValueError("Couldn't open that spreadsheet. Save it again as .xlsx or .csv and try once more.")
     if ext == '.csv':
         return parse_csv(data)
-    if ext == '.pdf':
-        if not data.startswith(b'%PDF'):
-            raise ValueError("That file isn't a readable PDF.")
-        try:
-            return parse_pdf(data)
-        except Exception as ex:
-            if can_read_images():                                   # a graphic or scanned PDF: no table to read, so let Claude read it
-                return parse_with_claude(data, 'application/pdf', team)
-            raise ex if isinstance(ex, ValueError) else ValueError("Couldn't read that PDF.")
-    if not can_read_images():
-        raise ValueError("Photos of a schedule can't be read automatically yet. Upload it as Excel, CSV or a PDF printed from your "
-                         "athletics site, or type the games in below.")
-    return parse_with_claude(data, IMAGE_TYPES[ext], team)
+    if not data.startswith(b'%PDF'):
+        raise ValueError("That file isn't a readable PDF.")
+    try:
+        return parse_pdf(data)
+    except ValueError:
+        raise
+    except Exception:
+        raise ValueError("Couldn't read that PDF. Use one printed from your athletics site, or an Excel or CSV file.")
