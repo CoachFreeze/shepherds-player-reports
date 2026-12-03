@@ -200,11 +200,12 @@ def delete_file(repo_path):
         print(f'WARNING: GitHub delete of {repo_path} raised: {exc}')
 
 
-def put_file(repo_path, content_bytes, message=None):
-    """Best-effort create/update of one file in the repo."""
-    if not enabled():
+def put_file(repo_path, content_bytes, message=None, force=False):
+    """Best-effort create/update of one file in the repo. force=True commits even when SHEPSAVANT_GITHUB_BACKUP is off (a new
+    program's setup request, which has to reach GitHub to start the setup workflow), and never joins a batch."""
+    if not (GITHUB_TOKEN and GITHUB_REPO) if force else not enabled():
         return
-    if _pending() is not None:
+    if _pending() is not None and not force:
         _pending()[repo_path] = bytes(content_bytes)
         return
     try:

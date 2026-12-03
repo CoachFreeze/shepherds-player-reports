@@ -42,7 +42,7 @@ details summary{cursor:pointer;font:700 13px Barlow,sans-serif;color:var(--accen
 {% macro tags(t) %}{% for lab, tone, why in t %}<span class="tg {{ tone }}" title="{{ why }}">{{ lab }} <span style="font-weight:600;opacity:.8">{{ why }}</span></span>{% endfor %}{% endmacro %}
 {% set us = team_label %}{% set Y = R.year %}{% set NY = R.year + 1 %}
 {% set hero_title = R.label %}{% set hero_eyebrow = team_label ~ ' · Scouting · Season report' %}{% set topnav_on, hero_w = 'scout', '1240px' %}
-{% set hero_sub = (R.conf ~ ' · ' if R.conf else '') ~ R.level ~ ' · ' ~ Y ~ ' stats and the latest roster from ' ~ R.site.replace('https://', '') %}
+{% set hero_sub = (R.conf ~ ' · ' if R.conf else '') ~ (R.level ~ ' · ' if R.level else '') ~ Y ~ ' stats and the latest roster from ' ~ R.site.replace('https://', '') %}
 {% set wm_url = logo %}
 {% include '_page_hero.html' %}<div class="w">
 <div class="bar"><a class="back" href="{{ url_for('team_scouting', program=program) }}">&larr; Scouting</a></div>

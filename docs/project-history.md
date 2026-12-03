@@ -24,6 +24,12 @@ uploads, plus official box scores from the program's athletics site. Programs to
 - Opponent logo library `assets/schools/lib/` (index.json maps every name spelling to a logo).
 - Trackman team codes (e.g. LOY_LIO) are learned as real names in `data/opp_codes.json` when a coach types or renames them.
 
+- New program onramp (Dec 2026, `onramp.py`, `templates/team_setup.html`): sign-up and a head coach's login go to Team > Setup, which asks for the
+  athletics website and level, then reads the roster and headshots, the upcoming schedule and logos, the last four springs, and every scheduled
+  opponent's last-season stats. Runs on GitHub Actions (`onramp.yml`, triggered by the request file the app commits); locally, in a thread.
+  When the site has no upcoming schedule, the coach uploads one (Excel, CSV, PDF, or a photo read by Claude when ANTHROPIC_API_KEY is set) or
+  types it in; saving a schedule re-reads the opponents on it.
+
 ## Stats methods
 - WAR: rebuilt from NW Baseball Stats' leaderboards. pWAR = IP/9 × [(repl FIP − FIP)/9.5 + 0.010 × GS/G]; oWAR =
   [(wOBA − lg wOBA)/1.25 × PA + position runs + 20 runs/600 PA]/9.5. Spring games only (Jan 1–Jun 30).

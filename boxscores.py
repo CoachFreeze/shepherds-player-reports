@@ -42,6 +42,20 @@ def _load_sources():
 
 
 PROGRAMS = _load_sources()
+_SOURCES_MT = [os.path.getmtime(SOURCES_PATH) if os.path.exists(SOURCES_PATH) else 0]
+
+
+def refresh_sources():
+    """Picks up programs added to data/sources.json since this process started (a new program's setup adds one). Cheap: one stat."""
+    try:
+        mt = os.path.getmtime(SOURCES_PATH)
+    except OSError:
+        return
+    if mt != _SOURCES_MT[0]:
+        _SOURCES_MT[0] = mt
+        new = _load_sources()
+        PROGRAMS.clear()
+        PROGRAMS.update(new)
 
 W = {'BB': 0.69, 'HBP': 0.72, '1B': 0.88, '2B': 1.24, '3B': 1.56, 'HR': 2.00}       # NWBB / FanGraphs-style linear weights
 WOBA_SCALE = 1.25

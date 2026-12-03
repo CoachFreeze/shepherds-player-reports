@@ -256,3 +256,178 @@ def save_upload(program, games, source):
     os.makedirs(DIR, exist_ok=True)
     _write(program, d)
     return len(games)
+
+
+# ---- other upload formats: Excel / CSV, and photos or scanned PDFs (read by Claude when an API key is set) ------------------------------------
+_HEADS.update({'opponent(s)': 'opp', 'opp': 'opp', 'opponents': 'opp', 'team': 'opp', 'vs': 'opp', 'day/date': 'date', 'game date': 'date',
+               'start': 'time', 'start time': 'time', 'venue': 'loc', 'field': 'loc', 'city': 'loc', 'place': 'loc', 'home or away': 'at',
+               'h/a/n': 'at', 'location/venue': 'loc'})
+IMAGE_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif'}
+UPLOAD_TYPES = ('.pdf', '.xlsx', '.xlsm', '.csv') + tuple(IMAGE_TYPES)
+
+
+def _cell(v):
+    import datetime
+    if isinstance(v, datetime.datetime):
+        return v.date().isoformat() if (v.hour, v.minute) == (0, 0) else v.isoformat(sep=' ', timespec='minutes')
+    if isinstance(v, (datetime.date, datetime.time)):
+        return v.isoformat()
+    return '' if v is None else str(v)
+
+
+def _games_from_rows(rows, year_hint=None):
+    """Rows of cells (a spreadsheet or CSV) -> games. Uses the header row (Date / Opponent / Time / Location / Home-Away ...)."""
+    import re
+    cols, games = None, []
+    for r in rows:
+        cells = [_clean(_cell(c)) for c in r]
+        keys = [_HEADS.get(c.lower().rstrip(':')) for c in cells]
+        if cols is None:
+            if 'date' in keys and 'opp' in keys:
+                cols = keys
+            continue
+        rec = {k: cells[i] for i, k in enumerate(cols) if k and i < len(cells)}
+        raw_date = rec.get('date') or ''
+        m = re.match(r'(\d{4})-(\d{2})-(\d{2})', raw_date)
+        date = m.group(0) if m else _parse_date(raw_date, year_hint)
+        tm = rec.get('time') or ''
+        if re.match(r'^\d{2}:\d{2}(:\d{2})?$', tm):                        # a spreadsheet time cell: 13:30:00
+            h, mi = int(tm[:2]), int(tm[3:5])
+            tm = f"{(h % 12) or 12}:{mi:02d} {'PM' if h >= 12 else 'AM'}"
+        elif ' ' in raw_date and re.search(r'\d{2}:\d{2}$', raw_date) and not tm:
+            h, mi = int(raw_date[-5:-3]), int(raw_date[-2:])
+            tm = f"{(h % 12) or 12}:{mi:02d} {'PM' if h >= 12 else 'AM'}"
+        opp = _clean_opp(rec.get('opp'))
+        if not date or not opp:
+            continue
+        games.append({'date': date, 'time': _parse_time(tm), 'at': _at(rec.get('at'), rec.get('opp')), 'opp': opp[:60],
+                      'loc': _clean(rec.get('loc'))[:120], 'tournament': _clean(rec.get('tournament'))[:80]})
+    if cols is None:
+        raise ValueError("Couldn't find the header row. The sheet needs a Date column and an Opponent column.")
+    if not games:
+        raise ValueError('The sheet has Date and Opponent columns, but no games with both could be read.')
+    return games
+
+
+def parse_excel(data):
+    import io
+    import openpyxl
+    wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    last = None
+    for ws in wb.worksheets:
+        try:
+            return _games_from_rows(ws.iter_rows(values_only=True))
+        except ValueError as e:
+            last = e
+    raise last or ValueError('That workbook has no sheets.')
+
+
+def parse_csv(data):
+    import csv
+    import io
+    text = data.decode('utf-8-sig', errors='replace')
+    return _games_from_rows(csv.reader(io.StringIO(text)))
+
+
+def can_read_images():
+    """Photos and scanned PDFs are read by Claude, which needs ANTHROPIC_API_KEY on the server (and the anthropic package)."""
+    if not os.environ.get('ANTHROPIC_API_KEY'):
+        return False
+    import importlib.util
+    return importlib.util.find_spec('anthropic') is not None
+
+
+_GAME_SCHEMA = {
+    'type': 'object', 'additionalProperties': False, 'required': ['season', 'games'],
+    'properties': {
+        'season': {'type': 'integer', 'description': 'The spring season this schedule is for, e.g. 2027'},
+        'games': {'type': 'array', 'items': {
+            'type': 'object', 'additionalProperties': False, 'required': ['date', 'time', 'at', 'opp', 'loc', 'tournament'],
+            'properties': {
+                'date': {'type': 'string', 'description': 'YYYY-MM-DD'},
+                'time': {'type': 'string', 'description': "first pitch like '6:00 PM', 'TBA' when not shown"},
+                'at': {'type': 'string', 'enum': ['Home', 'Away', 'Neutral', '']},
+                'opp': {'type': 'string', 'description': 'opponent school name as printed, without vs/at or rankings'},
+                'loc': {'type': 'string', 'description': "city / field when printed, else ''"},
+                'tournament': {'type': 'string', 'description': "tournament or event name when the game is part of one, else ''"}}}}}}
+
+
+def parse_with_claude(data, media_type, team=''):
+    """Reads a schedule from a photo, screenshot, graphic or scanned PDF with Claude. Returns games; raises ValueError when nothing
+    readable came back. Only call when can_read_images()."""
+    import base64
+    import json
+    import anthropic
+    b64 = base64.standard_b64encode(data).decode('ascii')
+    block = ({'type': 'document', 'source': {'type': 'base64', 'media_type': 'application/pdf', 'data': b64}} if media_type == 'application/pdf'
+             else {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': b64}})
+    prompt = (f"This is {team + chr(39) + 's' if team else 'a college'} baseball schedule. List every game on it, one entry per game "
+              "(a doubleheader is two entries on the same date). Use the opponent's name as printed. 'vs' or a home marker means Home, "
+              "'at' or '@' means Away, and a game at a third team's field or tournament site is Neutral. If a date has no year, use the "
+              "spring season's year for January through July and the year before it for August through December. Skip anything that "
+              "isn't a game (practices, banquets). If you can't find a schedule in it, return an empty games list.")
+    client = anthropic.Anthropic()
+    try:
+        resp = client.beta.messages.create(
+            model='claude-opus-5-5', max_tokens=16000, betas=['server-side-fallback-2026-07-01'], fallbacks='default',
+            output_config={'effort': 'low', 'format': {'type': 'json_schema', 'schema': _GAME_SCHEMA}},
+            messages=[{'role': 'user', 'content': [block, {'type': 'text', 'text': prompt}]}])
+    except anthropic.APIConnectionError:
+        raise ValueError("Couldn't reach the service that reads schedule images. Try again in a minute, or type the games in below.")
+    except anthropic.RateLimitError:
+        raise ValueError('The image reader is busy right now. Try again in a minute, or type the games in below.')
+    except anthropic.APIStatusError as e:
+        print(f'WARNING: schedule image read failed: {e.status_code} {e.message[:200]}')
+        raise ValueError("Couldn't read that file. Try a clearer photo or a PDF, or type the games in below.")
+    if resp.stop_reason in ('refusal', 'max_tokens'):
+        raise ValueError("Couldn't read a schedule from that file. Try a clearer photo or a PDF, or type the games in below.")
+    text = next((b.text for b in resp.content if b.type == 'text'), '')
+    try:
+        out = json.loads(text)
+    except ValueError:
+        raise ValueError("Couldn't read a schedule from that file. Try a clearer photo or a PDF, or type the games in below.")
+    games = []
+    for g in out.get('games') or []:
+        date = _parse_date(g.get('date'), out.get('season')) if not str(g.get('date', '')).count('-') == 2 else str(g['date'])[:10]
+        opp = _clean_opp(g.get('opp'))
+        if not date or not opp:
+            continue
+        games.append({'date': date, 'time': _parse_time(g.get('time')), 'at': g.get('at') if g.get('at') in ('Home', 'Away', 'Neutral') else '',
+                      'opp': opp[:60], 'loc': _clean(g.get('loc'))[:120], 'tournament': _clean(g.get('tournament'))[:80]})
+    if not games:
+        raise ValueError("No games could be read from that file. Try a clearer photo or a PDF, or type the games in below.")
+    return games
+
+
+def parse_upload(filename, data, team=''):
+    """Any accepted schedule file -> games, or ValueError with a message for the coach."""
+    ext = os.path.splitext((filename or '').lower())[1]
+    if ext not in UPLOAD_TYPES:
+        if ext in ('.xls', '.numbers', '.heic', '.doc', '.docx'):
+            raise ValueError({'.xls': 'Save the spreadsheet as .xlsx (Excel: File > Save As) or .csv and upload that.',
+                              '.numbers': 'Export the sheet from Numbers as Excel (.xlsx) or CSV and upload that.',
+                              '.heic': 'Upload the photo as a JPEG (on iPhone: Settings > Camera > Formats > Most Compatible), or take a screenshot of it.'}
+                             .get(ext, 'Print the document to PDF and upload that.'))
+        raise ValueError('Upload the schedule as an Excel (.xlsx), CSV, PDF, or JPEG/PNG photo.')
+    if ext in ('.xlsx', '.xlsm'):
+        try:
+            return parse_excel(data)
+        except ValueError:
+            raise
+        except Exception:
+            raise ValueError("Couldn't open that spreadsheet. Save it again as .xlsx or .csv and try once more.")
+    if ext == '.csv':
+        return parse_csv(data)
+    if ext == '.pdf':
+        if not data.startswith(b'%PDF'):
+            raise ValueError("That file isn't a readable PDF.")
+        try:
+            return parse_pdf(data)
+        except Exception as ex:
+            if can_read_images():                                   # a graphic or scanned PDF: no table to read, so let Claude read it
+                return parse_with_claude(data, 'application/pdf', team)
+            raise ex if isinstance(ex, ValueError) else ValueError("Couldn't read that PDF.")
+    if not can_read_images():
+        raise ValueError("Photos of a schedule can't be read automatically yet. Upload it as Excel, CSV or a PDF printed from your "
+                         "athletics site, or type the games in below.")
+    return parse_with_claude(data, IMAGE_TYPES[ext], team)

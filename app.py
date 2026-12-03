@@ -276,6 +276,7 @@ _OPEN_ENDPOINTS = {'login', 'logout', 'account', 'static', 'school_logo', 'schoo
 @app.before_request
 def staff_checks():
     """A login that was removed or turned off stops working at once, and a new or reset login must choose its own password first."""
+    _bx.refresh_sources()
     name = session.get('coach')
     if not name:
         return None
@@ -329,6 +330,20 @@ def _player_gate(c):
     abort(403)
 
 
+def _onramp_needed(program, username):
+    """Send a head coach to the setup page on login, once for each thing it newly needs from them (start, site, schedule)."""
+    try:
+        import onramp
+        key = onramp.attention_key(program)
+    except Exception as exc:
+        print(f'WARNING: setup check failed for {program}: {exc}')
+        return False
+    if not key or (store.list_coaches().get(username) or {}).get('setup_prompted') == key:
+        return False
+    store.set_coach_flag(username, 'setup_prompted', key)
+    return True
+
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     error = None
@@ -345,6 +360,9 @@ def login():
             _FAILS.pop(_key, None)
             session['coach'] = username
             plans.track('login', username, _prog)
+            _c = store.list_coaches().get(username) or {}
+            if not _safe_next(request.args.get('next')) and _c.get('role') == 'program' and _prog and _onramp_needed(_prog, username):
+                return redirect(url_for('team_setup', program=_prog))
             if not _safe_next(request.args.get('next')) and store.needs_first_upload(username):
                 return redirect(url_for('intake_bulk') + '?welcome=1')
             return redirect(_safe_next(request.args.get('next')) or url_for('dashboard'))
@@ -1059,7 +1077,20 @@ def team_dashboard(program):
         labels = {it['id']: it['label'] for _g, items in picker for it in items}
         pickers.append((side, {'picker': picker, 'metrics': team.goal_metric_options(side), 'selected': [labels.get(i, i) for i in ids]}))
     games_ok = plans.allowed(program, 'games')
-    return render_template('team_home.html', program=program, team_label=store.program_label(program), home=home, mode=mode, pickers=pickers, games_ok=games_ok,
+    setup_note = ''
+    if not is_assistant() and not is_demo_viewer():
+        try:
+            import onramp
+            _k, _s = onramp.attention_key(program), None
+            if not _k and onramp.request_of(program):
+                _s = onramp.state(program)['phase']
+            setup_note = {'start': 'Finish setting up your team: we read your roster, schedule, last four seasons and opponents from your athletics site.',
+                          'site': "Setup couldn't read your athletics site. Check the address.",
+                          }.get(_k) or ('Add your spring schedule so we can scout everyone on it.' if _k.startswith('schedule') else '') \
+                or ('Your team is being set up from your athletics site.' if _s in ('queued', 'running') else '')
+        except Exception as exc:
+            print(f'WARNING: setup note failed: {exc}')
+    return render_template('team_home.html', program=program, team_label=store.program_label(program), home=home, mode=mode, pickers=pickers, games_ok=games_ok, setup_note=setup_note,
                            can_edit=not is_demo_viewer(), can_sched=games_ok and not is_demo_viewer() and not is_assistant() and not is_player(),
                            is_admin=is_admin(), coach_key=session.get('coach') or '', msg=request.args.get('msg', '')[:200])
 
@@ -1079,18 +1110,131 @@ def team_sched_upload(program):
     frag = '#' + frag if frag else '#schedule'
     f = request.files.get('schedule_file')
     if not f or not f.filename:
-        return redirect(back + sep + 'msg=' + _q('Choose the schedule PDF first.') + frag)
-    data = f.read()
-    if not f.filename.lower().endswith('.pdf') or not data.startswith(b'%PDF'):
-        return redirect(back + sep + 'msg=' + _q('The schedule needs to be a PDF.') + frag)
+        return redirect(back + sep + 'msg=' + _q('Choose the schedule file first.') + frag)
     try:
-        games = _sched.parse_pdf(data)
+        games = _sched.parse_upload(f.filename, f.read(), store.program_label(program))
     except Exception as ex:
-        msg = str(ex) if isinstance(ex, ValueError) else "Couldn't read that PDF."
+        msg = str(ex) if isinstance(ex, ValueError) else "Couldn't read that file."
         return redirect(back + sep + 'msg=' + _q(msg) + frag)
     with github_sync.batch('Upload the season schedule'):
         n = _sched.save_upload(program, games, f.filename)
-    return redirect(back + sep + 'msg=' + _q(f'Schedule saved: {n} games.') + frag)
+    _onramp_opponents(program)
+    return redirect(back + sep + 'msg=' + _q(f'Schedule saved: {n} game{"s" if n != 1 else ""}.') + frag)
+
+
+# --- New program setup (onramp.py): read the program's athletics site, its last four springs and its opponents -------------------
+def _onramp_opponents(program):
+    """After a new schedule is saved, read the opponents on it (scouting) for a program set up through the onramp."""
+    import onramp
+    req = onramp.request_of(program)
+    if req and onramp.eligible(program) and req.get('site'):
+        onramp.request(program, req.get('label') or store.program_label(program), req.get('site'), req.get('level'),
+                       by=session.get('coach') or '', parts=('opponents',))
+        return True
+    return False
+
+
+@app.route('/team/<program>/setup', methods=['GET', 'POST'])
+@login_required
+@head_required
+def team_setup(program):
+    import onramp
+    import schedule as _sched
+    _team_ok(program)
+    if not onramp.eligible(program):
+        abort(404)
+    label = store.program_label(program)
+    err = None
+    if request.method == 'POST':
+        site = onramp.clean_site(request.form.get('site', ''))
+        level = request.form.get('level', '')
+        if not site:
+            err = 'Enter your athletics website, e.g. athletics.yourschool.edu'
+        elif level not in onramp.LEVELS:
+            err = 'Choose your level.'
+        else:
+            onramp.request(program, label, site, level, by=session.get('coach') or '')
+            return redirect(url_for('team_setup', program=program))
+    S = onramp.state(program)
+    req = S['req']
+    season = S['season']
+    games = [dict(g, dlabel=datetime.date.fromisoformat(g['date']).strftime('%a %b ') + str(int(g['date'][8:10])))
+             for g in _sched.load(program) if g['date'][:4] == str(season) and int(g['date'][5:7]) <= 7]
+    steps, busy, dots, prev = (S['st'].get('steps') or {}), S['phase'] in ('queued', 'running'), {}, True
+    for k, nxt in (('roster', 'stats'), ('stats', 'opponents'), ('opponents', None)):
+        cur = steps.get(k)
+        if busy and (not cur and prev or cur and not (nxt and steps.get(nxt))):
+            dots[k] = 'run'                      # the step being read right now
+        else:
+            dots[k] = ('ok' if cur.get('ok') else 'warn') if cur else ''
+        prev = bool(cur) and dots[k] != 'run'
+        if dots[k] == 'run':
+            prev = False
+    return render_template('team_setup.html', dots=dots, program=program, team_label=label, S=S, err=err, games=games, season=season,
+                           site=request.form.get('site') or req.get('site') or onramp.known_site(label),
+                           level=request.form.get('level') or req.get('level') or '', levels=onramp.LEVELS, msg=request.args.get('msg', '')[:200],
+                           photos_ok=_sched.can_read_images(), accept=','.join(_sched.UPLOAD_TYPES), is_admin=is_admin(),
+                           coach_key=session.get('coach') or '', first=bool(request.args.get('welcome')))
+
+
+@app.route('/team/<program>/setup/status')
+@login_required
+@head_required
+def team_setup_status(program):
+    import onramp
+    _team_ok(program)
+    S = onramp.state(program)
+    return jsonify({'phase': S['phase'], 'need_schedule': S['need_schedule'], 'steps': {k: v.get('msg', '') for k, v in (S['st'].get('steps') or {}).items()},
+                    'log': (S['st'].get('log') or [])[-1:]})
+
+
+@app.route('/team/<program>/setup/schedule', methods=['POST'])
+@login_required
+@head_required
+def team_setup_schedule(program):
+    """Step 4: the coach uploads the upcoming schedule (Excel, CSV, PDF or a photo) or types it in."""
+    from urllib.parse import quote
+    import onramp
+    import schedule as _sched
+    _team_ok(program)
+    if not onramp.eligible(program):
+        abort(404)
+    back = url_for('team_setup', program=program)
+    if request.form.get('form') == 'typed':
+        games, bad = [], 0
+        for i in range(int(request.form.get('rows', 0) or 0)):
+            g = {k: ' '.join(request.form.get(f'{k}_{i}', '').split()) for k in ('date', 'time', 'at', 'opp', 'loc')}
+            if not g['date'] and not g['opp']:
+                continue
+            try:
+                g['date'] = datetime.date.fromisoformat(g['date']).isoformat()
+            except ValueError:
+                bad += 1
+                continue
+            if not g['opp']:
+                bad += 1
+                continue
+            games.append({'date': g['date'], 'time': _sched._parse_time(g['time']), 'at': g['at'] if g['at'] in ('Home', 'Away', 'Neutral') else '',
+                          'opp': _sched._clean_opp(g['opp'])[:60], 'loc': g['loc'][:120], 'tournament': ''})
+        if not games:
+            return redirect(back + '?msg=' + quote('Enter at least one game with a date and an opponent.') + '#schedule')
+        source = 'typed in by the coach'
+        note = f' ({bad} row{"s" if bad != 1 else ""} without a date or opponent skipped)' if bad else ''
+    else:
+        f = request.files.get('schedule_file')
+        if not f or not f.filename:
+            return redirect(back + '?msg=' + quote('Choose the schedule file first.') + '#schedule')
+        try:
+            games = _sched.parse_upload(f.filename, f.read(), store.program_label(program))
+        except Exception as ex:
+            msg = str(ex) if isinstance(ex, ValueError) else "Couldn't read that file."
+            return redirect(back + '?msg=' + quote(msg) + '#schedule')
+        source, note = f.filename, ''
+    with github_sync.batch('Save the season schedule'):
+        n = _sched.save_upload(program, games, source)
+    scouting = _onramp_opponents(program)
+    return redirect(back + '?msg=' + quote(f'Schedule saved: {n} game{"s" if n != 1 else ""}{note}.'
+                                           + (' Your opponents are being read now.' if scouting else '')) + '#schedule')
 
 
 @app.route('/team/<program>/personal-bests')
@@ -3468,7 +3612,7 @@ def welcome_signup():
             plans.track('signup', u, pslug, email=f['email'])
             session.clear()
             session['coach'] = u
-            return redirect(url_for('intake_bulk') + '?welcome=1')
+            return redirect(url_for('team_setup', program=pslug, welcome=1))
     return render_template('site_signup.html', f=f, error=error, **marketing.context('signup'))
 
 
