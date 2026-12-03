@@ -348,7 +348,8 @@ def stored_season_raw(program, year):
 
 def update_roster(program, year, players):
     """Merges one season's roster lines (scrapers.sidearm.roster) into roster.json, matched to the box-score players by name.
-    Keeps jersey number, position, class, height, weight and B/T only. Returns (matched, unmatched)."""
+    Keeps jersey number, position, class, height, weight, B/T and the address of the roster headshot on the school's site (never
+    the image itself). Returns (matched, unmatched)."""
     import html as _h
     S = stored_season_raw(program, year)
     ids = set()
@@ -377,7 +378,8 @@ def update_roster(program, year, players):
             hit += 1
         R.setdefault(pid, {'name': _h.unescape(pl['name']), 'years': {}})['years'][str(year)] = {
             'num': re.sub(r'[^0-9]', '', pl.get('num') or ''), 'pos': pl.get('pos') or '', 'cls': pl.get('cls') or '',
-            'ht': re.sub(r'\s+', '', pl.get('ht') or '').replace("''", '"'), 'wt': pl.get('wt') or '', 'bt': pl.get('bt') or ''}
+            'ht': re.sub(r'\s+', '', pl.get('ht') or '').replace("''", '"'), 'wt': pl.get('wt') or '', 'bt': pl.get('bt') or '',
+            'photo': pl.get('photo') or ''}
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'w') as f:
         json.dump(R, f, separators=(',', ':'), sort_keys=True)
@@ -905,3 +907,46 @@ def games_between(program, start, end):
             if (not start or g['date'] >= start) and (not end or g['date'] < end):
                 out.append(g)
     return out
+
+
+# ------------------------------------------------------------------ roster headshots (shown from the school's own site)
+def photo_url(program, raw, width=400):
+    """Full address of a roster headshot ('/images/...' on the school's site, or an absolute image-server address)."""
+    if not raw:
+        return None
+    if raw.startswith('http'):
+        if 'cloudfront' in raw and 'sidearmdev.com' not in raw:
+            from urllib.parse import quote
+            return f'https://images.sidearmdev.com/resize?url={quote(raw, safe="")}&width={width}&type=webp'
+        return raw
+    site = (PROGRAMS.get(program) or {}).get('site')
+    return f'{site}{raw}?width={width}&quality=85' if site else None
+
+
+@cache.memo
+def _photo_index(program):
+    """{player id: newest roster headshot address} and {(last, first initial): [addresses]} for one program."""
+    by_id, by_li = {}, {}
+    for pid, v in roster(program).items():
+        for y in sorted(v.get('years') or {}, reverse=True):
+            ph = (v['years'][y] or {}).get('photo')
+            if ph:
+                by_id[pid] = ph
+                last, _, first = pid.partition('-')
+                by_li.setdefault((last, first[:1]), []).append(ph)
+                break
+    return by_id, by_li
+
+
+def photo_for(program, name):
+    """The newest roster headshot address for a player of this program, matched by name, or None."""
+    if not name or program not in PROGRAMS:
+        return None
+    by_id, by_li = _photo_index(program)
+    pid = player_id(name)
+    raw = by_id.get(pid)
+    if not raw:
+        last, _, first = pid.partition('-')
+        hit = by_li.get((last, first[:1])) or []
+        raw = hit[0] if len(hit) == 1 else None
+    return photo_url(program, raw)

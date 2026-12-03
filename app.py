@@ -440,6 +440,7 @@ import classyear as _classyear
 import scoutbio as _scoutbio
 app.jinja_env.globals['grad_label'] = _classyear.grad_label          # every class year on the site shows as '2027 Grad'
 app.jinja_env.globals['school_year'] = _scoutbio.school_year
+app.jinja_env.globals['roster_photo'] = _bx.photo_for            # roster headshot address on the school's own site (never stored)
 from section_info import info as _section_info
 app.jinja_env.globals['info'] = _section_info
 import hotzones
@@ -592,6 +593,7 @@ def _build_groups():
         _cs = classyear.player_state(p.get('program'), p.get('name'), (p.get('roster') or {}).get('class_year'), p.get('roster_ys'), p.get('grad_year'))
         p['class_now'], p['graduated'], p['class_note'], p['class_grad'] = _cs['label'], _cs['graduated'], _cs['note'], _cs['grad']
         p['has_photo'] = headshots.exists(slug)
+        p['school_photo'] = None if p['has_photo'] else _bx.photo_for(p.get('program'), p.get('name'))   # roster photo, shown from the school's site
         p['photo_v'] = int(os.path.getmtime(headshots.path(slug))) if p['has_photo'] else 0
         last, first = _split_name(p['name'])
         pos = _player_pos(p)
@@ -1429,7 +1431,7 @@ def _pitcher_page(slug, bio, public=False, token=None):
     import classyear
     _cs = classyear.player_state(bio.get('program'), bio.get('name'), (bio.get('roster') or {}).get('class_year'), bio.get('roster_ys'), bio.get('grad_year'))
     spring_war = None if public else _spring_war(_prog, 'p', slug)
-    return render_template('player_overview.html', spring_war=spring_war, class_now=_cs['grad'], class_grad=_cs['graduated'], ins=ins, wl=wl, arm_link=arm_link, armcare_url=__import__('armcare').URL, dr=_dr, public=public, photo_src=(url_for('public_share_photo', token=token) if public else None),
+    return render_template('player_overview.html', school_photo=(None if has_photo else _bx.photo_for(bio.get('program'), bio.get('name'))), spring_war=spring_war, class_now=_cs['grad'], class_grad=_cs['graduated'], ins=ins, wl=wl, arm_link=arm_link, armcare_url=__import__('armcare').URL, dr=_dr, public=public, photo_src=(url_for('public_share_photo', token=token) if public else None),
                            share=(None if public else _share_ctx('pitcher', slug, _prog)), share_team=store.program_label(_prog) if (public and _prog) else '',
                            can_retag=can_retag, retag_types=[l for l, _ in outings_mod.RETAG_TYPES], pr_ent=(None if public else prs.for_pitcher(slug)), b=b, bio=bio, slug=slug, css=css, hitter_url=hitter_url, roles=roles, has_photo=has_photo, badge=badge,
                            photo_v=int(os.path.getmtime(headshots.path(slug))) if has_photo else 0,
@@ -3065,9 +3067,11 @@ a{color:#6b7680;font-size:13px;} .ph{width:96px;height:96px;border-radius:50%;ob
 
 @app.template_global()
 def hphoto(bio):
-    """URL of a hitter's headshot (his own, or the shared one of his pitcher profile), or None."""
-    if not bio or not bio.get('photo_slug'):
+    """URL of a hitter's headshot (his own, or the shared one of his pitcher profile), else his roster photo on the school's site, or None."""
+    if not bio:
         return None
+    if not bio.get('photo_slug'):
+        return _bx.photo_for(bio.get('program'), bio.get('name'))
     if bio['photo_kind'] == 'player':
         return url_for('headshot', slug=bio['photo_slug'])
     return url_for('hitter_photo', key=bio['photo_slug'][2:])
