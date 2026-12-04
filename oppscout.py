@@ -1219,6 +1219,7 @@ def report(program, team, today=None):
         pass
     T = (S.get('totals') or {})
     return {'team': team, 'label': d['label'], 'site': d['site'], 'conf': d.get('conf'), 'level': d.get('level'), 'year': ly,
+            'conf_then': ((_site_cfg().get(team) or {}).get('conf_was') or {}).get(str(ly)) or d.get('conf'),
             'record': S.get('record'), 'conf_record': S.get('conf_record'), 'games': S.get('games') or [], 'env': E,
             'mode': mode, 'roster_season': (d.get('current_roster') or {}).get('season'), 'roster_read': (d.get('current_roster') or {}).get('read'),
             'roster_players': (d.get('current_roster') or {}).get('players'), 'updated': d.get('updated'),
@@ -1297,6 +1298,15 @@ def scheduled(program, today=None):
     return seen
 
 
+def _site_cfg():
+    """data/opponent_sites.json (the scraped opponents' site list)."""
+    try:
+        with open(SITES, encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
 def upcoming(program, today=None):
     """[{'team','label','next','n','record','ret_pa','ret_ip','mode','ready'}] for scheduled opponents we've read, next game first.
     ready is False when their site gave us no season stats yet (no report to open)."""
@@ -1318,12 +1328,20 @@ def upcoming(program, today=None):
             o['next'] = o['next'] or g['date']
         else:
             o['past'] += 1
+    try:
+        import boxscores as _bxs
+        ours = _norm((_bxs.PROGRAMS.get(program) or {}).get('conf') or '')
+    except Exception:
+        ours = ''
     rows = []
     for k, o in out.items():
+        # conference opponent: same conference as the program (data/sources.json 'conf'); None when the program's isn't recorded
+        o['in_conf'] = (_norm(D[k].get('conf') or '') == ours) if ours else None
         ly = _last_year(D[k])
         S = D[k]['seasons'][str(ly)] if ly else {}
         mode, _ = _status_mode(D[k], ly) if ly else ('estimated', None)
         o.update(year=ly, record=S.get('record'), conf_record=S.get('conf_record'), mode=mode, conf=D[k].get('conf'),
+                 conf_then=((_site_cfg().get(k) or {}).get('conf_was') or {}).get(str(ly)) or D[k].get('conf'),
                  roster_season=(D[k].get('current_roster') or {}).get('season'), ready=bool(ly))
         rows.append(o)
     return sorted(rows, key=lambda o: (o['next'] is None, o['next'] or '', o['label']))

@@ -1,5 +1,5 @@
 {
- "_about": "Opponents whose official athletics site (Sidearm) is read for scouting reports by scrapers/opponents.py: each season's cumulative stats page and the roster pages. Only teams on a program's schedule (data/schedules/<program>.json) are shown to that program. names = every spelling the schedules and box scores use for the team (matched without case or punctuation).",
+ "_about": "Opponents whose official athletics site (Sidearm) is read for scouting reports by scrapers/opponents.py: each season's cumulative stats page and the roster pages. Only teams on a program's schedule (data/schedules/<program>.json) are shown to that program. names = every spelling the schedules and box scores use for the team (matched without case or punctuation). conf_was = {season: conference} for a season played in a different conference (labels that season's conference record).",
  "cal_state_la": {
   "label": "Cal State LA",
   "site": "https://lagoldeneagles.com",
@@ -161,8 +161,8 @@
  "st_thomas": {
   "label": "St. Thomas",
   "site": "https://tommiesports.com",
-  "conf": "",
-  "level": "",
+  "conf": "Summit League",
+  "level": "D1",
   "names": [
    "St. Thomas",
    "The University of St. Thomas"
@@ -171,8 +171,8 @@
  "merrimack": {
   "label": "Merrimack",
   "site": "https://merrimackathletics.com",
-  "conf": "",
-  "level": "",
+  "conf": "MAAC",
+  "level": "D1",
   "names": [
    "Merrimack",
    "Merrimack College",
@@ -182,8 +182,8 @@
  "xavier": {
   "label": "Xavier",
   "site": "https://goxavier.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big East",
+  "level": "D1",
   "names": [
    "Xavier",
    "Xavier University"
@@ -192,8 +192,8 @@
  "unlv": {
   "label": "UNLV",
   "site": "https://unlvrebels.com",
-  "conf": "",
-  "level": "",
+  "conf": "Mountain West",
+  "level": "D1",
   "names": [
    "UNLV",
    "University of Nevada Las Vegas"
@@ -202,8 +202,8 @@
  "usc": {
   "label": "USC",
   "site": "https://usctrojans.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big Ten",
+  "level": "D1",
   "names": [
    "USC",
    "University of Southern California"
@@ -212,19 +212,22 @@
  "california_baptist": {
   "label": "California Baptist",
   "site": "https://cbulancers.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big West",
+  "level": "D1",
   "names": [
    "CBU",
    "California Baptist",
    "California Baptist University"
-  ]
+  ],
+  "conf_was": {
+   "2026": "WAC"
+  }
  },
  "ucla": {
   "label": "UCLA",
   "site": "https://uclabruins.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big Ten",
+  "level": "D1",
   "names": [
    "UCLA",
    "UCLA Bruins"
@@ -233,8 +236,8 @@
  "uc_riverside": {
   "label": "UC Riverside",
   "site": "https://gohighlanders.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big West",
+  "level": "D1",
   "names": [
    "UC Riverside"
   ]
@@ -242,8 +245,8 @@
  "san_diego": {
   "label": "San Diego",
   "site": "https://usdtoreros.com",
-  "conf": "",
-  "level": "",
+  "conf": "WCC",
+  "level": "D1",
   "names": [
    "San Diego",
    "University of San Diego"
@@ -252,8 +255,8 @@
  "uc_san_diego": {
   "label": "UC San Diego",
   "site": "https://ucsdtritons.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big West",
+  "level": "D1",
   "names": [
    "UC San Diego"
   ]
@@ -261,8 +264,8 @@
  "pepperdine": {
   "label": "Pepperdine",
   "site": "https://pepperdinewaves.com",
-  "conf": "",
-  "level": "",
+  "conf": "WCC",
+  "level": "D1",
   "names": [
    "Pepperdine",
    "Pepperdine University"
@@ -271,17 +274,20 @@
  "sacramento_state": {
   "label": "Sacramento State",
   "site": "https://hornetsports.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big West",
+  "level": "D1",
   "names": [
    "Sacramento State"
-  ]
+  ],
+  "conf_was": {
+   "2026": "WAC"
+  }
  },
  "csun": {
   "label": "CSUN",
   "site": "https://gomatadors.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big West",
+  "level": "D1",
   "names": [
    "CSUN"
   ]
@@ -289,8 +295,8 @@
  "fresno_state": {
   "label": "Fresno State",
   "site": "https://gobulldogs.com",
-  "conf": "",
-  "level": "",
+  "conf": "Mountain West",
+  "level": "D1",
   "names": [
    "Fresno State"
   ]
@@ -298,8 +304,8 @@
  "uc_irvine": {
   "label": "UC Irvine",
   "site": "https://ucirvinesports.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big West",
+  "level": "D1",
   "names": [
    "UC Irvine",
    "UCI"
@@ -308,8 +314,8 @@
  "uc_santa_barbara": {
   "label": "UC Santa Barbara",
   "site": "https://ucsbgauchos.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big West",
+  "level": "D1",
   "names": [
    "UC Santa Barbara",
    "University of California, Santa Barbara",
@@ -319,8 +325,8 @@
  "cal_state_fullerton": {
   "label": "Cal State Fullerton",
   "site": "https://fullertontitans.com",
-  "conf": "",
-  "level": "",
+  "conf": "Big West",
+  "level": "D1",
   "names": [
    "Cal State Fullerton",
    "California State University at Fullerton"
