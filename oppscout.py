@@ -573,13 +573,14 @@ def scheduled(program, today=None):
     seen = []
     for g in games:
         k = team_for(g.get('opp'))
-        if k and k in D and k not in seen:
+        if k and k in D and _last_year(D[k]) and k not in seen:
             seen.append(k)
     return seen
 
 
 def upcoming(program, today=None):
-    """[{'team','label','next','n','record','ret_pa','ret_ip','mode'}] for scheduled opponents with stats, next game first."""
+    """[{'team','label','next','n','record','ret_pa','ret_ip','mode','ready'}] for scheduled opponents we've read, next game first.
+    ready is False when their site gave us no season stats yet (no report to open)."""
     today = (today or datetime.date.today()).isoformat()
     try:
         import schedule as sched
@@ -604,7 +605,7 @@ def upcoming(program, today=None):
         S = D[k]['seasons'][str(ly)] if ly else {}
         mode, _ = _status_mode(D[k], ly) if ly else ('estimated', None)
         o.update(year=ly, record=S.get('record'), conf_record=S.get('conf_record'), mode=mode, conf=D[k].get('conf'),
-                 roster_season=(D[k].get('current_roster') or {}).get('season'))
+                 roster_season=(D[k].get('current_roster') or {}).get('season'), ready=bool(ly))
         rows.append(o)
     return sorted(rows, key=lambda o: (o['next'] is None, o['next'] or '', o['label']))
 

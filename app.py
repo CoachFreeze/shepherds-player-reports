@@ -2629,6 +2629,13 @@ def team_scouting(program):
         o['initials'] = ''.join(w[0] for w in o['label'].split()[:3]).upper()
     import umpire
     season_opps = oppscout.upcoming(program)
+    by = _tracked_by_team(program)
+    folded = set()
+    for o in season_opps:
+        o['trk'] = _tracked_for(program, o['team'], by)
+        if o['trk']:
+            folded |= set(o['trk']['slugs'])
+    opps = [o for o in opps if o['slug'] not in folded]       # shown inside their season card instead
     for o in season_opps:
         o['logo'] = _opp_logo_url(program, store.slugify(o['sched_name']) or o['team'], o['sched_name'])
         o['initials'] = ''.join(w[0] for w in o['label'].split()[:3]).upper()
@@ -2656,9 +2663,46 @@ def team_scouting_season(program, team):
         gm['pretty'] = d.strftime('%a %b %-d')
     for gm in R['vs_games']:
         gm['pretty'] = _dt_mod.date.fromisoformat(gm['date']).strftime('%b %-d')
-    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R,
+    T = _tracked_for(program, team)
+    if T:
+        hi, pi = oppscout._Index(T['hitters']), oppscout._Index(T['pitchers'])
+        seen = set()
+        for x in R['hitters']:
+            x['trk'] = hi.get(x['name'])
+            if x['trk']:
+                seen.add(id(x['trk']))
+        for x in R['pitchers']:
+            x['trk'] = pi.get(x['name'])
+            if x['trk']:
+                seen.add(id(x['trk']))
+        T['extra_h'] = [x for x in T['hitters'] if id(x) not in seen]
+        T['extra_p'] = [x for x in T['pitchers'] if id(x) not in seen]
+    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T,
                            logo=_opp_logo_url(program, store.slugify(name) or team, name),
                            box_ok=plans.allowed(program, 'games') and _bx.has(program))
+
+
+def _tracked_by_team(program):
+    """{opponent_sites key: [tracked opponent dicts]}: the teams this program has tracked pitches against in its own games and
+    scrimmages (uploaded CSVs), matched to the schools the season reports read. A team entered under two spellings has two."""
+    out = {}
+    for o in scouting.opponents(program).values():
+        k = oppscout.team_for(o['label'])
+        if k:
+            out.setdefault(k, []).append(o)
+    return out
+
+
+def _tracked_for(program, team, by=None):
+    """The tracked hitters and pitchers against one season-report team, merged across spellings, or None."""
+    os_ = (by if by is not None else _tracked_by_team(program)).get(team)
+    if not os_:
+        return None
+    main = max(os_, key=lambda o: len(o['hitters']) + len(o['pitchers']))
+    return {'slug': main['slug'], 'label': main['label'], 'slugs': [o['slug'] for o in os_],
+            'hitters': [dict(x, opp=o['slug']) for o in os_ for x in o['hitters']],
+            'pitchers': [x for o in os_ for x in o['pitchers']],
+            'dates': sorted({d for o in os_ for d in o['dates']})}
 
 
 def _scout_opp(program, opp):

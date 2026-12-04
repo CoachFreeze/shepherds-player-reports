@@ -5,6 +5,9 @@ file and the logo library take them unchanged.
 Only public pages are read, politely: one request at a time, a pause between requests, a clear User-Agent, and only the pages
 that changed since the last run (new box scores; the roster and schedule once per run).
 """
+import base64
+import gzip
+import json
 import re
 import time
 from urllib.parse import urljoin, urlparse, parse_qs, unquote, quote
@@ -204,9 +207,16 @@ def _num(v):
 
 def stats_page(site, sport_path, year):
     """{'record', 'bat', 'pit', 'fld', 'conf_bat', 'conf_pit', 'games', 'totals'} from the season's cumulative stats page
-    (the older Sidearm layout every one of these schools uses). Player rows carry 'name' ('Last, First'), 'num', 'link' and every
+    (the older Sidearm layout; sites whose stats page frames WMT Stats are read from there). Player rows carry 'name' ('Last, First'), 'num', 'link' and every
     column under its own header; 'a-b' columns (GP-GS, SB-ATT, W-L, APP-GS) are split into two numbers."""
     html = fetch(f'{site}/sports/{sport_path}/stats/{year}')
+    if 'Individual Overall Batting Statistics' not in html:
+        m = re.search(r'wmt\.games/[\w-]+/stats/season/(\d+)', html)
+        if m:
+            return wmt_stats(m.group(1))
+        c = _nuxt_cumulative(html)
+        if c:
+            return _nuxt_stats(c)
     d = _soup(html)
     out = {'record': None, 'totals': {}, 'games': []}
     m = re.search(r'\((\d+-\d+(?:-\d+)?)[^)]*\)', _txt(d.find('title')) + ' ' + ' '.join(_txt(h) for h in d.find_all(['h1', 'h2'])[:6]))
@@ -260,6 +270,210 @@ def stats_page(site, sport_path, year):
             r['link'] = urlparse(link.get('href')).path if link is not None else ''
             rows.append(r)
         out[key] = rows
+    return out
+
+
+# ------------------------------------------------------------------ the newer Sidearm stats page (a Nuxt app: the numbers ride in its payload)
+def nuxt_payload(html):
+    """The page's __NUXT_DATA__ payload with its index references resolved, or None."""
+    m = re.search(r'<script[^>]*id="__NUXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        return None
+    try:
+        d = json.loads(m.group(1))
+    except ValueError:
+        return None
+    memo = {}
+
+    def r(i):
+        if not isinstance(i, int) or i < 0 or i >= len(d):
+            return i
+        if i in memo:
+            return memo[i]
+        v = d[i]
+        if isinstance(v, list):
+            if v and isinstance(v[0], str) and v[0] in ('Reactive', 'ShallowReactive', 'Ref', 'ShallowRef', 'EmptyRef', 'Set', 'Map', 'NuxtError'):
+                memo[i] = None
+                memo[i] = r(v[1]) if len(v) > 1 else None
+                return memo[i]
+            out = []
+            memo[i] = out
+            out.extend(r(j) for j in v)
+            return out
+        if isinstance(v, dict):
+            out = {}
+            memo[i] = out
+            for k, j in v.items():
+                out[k] = r(j)
+            return out
+        memo[i] = v
+        return v
+    return r(0)
+
+
+def _nuxt_cumulative(html):
+    root = nuxt_payload(html) or {}
+    cs = (((root.get('pinia') or {}).get('statsSeason') or {}).get('cumulativeStats')) or {}
+    return next((v for v in cs.values() if isinstance(v, dict) and v.get('overallIndividualStats')), None)
+
+
+_NX_BAT = [('gamesPlayed', 'GP'), ('gamesStarted', 'GS'), ('battingAverage', 'AVG'), ('ops', 'OPS'), ('atBats', 'AB'), ('runs', 'R'),
+           ('hits', 'H'), ('doubles', '2B'), ('triples', '3B'), ('homeRuns', 'HR'), ('runsBattedIn', 'RBI'), ('totalBases', 'TB'),
+           ('sluggingPercentage', 'SLG%'), ('walks', 'BB'), ('hitByPitch', 'HBP'), ('strikeouts', 'SO'), ('groundedIntoDoublePlay', 'GDP'),
+           ('onBasePercentage', 'OB%'), ('sacrificeFlies', 'SF'), ('sacrificeHits', 'SH'), ('stolenBases', 'SB'), ('stolenBasesAttemps', 'ATT')]
+_NX_PIT = [('earnedRunAverage', 'ERA'), ('whip', 'WHIP'), ('wins', 'W'), ('losses', 'L'), ('appearances', 'APP'), ('gamesStarted', 'GS'),
+           ('gamesCompleted', 'CG'), ('shutouts', 'SHO'), ('saves', 'SV'), ('inningsPitched', 'IP'), ('hitsAllowed', 'H'), ('runsAllowed', 'R'),
+           ('earnedRunsAllowed', 'ER'), ('walksAllowed', 'BB'), ('strikeouts', 'SO'), ('doublesAllowed', '2B'), ('triplesAllowed', '3B'),
+           ('homeRunsAllowed', 'HR'), ('opponentsAtBats', 'AB'), ('opponentsBattingAverage', 'B/AVG'), ('wildPitches', 'WP'),
+           ('hitBatters', 'HBP'), ('balks', 'BK'), ('sacrificeFliesAllowed', 'SFA'), ('sacrificeHitsAllowed', 'SHA')]
+_NX_FLD = [('gamesPlayed', 'GP'), ('totalChances', 'C'), ('putouts', 'PO'), ('assists', 'A'), ('errors', 'E'), ('fieldingPercentage', 'FLD%'),
+           ('doublePlays', 'DP'), ('stolenBasesAgainst', 'SBA'), ('caughtStealingBy', 'CSB'), ('passedBalls', 'PB'), ('catchersInterference', 'CI')]
+
+
+def _nx_rows(rows, cols, key, out):
+    """Player lines in stats_page's shape; Totals and Opponents go to out['totals'][key]."""
+    lines = []
+    for p in rows or []:
+        if not isinstance(p, dict):
+            continue
+        r = {lab: _num(v) if isinstance(v, str) else (v if isinstance(v, (int, float)) else None) for k, lab in cols for v in [p.get(k)]}
+        nm = (p.get('playerName') or '').strip()
+        if p.get('isAFooterStat'):
+            if nm in ('Totals', 'Opponents'):
+                out['totals'].setdefault(key, {})['team' if nm == 'Totals' else 'opp'] = r
+            continue
+        if not nm:
+            continue
+        r.update(name=nm, num=str(p.get('playerUniform') or ''), link=urlparse(p.get('playerUrl') or '').path)
+        lines.append(r)
+    return lines
+
+
+def _nuxt_stats(c):
+    """stats_page's shape from the newer Sidearm stats page's cumulativeStats payload."""
+    out = {'record': None, 'totals': {}, 'games': []}
+    m = re.match(r'\s*(\d+-\d+(?:-\d+)?)', str(c.get('record') or ''))
+    out['record'] = m.group(1) if m else None
+    for part, pre in (('individualStats', ''), ('individualStatsConference', 'conf_')):
+        I = (c.get('overallIndividualStats') or {}).get(part) or {}
+        for k, cols, key in (('individualHittingStats', _NX_BAT, 'bat'), ('individualPitchingStats', _NX_PIT, 'pit'),
+                             ('individualFieldingStats', _NX_FLD, 'fld')):
+            if pre and key == 'fld':
+                continue
+            rows = _nx_rows(I.get(k), cols, pre + key, out)
+            if rows:
+                out[pre + key] = rows
+    for g in (c.get('gameByGameStats') or {}).get('ourGameByGameStats') or []:
+        if not isinstance(g, dict) or g.get('isAFooterStat') or not g.get('date') or not g.get('winOrLoss'):
+            continue
+        out['games'].append({'Date': str(g['date']), 'Loc': (g.get('homeOrAway') or '').strip().lower(), 'Opponent': (g.get('opponent') or '').strip(),
+                             'W/L': g['winOrLoss'], 'Score': f"{g.get('ourScore')}-{g.get('opponentScore')}"})
+    return out
+
+
+# ------------------------------------------------------------------ the newer sites' stats (WMT Stats, shown in a frame from wmt.games)
+WMT_API = 'https://wmt.games/proxy-api/teams/{}/season'
+_WMT_LABEL = {'K': 'SO'}                    # batting strikeouts are 'K' there, 'SO' on the older pages
+
+
+def _wmt_val(v):
+    if isinstance(v, (int, float)) or v is None:
+        return v
+    return _num(re.sub(r'\s*-\s*', '-', str(v)))
+
+
+def _wmt_rows(table, key):
+    """(rows, totals) from one WMT table, in stats_page's shape."""
+    head = [(h.get('key'), _WMT_LABEL.get(h.get('label'), h.get('label'))) for h in table.get('head') or []]
+    rows = []
+    for cells in table.get('body') or []:
+        r, by = {}, {c.get('key'): c for c in cells}
+        for k, lab in head:
+            c = by.get(k)
+            if c is None:
+                continue
+            v = c.get('value')
+            if k == 'name':
+                r['name'] = str(v or '').strip()
+            elif k == 'jersey':
+                r['num'] = str(v or '').strip()
+            else:
+                v = _wmt_val(v)
+                if re.fullmatch(r'[A-Z/%]+-[A-Z/%]+', lab or '') and isinstance(v, str) and re.fullmatch(r'\d+-\d+', v):
+                    a_, b_ = lab.split('-')
+                    x, y = v.split('-')
+                    r[a_], r[b_] = int(x), int(y)
+                else:
+                    r[lab] = v
+        if key == 'pit' and 'AB' not in r and isinstance(r.get('BF'), int):
+            r['AB'] = max(0, r['BF'] - sum(r.get(k) or 0 for k in ('BB', 'HBP', 'SFA', 'SHA')))
+        if r.get('name'):
+            r['link'] = ''
+            rows.append(r)
+    totals = {}
+    for cells in table.get('footer') or []:
+        vals = [c.get('value') for c in cells]
+        if not vals or vals[0] not in ('Totals', 'Opponents'):
+            continue
+        r = {}
+        for (k, lab), v in zip([h for h in head if h[0] not in ('jersey', 'name')], vals[1:]):
+            v = _wmt_val(v)
+            if re.fullmatch(r'[A-Z/%]+-[A-Z/%]+', lab or '') and isinstance(v, str) and re.fullmatch(r'\d+-\d+', v):
+                a_, b_ = lab.split('-')
+                x, y = v.split('-')
+                r[a_], r[b_] = int(x), int(y)
+            else:
+                r[lab] = v
+        if key == 'pit' and 'AB' not in r and isinstance(r.get('BF'), int):
+            r['AB'] = max(0, r['BF'] - sum(r.get(k) or 0 for k in ('BB', 'HBP', 'SFA', 'SHA')))
+        totals['team' if vals[0] == 'Totals' else 'opp'] = r
+    return rows, totals
+
+
+def wmt_stats(team_id):
+    """stats_page's shape from a WMT Stats team season (the JSON the wmt.games stats frame reads). Names stay 'First Last'.
+    No conference splits there: the conference record comes from the games marked '*'."""
+    raw = json.loads(fetch(WMT_API.format(team_id)))
+    if isinstance(raw, dict) and '__gz' in raw:
+        raw = json.loads(gzip.decompress(base64.b64decode(raw['__gz'])))
+    out = {'record': None, 'totals': {}, 'games': []}
+    t = raw.get('team') or {}
+    if t.get('wins') is not None:
+        out['record'] = f"{t['wins']}-{t['losses']}" + (f"-{t['ties']}" if t.get('ties') else '')
+
+    def node(tabs, *path):
+        for name in path:
+            tabs = next((x for x in tabs or [] if (x.get('title') or '').lower() == name), None)
+            if tabs is None:
+                return None
+            if name != path[-1]:
+                tabs = tabs.get('children')
+        return ((tabs or {}).get('tables') or [None])[0]
+    for key, title in (('bat', 'batting'), ('pit', 'pitching'), ('fld', 'fielding')):
+        tb = node(raw.get('tabs'), 'individual', 'overall', title)
+        if tb:
+            out[key], tot = _wmt_rows(tb, key)
+            if tot:
+                out['totals'][key] = tot
+    tb = node(raw.get('tabs'), 'game by game', 'hitting')
+    cw = cl = 0
+    for cells in (tb or {}).get('body') or []:
+        by = {c.get('key'): c.get('value') for c in cells}
+        opp = str(by.get('opponent') or '').strip()
+        loc = ''
+        m = re.match(r'(at|vs\.?)\s+', opp)
+        if m:
+            loc, opp = ('at' if m.group(1) == 'at' else 'vs'), opp[m.end():]
+        m = re.match(r'([WLT])\s*(\d+)\s*-\s*(\d+)', str(by.get('result') or ''))
+        if not m or not by.get('gameDate'):
+            continue
+        out['games'].append({'Date': str(by['gameDate']), 'Loc': loc, 'Opponent': opp, 'W/L': m.group(1),
+                             'Score': f'{m.group(2)}-{m.group(3)}'})
+        if opp.endswith('*'):
+            cw += m.group(1) == 'W'
+            cl += m.group(1) == 'L'
+    if cw or cl:
+        out['totals']['conf_pit'] = {'team': {'W': cw, 'L': cl}}
     return out
 
 
