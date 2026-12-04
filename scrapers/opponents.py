@@ -119,6 +119,58 @@ def _roster(cfg, year, log):
     return season, [{k: (p.get(k) or '') for k in keep} for p in players if p.get('name')]
 
 
+# ------------------------------------------------------------------ trend snapshots: each player's season totals, one per day
+SNAP_BAT = ('GP', 'AB', 'H', '2B', '3B', 'HR', 'BB', 'HBP', 'SF', 'SH', 'SO', 'SB', 'ATT', 'R', 'RBI')
+SNAP_PIT = ('APP', 'GS', 'outs', 'H', 'R', 'ER', 'BB', 'HBP', 'SO', 'HR', 'AB', 'SFA', 'SHA', 'WP')
+SNAP_DAYS = 70                            # long enough for "the last two weeks" (or a month) all season
+
+
+def _outs(ip):
+    w, _, f = str(ip if ip is not None else '').partition('.')
+    try:
+        return int(w or 0) * 3 + int((f or '0')[:1])
+    except ValueError:
+        return 0
+
+
+def _snap_rows(rows, cols):
+    out = {}
+    for r in rows or []:
+        if not r.get('name'):
+            continue
+        v = [(_outs(r.get('IP')) if c == 'outs' else r.get(c)) for c in cols]
+        out[r['name']] = [x if isinstance(x, (int, float)) else 0 for x in v]
+    return out
+
+
+def snapshot(old, seasons, today=None):
+    """{year: [{'d': date, 'g': games, 'b': {name: [SNAP_BAT...]}, 'p': {name: [SNAP_PIT...]}}]}: the newest season's player totals
+    as read today, added only when its game count changed (so a quiet day or a re-read adds nothing; a second read the same day
+    replaces that day's). oppscout.trend subtracts an older one to get each player's line over the last couple of weeks."""
+    today = today or datetime.date.today()
+    snaps = {y: list(v) for y, v in (old or {}).items()}
+    if not seasons:
+        return snaps
+    y = max(seasons, key=int)
+    S = seasons[y]
+    g = len(S.get('games') or [])
+    last = max((x.get('date') or '' for x in S.get('games') or []), default='')
+    in_season = last >= (today - datetime.timedelta(days=21)).isoformat()      # a finished season needs no trend
+    L = snaps.setdefault(y, [])
+    if g and in_season and (not L or L[-1]['g'] != g):
+        snap = {'d': today.isoformat(), 'g': g, 'b': _snap_rows(S.get('bat'), SNAP_BAT), 'p': _snap_rows(S.get('pit'), SNAP_PIT)}
+        if L and L[-1]['d'] == snap['d']:
+            L[-1] = snap
+        else:
+            L.append(snap)
+    cut = (today - datetime.timedelta(days=SNAP_DAYS)).isoformat()
+    for k in list(snaps):
+        snaps[k] = [s_ for s_ in snaps[k] if s_['d'] >= cut]
+        if not snaps[k]:
+            del snaps[k]
+    return snaps
+
+
 def update(key, cfg, years, log=print):
     """Reads one team's site and writes data/opponents/<key>.json. Seasons the site can't give keep their stored copy."""
     path = os.path.join(OUT_DIR, key + '.json')
@@ -143,13 +195,16 @@ def update(key, cfg, years, log=print):
             out['rosters'][str(season)] = {'players': players, 'read': datetime.date.today().isoformat()}
         out['current_roster'] = {'season': season, 'players': len(players), 'read': datetime.date.today().isoformat()}
         log(f'  current roster: {season} season, {len(players)} players' + ('' if players else ' (page posted, no players listed yet)'))
+    snaps = snapshot(old.get('snaps'), out['seasons'])
+    if snaps:
+        out['snaps'] = snaps
     keep_years = sorted(out['seasons'])[-3:]
     out['seasons'] = {y: out['seasons'][y] for y in keep_years}
     out['rosters'] = {y: v for y, v in out['rosters'].items() if int(y) >= int(keep_years[0] if keep_years else 0)}
     out['updated'] = datetime.date.today().isoformat()
     def same(a, b):
         strip = lambda d: json.dumps({'s': d.get('seasons'), 'r': {y: v.get('players') for y, v in (d.get('rosters') or {}).items()},
-                                      'c': (d.get('current_roster') or {}).get('season')}, sort_keys=True)
+                                      'c': (d.get('current_roster') or {}).get('season'), 'n': d.get('snaps')}, sort_keys=True)
         return strip(a) == strip(b)
     if old and same(out, old):
         log('  no change')

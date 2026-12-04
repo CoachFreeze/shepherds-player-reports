@@ -146,6 +146,36 @@ def _roster_from(html):
                     'ht': re.sub(r'^Height\s*', '', _txt(q(c, 's-person-details__bio-stats-person-season'))),
                     'wt': re.sub(r'^Weight\s*', '', _txt(q(c, 's-person-details__bio-stats-person-weight'))), 'bt': '', 'link': _bio_link(c),
                     'photo': _nuxt_photo(c)})
+    if out:
+        return out
+    return _wmt_roster(html)
+
+
+def _wmt_roster(html):
+    """Players from the WMT-built sites (UCLA and others), whose roster rides in the page's Nuxt payload."""
+    root = nuxt_payload(html) or {}
+    data = root.get('data') if isinstance(root, dict) else None
+    L = next((v for k, v in (data or {}).items() if k.endswith('-players-list') and isinstance(v, list)), None) or []
+    out = []
+    for p in L:
+        if not isinstance(p, dict):
+            continue
+        pl = p.get('player') or {}
+        name = (pl.get('full_name') or f"{pl.get('first_name') or ''} {pl.get('last_name') or ''}").strip()
+        if not name:
+            continue
+        ft, inch = p.get('height_feet') or pl.get('height_feet'), p.get('height_inches') or pl.get('height_inches')
+        bt = next((str(f.get('value') or '') for f in p.get('profile_field_values') or []
+                   if isinstance(f, dict) and ((f.get('profile_field') or {}).get('name') or '').upper() in ('B/T', 'BATS/THROWS')), '')
+        ph = p.get('photo') or {}
+        sizes = [x.strip().rsplit(' ', 1) for x in (ph.get('srcset') or '').split(',') if x.strip()]
+        sizes = sorted((int(w[:-1]), u) for u, w in sizes if w.endswith('w') and w[:-1].isdigit())
+        photo = sizes[0][1] if sizes else (ph.get('url') or '')                # the smallest size the site publishes
+        out.append({'name': name, 'num': str(p.get('jersey_number_label') or p.get('jersey_number') or ''),
+                    'pos': ((p.get('player_position') or pl.get('player_position') or {}).get('abbreviation') or ''),
+                    'cls': ((p.get('class_level') or {}).get('abbreviation') or ''),
+                    'ht': f'{ft}-{inch or 0}' if ft else '', 'wt': str(p.get('weight') or pl.get('weight') or ''),
+                    'bt': bt, 'link': p.get('relative_url') or '', 'photo': urlparse(photo).path if photo else ''})
     return out
 
 
