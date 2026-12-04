@@ -1,6 +1,6 @@
 # ShepSavant: notes for Claude Code
 
-Flask + Jinja app (Baseball Savant-style player and team pages for college programs), deployed on Render from `main`.
+Flask + Jinja app (Baseball Savant-style player and team pages for college programs), deployed on Render from `main`, at https://dugouttracer.shepherdsbaseball.org (DEPLOY.md section 5).
 Render auto-deploys every push to `main`, so **never push straight to main**: work on a branch, push it, and let the owner merge.
 
 **Before making changes, read `docs/project-history.md` and `docs/data-sources-and-licensing.md`.**
