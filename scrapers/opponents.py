@@ -7,6 +7,9 @@ athletics site and store
     B/T, previous school, the bio link the stats page uses, and the address of the roster headshot on the school's site; no
     hometowns, high schools, and no image files)
 
+  * every game's pitching lines from its box scores (who pitched, in order, with outs, pitches, earned runs and batters
+    faced), for the starting rotation, rest and bullpen use                                           ('usage' in the same file)
+
 oppscout.py turns these into the scouting reports. Usage (from the repo root):
     python -m scrapers.opponents                  # every opponent on any program's schedule
     python -m scrapers.opponents --team westmont  # one team (repeatable)
@@ -170,7 +173,97 @@ def snapshot(old, seasons, today=None):
     return snaps
 
 
-def update(key, cfg, years, log=print):
+# ------------------------------------------------------------------ pitcher usage: each game's pitching lines from its box score
+MAX_NEW_BOX = 120          # box scores read per team per run at most; a first run fills in over a few runs
+BOX_REFRESH_DAYS = 3       # a recent game is re-read (sites fix box scores for a day or two)
+
+
+def _box_pitching(raw, key, cfg):
+    """{'d', 'opp', 'home', 'p': [[name, outs, pitches, ER, BF, decision]]} for this team's pitchers in one box score (the starter
+    first, as box scores list them), or None."""
+    title = raw.get('title') or ''
+    m = re.search(r'\b(vs\.?|at)\s+(.+?)\s+on\s+(\d{1,2})/(\d{1,2})/(\d{4})', title)
+    if not m:
+        return None
+    opp, date = m.group(2).strip(), datetime.date(int(m.group(5)), int(m.group(3)), int(m.group(4))).isoformat()
+    import oppscout
+    norm = oppscout._norm
+    mine = {norm(x) for x in [cfg.get('label') or ''] + list(cfg.get('names') or [])} - {''}
+    tabs = [(lab, rows) for lab, rows in raw.get('tables') or []
+            if rows and rows[0] and rows[0][0] in ('Player', 'Pitcher', 'Pitchers', 'Name') and 'IP' in rows[0] and ' - ' in lab]
+    if len(tabs) < 2:
+        return None
+    who = lambda lab: lab.split(' - ')[0].strip()
+    ours = next((t for t in tabs if norm(who(t[0])) in mine or oppscout.team_for(who(t[0])) == key), None)
+    if ours is None:                       # the table that isn't the opponent named in the title
+        o = norm(opp)
+        rest = [t for t in tabs if not (norm(who(t[0])) and (norm(who(t[0])) in o or o in norm(who(t[0]))))]
+        ours = rest[0] if len(rest) == 1 else None
+    if ours is None:
+        return None
+    hdr = ours[1][0]
+    col = lambda r, c: r[hdr.index(c)] if c in hdr and hdr.index(c) < len(r) else ''
+    num = lambda v: int(v) if str(v).strip().isdigit() else 0
+    lines = []
+    for r in ours[1][1:]:
+        nm = r[0] if r else ''
+        if not nm or nm.strip().lower().startswith('total'):
+            continue
+        dm = re.search(r'\((W|L|S|SV)\b', nm)
+        nm = re.sub(r'\s*\(.*?\)\s*', ' ', nm).strip()
+        lines.append([nm, _outs(col(r, 'IP')), num(col(r, 'NP') or col(r, 'PC') or col(r, '#P')), num(col(r, 'ER')), num(col(r, 'BF')),
+                      (dm.group(1)[:1] if dm else '')])
+    if not lines:
+        return None
+    return {'d': date, 'opp': opp, 'home': m.group(1).startswith('vs'), 'p': lines}
+
+
+def usage(key, cfg, years, old, log=print):
+    """{year: [game]} with every finished game's pitching lines, oldest first. Games already stored are kept (a recent one is
+    re-read); at most MAX_NEW_BOX new box scores are read per run."""
+    out = {y: list(v) for y, v in (old or {}).items()}
+    recent = (datetime.date.today() - datetime.timedelta(days=BOX_REFRESH_DAYS)).isoformat()
+    budget = MAX_NEW_BOX
+    for y in years:
+        try:
+            L = sidearm.season_links(cfg['site'], cfg.get('sport', 'baseball'), y)['links']
+        except Exception as e:
+            log(f'  {y} box scores: not available ({e})')
+            continue
+        have = {g['id']: g for g in out.get(str(y)) or []}
+        games, new = [], 0
+        for link in L:
+            bid = sidearm.box_id(link)
+            if not bid:
+                continue
+            g = have.get(bid)
+            if g and g['d'] < recent:
+                games.append(g)
+                continue
+            if budget <= 0:
+                if g:
+                    games.append(g)
+                continue
+            budget -= 1
+            try:
+                raw = sidearm.extract_page(sidearm.fetch(link if link.startswith('http') else cfg['site'] + link))
+                ng = _box_pitching(raw, key, cfg)
+            except Exception as e:
+                log(f'  could not read box score {bid}: {e}')
+                ng = None
+            if ng:
+                ng['id'] = bid
+                games.append(ng)
+                new += 1
+            elif g:
+                games.append(g)
+        if games:
+            out[str(y)] = sorted(games, key=lambda g: (g['d'], int(g['id']) if str(g['id']).isdigit() else 0))
+        log(f'  {y} box scores: {len(L)} on the site, {len(games)} with pitching lines, {new} read now')
+    return out
+
+
+def update(key, cfg, years, log=print, box=True):
     """Reads one team's site and writes data/opponents/<key>.json. Seasons the site can't give keep their stored copy."""
     path = os.path.join(OUT_DIR, key + '.json')
     try:
@@ -194,6 +287,12 @@ def update(key, cfg, years, log=print):
             out['rosters'][str(season)] = {'players': players, 'read': datetime.date.today().isoformat()}
         out['current_roster'] = {'season': season, 'players': len(players), 'read': datetime.date.today().isoformat()}
         log(f'  current roster: {season} season, {len(players)} players' + ('' if players else ' (page posted, no players listed yet)'))
+    if box:
+        U = usage(key, cfg, years, old.get('usage'), log)
+        if U:
+            out['usage'] = {y: v for y, v in U.items() if int(y) >= min(years)}
+    elif old.get('usage'):
+        out['usage'] = old['usage']
     snaps = snapshot(old.get('snaps'), out['seasons'])
     if snaps:
         out['snaps'] = snaps
@@ -203,7 +302,8 @@ def update(key, cfg, years, log=print):
     out['updated'] = datetime.date.today().isoformat()
     def same(a, b):
         strip = lambda d: json.dumps({'s': d.get('seasons'), 'r': {y: v.get('players') for y, v in (d.get('rosters') or {}).items()},
-                                      'c': (d.get('current_roster') or {}).get('season'), 'n': d.get('snaps')}, sort_keys=True)
+                                      'c': (d.get('current_roster') or {}).get('season'), 'n': d.get('snaps'), 'u': d.get('usage')},
+                                     sort_keys=True)
         return strip(a) == strip(b)
     if old and same(out, old):
         log('  no change')
@@ -218,6 +318,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--team', action='append', help='only this team key from data/opponent_sites.json (repeatable)')
     ap.add_argument('--years', type=int, nargs='+', help='seasons to read (default: the last two)')
+    ap.add_argument('--no-box', action='store_true', help="skip reading box scores for pitcher usage")
     a = ap.parse_args(argv)
     S = sites()
     keys = a.team or sorted(scheduled_teams())
@@ -230,7 +331,7 @@ def main(argv=None):
             continue
         print(f"{S[k]['label']} ({S[k]['site']})")
         try:
-            update(k, S[k], years)
+            update(k, S[k], years, box=not a.no_box)
         except Exception as e:
             ok = False
             print(f'  FAILED: {e}')

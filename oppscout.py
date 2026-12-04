@@ -203,8 +203,32 @@ def pit_line(r, E):
     return x
 
 
+# Small samples: before a rate is ranked for a tag, it is pulled toward the pool's average by this many PA (hitters) or batters faced
+# (pitchers), roughly where each stat becomes half skill, half noise (published stabilization research; strikeout and walk rates
+# settle fast, batting average on balls in play and home runs allowed very slowly). A 45-PA hitter's 30% K rate is mostly noise;
+# a 200-PA hitter's is mostly him. The numbers shown on the page stay his real ones.
+BALLAST_H = {'K%': 60, 'BB%': 120, 'ISO': 160}
+BALLAST_P = {'K%': 70, 'BB%': 170, 'HR9': 1000, 'OAVG': 900}
+
+
+def _mean(lines, k, n_key):
+    vals = [(x[k], x[n_key]) for x in lines if x.get(k) is not None and x[n_key]]
+    tot = sum(n for _, n in vals)
+    return sum(v * n for v, n in vals) / tot if tot else None
+
+
+def _shrink(lines, ballast, n_key):
+    """Adds 'r<stat>' (the shrunk rate) to every line, toward the sample-weighted average of these lines."""
+    for k, b in ballast.items():
+        mean = _mean(lines, k, n_key)
+        for x in lines:
+            v, n = x.get(k), x[n_key] or 0
+            x['r' + k] = None if v is None or mean is None else (v * n + mean * b) / (n + b)
+
+
 def _pool(year):
-    """Every qualified hitter's and pitcher's line among all our opponents that season, for percentiles."""
+    """Every qualified hitter's and pitcher's line among all our opponents that season, for percentiles (rates shrunk for sample
+    size, see BALLAST_H)."""
     E = env(year)
     hs, ps = [], []
     for d in _load_all().values():
@@ -213,7 +237,17 @@ def _pool(year):
             continue
         hs += [x for x in (bat_line(r, E) for r in S.get('bat') or []) if x['PA'] >= MIN_PA]
         ps += [x for x in (pit_line(r, E) for r in S.get('pit') or []) if x['BF'] >= MIN_BF]
+    _shrink(hs, BALLAST_H, 'PA')
+    _shrink(ps, BALLAST_P, 'BF')
     return hs, ps
+
+
+def _shrunk(x, k, ballast, n_key, pool):
+    """One player's rate shrunk toward the pool's average."""
+    v, mean = x.get(k), _mean(pool, k, n_key)
+    if v is None or mean is None:
+        return v
+    return (v * x[n_key] + mean * ballast[k]) / (x[n_key] + ballast[k])
 
 
 def _pct(v, arr):
@@ -228,7 +262,7 @@ def _hit_tags(x, pool):
     if x['PA'] < MIN_PA:
         return []
     t = []
-    P = lambda k: _pct(x[k], [p[k] for p in pool])
+    P = lambda k: _pct(_shrunk(x, k, BALLAST_H, 'PA', pool), [p['r' + k] for p in pool])
     if (P('ISO') or 0) >= .8 and x['HR'] >= 3:
         t.append(('Power', 'bad', f"{x['HR']} HR, .{round(x['ISO'] * 1000):03d} ISO"))
     if (P('BB%') or 0) >= .8:
@@ -250,7 +284,7 @@ def _pit_tags(x, pool):
     if x['BF'] < MIN_BF:
         return []
     t = []
-    P = lambda k: _pct(x[k], [p[k] for p in pool])
+    P = lambda k: _pct(_shrunk(x, k, BALLAST_P, 'BF', pool), [p['r' + k] for p in pool])
     if (P('K%') or 0) >= .8:
         t.append(('Strikeouts', 'bad', f"{100 * x['K%']:.0f}% K"))
     if (P('BB%') or 1) <= .2:
@@ -340,6 +374,73 @@ def team_table(keys, year):
             out[k][m] = {'v': v, 'txt': _fmt(v, f), 'pos': pos, 'of': n, 'where': _where(pos, n), 'edge': hi or lo,
                          'good': good, 'label': lab, 'sign': sign}
     return out
+
+
+# ------------------------------------------------------------------ team strength: expected record and schedule
+def _spring_games(d, year):
+    """(us, them, opponent) for every spring game with a score (fall games, July to December, never count)."""
+    out = []
+    for g in ((d.get('seasons') or {}).get(str(year)) or {}).get('games') or []:
+        m = re.match(r'\s*(\d+)\s*-\s*(\d+)', str(g.get('score') or ''))
+        dt = g.get('date') or ''
+        if not m or (len(dt) >= 7 and int(dt[5:7]) >= 7):
+            continue
+        us, them = int(m.group(1)), int(m.group(2))
+        if (g.get('res') == 'L') != (us < them):          # some sites list the winner's score first
+            us, them = them, us
+        out.append((us, them, g.get('opp')))
+    return out
+
+
+def _pythag(rs, ra, g):
+    """Expected win share from runs scored and allowed (Pythagenpat: the exponent grows with the run environment)."""
+    if not g or not (rs + ra):
+        return None
+    x = ((rs + ra) / g) ** .287
+    return rs ** x / (rs ** x + ra ** x)
+
+
+def strength(year):
+    """{team: {'w', 'l', 'rs', 'ra', 'g', 'pyth', 'xw', 'xl', 'luck', 'sos', 'sos_g', 'sos_rank', 'of'}} for every opponent we hold.
+    sos: the average expected win share of the opponents it played that we also hold (sos_g of its g games), so it covers only
+    part of a schedule; sos_rank ranks it among the teams at its level with 8+ such games (1 = toughest)."""
+    key = ('strength', year, _cache.get('sig'))
+    if _cache.get('strength_key') == key:
+        return _cache['strength']
+    G = {k: _spring_games(d, year) for k, d in _load_all().items()}
+    out = {}
+    for k, L in G.items():
+        if not L:
+            continue
+        rs, ra = sum(a for a, _, _ in L), sum(b for _, b, _ in L)
+        w, l = sum(a > b for a, b, _ in L), sum(a < b for a, b, _ in L)
+        p = _pythag(rs, ra, len(L))
+        out[k] = {'w': w, 'l': l, 'rs': rs, 'ra': ra, 'g': len(L), 'pyth': p}
+        if p is not None:
+            out[k].update(xw=round(p * (w + l)), xl=(w + l) - round(p * (w + l)), luck=w - p * (w + l))
+    for k, L in G.items():
+        if k not in out:
+            continue
+        opp = [out[t]['pyth'] for t in (team_for(o) for _, _, o in L) if t and t != k and out.get(t, {}).get('pyth') is not None]
+        out[k]['sos'] = sum(opp) / len(opp) if opp else None
+        out[k]['sos_g'] = len(opp)
+    lv = lambda k: (_load_all().get(k) or {}).get('level') or ''
+    for level in {lv(k) for k in out}:               # opponents' records only compare within a level (D1 with D1, D2 with D2)
+        ranked = sorted((k for k in out if lv(k) == level and out[k].get('sos') is not None and out[k]['sos_g'] >= 8),
+                        key=lambda k: -out[k]['sos'])
+        for i, k in enumerate(ranked):
+            out[k]['sos_rank'], out[k]['of'], out[k]['level'], out[k]['sos_where'] = i + 1, len(ranked), level, _ordinal(i + 1)
+    _cache['strength_key'], _cache['strength'] = key, out
+    return out
+
+
+def _str_for(st, record):
+    """The team's strength line with its expected record scaled to the record the school posts (its game list can hold an
+    exhibition or a tie that the record leaves out)."""
+    if not st or st.get('pyth') is None or not record or len(record) < 2:
+        return st
+    n = record[0] + record[1]
+    return dict(st, xw=round(st['pyth'] * n), xl=n - round(st['pyth'] * n), luck=record[0] - st['pyth'] * n)
 
 
 # ------------------------------------------------------------------ the program's own games against them
@@ -706,6 +807,106 @@ def _days(a, b):
     return (datetime.date.fromisoformat(b) - datetime.date.fromisoformat(a)).days
 
 
+# ------------------------------------------------------------------ pitcher usage, from the opponent's own box scores
+SERIES_GAP = 3        # games against the same team within this many days of each other are one series
+TIRED_1, TIRED_3 = 30, 50   # pitches the day before, or over the last three days, that make a reliever doubtful
+
+
+def _series(games):
+    """Each game with 'slot': 'G1', 'G2', 'G3' (game of a series of 2+), 'Midweek' (a single game Monday to Thursday) or 'Single'."""
+    out, run = [], []
+
+    def flush():
+        for i, g in enumerate(run):
+            if len(run) >= 2:
+                slot = f'G{min(i + 1, 3)}'
+            else:
+                slot = 'Midweek' if datetime.date.fromisoformat(g['d']).weekday() <= 3 else 'Single'
+            out.append(dict(g, slot=slot))
+    for g in games:
+        if run and (_norm(g['opp']) != _norm(run[-1]['opp']) or _days(run[-1]['d'], g['d']) > SERIES_GAP):
+            flush()
+            run = []
+        run.append(g)
+    flush()
+    return out
+
+
+def pitcher_usage(d, year, pitchers, today=None):
+    """Starting rotation (probable starter for game 1, 2 and 3 of a series, and midweek), each starter's usual rest and pitch count,
+    and how the bullpen was used, from the box scores of that season. In season (last game within 10 days) also who threw a lot in
+    the last three days. None without box scores."""
+    games = (d.get('usage') or {}).get(str(year)) or []
+    games = [g for g in games if g.get('p') and int(g['d'][5:7]) < 7]          # spring only
+    if len(games) < 5:
+        return None
+    today = today or datetime.date.today()
+    G = _series(games)
+    info = {}
+    for x in pitchers:
+        f, l = _first_last(x['raw'])
+        info[_norm(l) + ':' + _norm(f)[:1]] = x
+    apps = {}                                         # key -> [(date, slot, started, outs, pitches, er)]
+    names = {}
+    for g in G:
+        for i, (nm, outs, np_, er, bf, dec) in enumerate(g['p']):
+            k = _bx_key(nm)
+            names.setdefault(k, nm)
+            apps.setdefault(k, []).append({'d': g['d'], 'slot': g['slot'], 'gs': i == 0, 'outs': outs, 'np': np_, 'er': er, 'sv': dec == 'S'})
+    who = lambda k: info.get(k) or {}
+    disp = lambda k: who(k).get('name') or pretty(names[k])
+
+    def rest_before(k, a):
+        prior = [b['d'] for b in apps[k] if b['d'] < a['d']]
+        return _days(prior[-1], a['d']) if prior else None
+
+    rot = []
+    for slot in ('G1', 'G2', 'G3', 'Midweek'):
+        st = [(g['d'], _bx_key(g['p'][0][0])) for g in G if g['slot'] == slot]
+        if not st:
+            continue
+        recent = st[-6:]
+        cnt = {}
+        for i, (_, k) in enumerate(recent):
+            cnt[k] = cnt.get(k, 0) + 1 + i / 100       # ties go to the more recent
+        k = max(cnt, key=cnt.get)
+        mine = [a for a in apps[k] if a['gs']]
+        rests = [r for r in (rest_before(k, a) for a in mine) if r is not None]
+        nps = [a['np'] for a in mine if a['np']]
+        others = sorted({disp(k2) for _, k2 in recent if k2 != k})
+        rot.append({'slot': slot, 'name': disp(k), 'status': who(k).get('status'), 'throws': who(k).get('throws'),
+                    'in_slot': sum(1 for _, k2 in recent if k2 == k), 'of': len(recent), 'starts': len(mine),
+                    'ip': sum(a['outs'] for a in mine) / 3 / len(mine) if mine else None,
+                    'np': sum(nps) / len(nps) if nps else None, 'np_max': max(nps) if nps else None,
+                    'rest': sorted(rests)[len(rests) // 2] if rests else None, 'others': others[:3]})
+    last = games[-1]['d']
+    live = _days(last, today.isoformat()) <= 10
+    cut = (datetime.date.fromisoformat(last) - datetime.timedelta(days=30)).isoformat()
+    pen = []
+    for k, A in apps.items():
+        rel = [a for a in A if not a['gs']]
+        if len(rel) < 3 or len(rel) < len(A) / 2:
+            continue
+        nps = [a['np'] for a in rel if a['np']]
+        days = sorted({a['d'] for a in A})
+        b2b = sum(1 for a, b in zip(days, days[1:]) if _days(a, b) == 1)
+        gaps = [_days(a, b) for a, b in zip(days, days[1:])]
+        last30 = [a for a in rel if a['d'] >= cut]
+        row = {'name': disp(k), 'status': who(k).get('status'), 'throws': who(k).get('throws'), 'apps': len(rel),
+               'apps30': len(last30), 'sv': sum(a['sv'] for a in rel), 'ip': sum(a['outs'] for a in rel) / 3 / len(rel),
+               'np': sum(nps) / len(nps) if nps else None, 'np_max': max(nps) if nps else None, 'b2b': b2b,
+               'gap': sorted(gaps)[len(gaps) // 2] if gaps else None, 'last': A[-1]['d']}
+        if live:
+            p1 = sum(a['np'] for a in A if _days(a['d'], last) == 0)
+            p3 = sum(a['np'] for a in A if 0 <= _days(a['d'], last) <= 2)
+            row.update(p1=p1, p3=p3, tired=p1 >= TIRED_1 or p3 >= TIRED_3)
+        pen.append(row)
+    pen.sort(key=lambda r: (-r['apps30'], -r['apps']))
+    has_np = any(g['p'][0][2] for g in games)
+    return {'year': year, 'games': len(games), 'first': games[0]['d'], 'last': last, 'live': live, 'rotation': rot,
+            'pen': pen[:8], 'has_np': has_np}
+
+
 # ------------------------------------------------------------------ times through the order, from the program's own games
 _AB_NOT = {'BB', 'IBB', 'HBP', 'SF', 'SH', 'CI'}
 _TB = {'1B': 1, '2B': 2, '3B': 3, 'HR': 4}
@@ -981,7 +1182,7 @@ def report(program, team, today=None):
             'roster_players': (d.get('current_roster') or {}).get('players'), 'updated': d.get('updated'),
             'hitters': hitters, 'pitchers': pitchers, 'ret': ret, 'new_faces': new_faces, 'quiet': quiet, 'rotation': rot, 'pen': pen,
             'team_rates': TT, 'notes': notes, 'lineup': lineup, 'staff': staff, 'vs_games': vs_games, 'upcoming': upcoming,
-            'n_opps': len(keys), 'has_totals': bool(T), 'trend': TR, 'tto': tto, 'live': live,
+            'n_opps': len(keys), 'has_totals': bool(T), 'trend': TR, 'tto': tto, 'live': live, 'str': _str_for(strength(ly).get(team), S.get('record')), 'usage': pitcher_usage(d, ly, pitchers, today),
             'idle_n': sum(1 for x in pitchers if x.get('idle') and x['status'] in ('back', 'likely back')),
             'calls': len(calls),
             'draft': {'year': ly, 'signed': sum(1 for x in hitters + pitchers if (x.get('draft') or {}).get('signed')),
