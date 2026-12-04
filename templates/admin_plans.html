@@ -43,7 +43,7 @@
     <tr><th></th>{% for k, v in plans.items() %}<th>{{ v.label }}</th>{% endfor %}</tr>
     <tr><td>Players</td>{% for k, v in plans.items() %}<td>{{ v.max_players or 'Unlimited' }}</td>{% endfor %}</tr>
     <tr><td>Coach logins</td>{% for k, v in plans.items() %}<td>{{ v.max_coaches or 'Unlimited' }}</td>{% endfor %}</tr>
-    <tr><td>Assistant coaches</td>{% for k, v in plans.items() %}<td>{{ v.max_assistants or 'None' }}</td>{% endfor %}</tr>
+    <tr><td>Assistant coaches</td>{% for k, v in plans.items() %}<td>{{ 'Unlimited' if v.max_assistants is none else (v.max_assistants or 'None') }}</td>{% endfor %}</tr>
     <tr><td>Outings in the profile</td>{% for k, v in plans.items() %}<td>Last {{ v.history }}</td>{% endfor %}</tr>
     <tr><td>Download-to-send reports</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.download else 'no' }}">{{ 'Yes' if v.download else 'No' }}</td>{% endfor %}</tr>
     <tr><td>Customizable stats</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.custom_stats else 'no' }}">{{ 'Yes' if v.custom_stats else 'No' }}</td>{% endfor %}</tr>

@@ -9,21 +9,13 @@ import plans
 
 BRAND = 'Dugout Tracer'
 TAGLINE = 'Every pitch. Every game. Everywhere.'
-TRIAL_DAYS = 7
+TRIAL_DAYS = plans.TRIAL_DAYS
 
-# Monthly or yearly prices shown on the plan cards. None shows "Pricing coming soon". Example: {'price': '$49', 'per': 'per month'}
-PRICES = {
-    'free':    None,
-    'team':    None,
-    'program': None,
-}
-
-TAGLINES = {
-    'free':    'For one coach getting started with a handful of arms.',
-    'team':    'For a coaching staff developing pitchers and hitters in one place.',
-    'program': 'For a whole program: development, game recaps, scouting and the full staff.',
-}
-LABELS = {'free': 'Starter', 'team': 'Team', 'program': 'Program'}
+# One plan (Dec 2026): Dugout Tracer Pro, every feature. PRICE None shows "Pricing coming soon". Example: {'price': '$1,495', 'per': 'per year'}
+PLAN_KEY = 'pro'
+PLAN_NAME = 'Dugout Tracer Pro'
+PLAN_TAGLINE = 'Everything, for your whole staff: scouting, player development, game recaps and your season, in one place.'
+PRICE = None
 
 
 def is_public():
@@ -59,7 +51,7 @@ BENEFITS = [
     ('Hours back every week', 'Upload a session once. Every pitcher and hitter in the file gets an up-to-date profile, with no spreadsheets and no copy-paste.'),
     ('Progress you can show a player', 'Trends, biggest gains and personal bests turn a pile of numbers into a conversation about what is improving.'),
     ('A season that runs itself', 'Team Home follows the calendar: development in the fall, results and bullpen availability once the games start.'),
-    ('Your whole staff on the same page', 'Assistants get their own logins and see the same numbers. You decide who can upload or change things.'),
+    ('Your whole staff on the same page', 'Every assistant gets a login and sees the same numbers. You decide who can upload or change things.'),
 ]
 
 STEPS = [
@@ -81,33 +73,33 @@ FEATURES = [
      'bullets': ['Fall: biggest gains, process trends, a development board and a ready-for-spring checklist',
                  'Spring: record, season line, latest game, hot and cold hitters and pitchers, bullpen availability',
                  'Team goals with a pace line, so you know if you are on track before the deadline',
-                 'Needs Attention lists what is holding your numbers back, like untagged games or missing heights'], 'img': 'team_home.jpg', 'plan': 'All plans'},
+                 'Needs Attention lists what is holding your numbers back, like untagged games or missing heights'], 'img': 'team_home.jpg'},
     {'slug': 'scouting', 'title': 'Opponent scouting', 'pitch': 'Walk into every series prepared.',
      'bullets': ['A season report on every opponent on your schedule, built from their own published stats, rosters and box scores',
                  'Their likely weekend rotation, who opens games, and which relievers they have leaned on lately',
                  'Which hitters to attack and how, plus who is returning and who is new',
                  'Conference and nonconference opponents kept apart, and a one-page printable sheet for the dugout',
-                 'Teams you track with Trackman also get pitch-level dashboards, a scouting book and private notes'], 'img': 'scouting.jpg', 'plan': 'Program'},
+                 'Teams you track with Trackman also get pitch-level dashboards, a scouting book and private notes'], 'img': 'scouting.jpg'},
     {'slug': 'pitching', 'title': 'Pitcher profiles', 'pitch': 'A live profile for every arm, built from every outing.',
      'bullets': ['Pitch movement, location heat maps against lefties and righties, and velocity trends by pitch',
                  'Pitch grades for stuff and location, so you can see which pitch to lean on and which to fix',
                  'Arm angle, release and extension, plus personal bests flagged the day they happen',
-                 'Every outing in order, with a one-page report you can send'], 'img': 'pitcher.jpg', 'plan': 'All plans'},
+                 'Every outing in order, with a one-page report you can send'], 'img': 'pitcher.jpg'},
     {'slug': 'hitting', 'title': 'Hitter profiles and swing decisions', 'pitch': 'See how a hitter decides, not just how he hits.',
      'bullets': ['A swing-decision rating built from chase discipline, hittable pitches and damage on contact',
                  'Hot and cold zones from his own results, which the swing-decision rating takes into account',
                  'Exit velocity, hard-hit and barrel rates, launch angle, and expected average and slugging',
-                 'Spray chart and pitch map, plus a team-wide swing-decision chart from the catcher\'s view'], 'img': 'hitter.jpg', 'plan': 'Team and Program'},
+                 'Spray chart and pitch map, plus a team-wide swing-decision chart from the catcher\'s view'], 'img': 'hitter.jpg'},
     {'slug': 'group', 'title': 'Pitchers and Hitters pages', 'pitch': 'The whole staff or lineup at a glance, three ways.',
      'bullets': ['Overview: key metrics with trends, standout outings, leaderboards and a chart of the group',
                  'Stat Sheet: every player and every stat, sortable, with the columns you choose',
-                 'Player Cards: a card for each player, ready to tap into a full profile'], 'img': 'group.jpg', 'plan': 'All plans'},
+                 'Player Cards: a card for each player, ready to tap into a full profile'], 'img': 'group.jpg'},
     {'slug': 'games', 'title': 'Schedule and game recaps', 'pitch': 'Every game on the calendar, and a full recap once it is played.',
      'bullets': ['Your schedule is read from your athletics site, or upload it as Excel, CSV or PDF',
                  'Game Recap with line score, top performers on both sides and the key plays',
                  'A scorecard built from the pitch data, with pitch counts, substitutions and runners',
                  'An umpire recap for your staff that grades every called ball and strike',
-                 'Season Stats from your official box scores, matching what your school publishes'], 'img': 'recap.jpg', 'plan': 'Program'},
+                 'Season Stats from your official box scores, matching what your school publishes'], 'img': 'recap.jpg'},
     {'slug': 'catching', 'title': 'Catching reports', 'pitch': 'What your catchers are worth behind the plate, game by game.',
      'bullets': ['Receiving: extra strikes per 100 takes on borderline pitches, judged against your own umpires',
                  'A catcher\'s-view zone chart of every borderline take, filterable by pitch type',
@@ -119,13 +111,13 @@ FEATURES = [
                  'Trackman CSV files, matched to the right player automatically',
                  'Roster import from a PDF, Excel or CSV, with height, weight, class year and handedness',
                  'Seasons archive themselves; last fall and every season before it stay one click away',
-                 'An upload log of who added what, and pitch retagging when a pitch type is wrong'], 'img': 'schedule.jpg', 'plan': 'All plans'},
+                 'An upload log of who added what, and pitch retagging when a pitch type is wrong'], 'img': 'schedule.jpg'},
     {'slug': 'reports', 'title': 'Outing reports', 'pitch': 'A one-page report for every session, ready to send.',
      'bullets': ['Outing summary with pitches, strike %, whiff % and exit velocity', 'Pitch tracking table and a full pitch log',
-                 'Download a single file to text or email, or print to PDF', 'Each copy is marked with who it was prepared for'], 'img': 'report.jpg', 'plan': 'Download is on Team and Program'},
+                 'Download a single file to text or email, or print to PDF', 'Each copy is marked with who it was prepared for'], 'img': 'report.jpg'},
     {'slug': 'staff', 'title': 'Staff and player access', 'pitch': 'Give the right people the right access.',
-     'bullets': ['Assistant coaches with their own logins, and you control uploading', 'Players can see only their own profile and reports (in beta)',
-                 'Your school colors and logo on every page', 'Your data is private to your program'], 'img': None, 'plan': 'Assistants: 1 on Team, up to 5 on Program'},
+     'bullets': ['As many assistant coaches as you need, each with a login, and you control uploading', 'Players can see only their own profile and reports (in beta)',
+                 'Your school colors and logo on every page', 'Your data is private to your program'], 'img': None},
 ]
 
 # ---------------------------------------------------------------- Catching reports in season (/welcome/catching)
@@ -183,73 +175,32 @@ FAQ = [
     ('Is this for development or for games?', 'Both. Fall and winter are built around player development; from January 10 the home screen switches to game mode. Your data from every session feeds both.'),
     ('Who can see my players?', 'Only the coaches you add, and the site administrator. Players can be given a login that shows only their own page (in beta).'),
     ('What happens to last season?', 'Nothing is deleted. Each new season starts fresh on the team pages, and every earlier season stays one pick away. Player profiles keep every season together.'),
-    ('What happens after the 7-day trial?', 'The trial gives you everything for 7 days. When it ends, your account pauses and your data stays put. Pick a plan to keep going.'),
+    (f'What happens after the {TRIAL_DAYS}-day trial?', f'The trial gives you everything for {TRIAL_DAYS} days. When it ends, your account pauses and your data stays put. Switch to {PLAN_NAME} to keep going.'),
     ('Do I need to install anything?', 'No. It works in any browser, on a phone or a computer.'),
 ]
 
 
-def _limit_rows():
-    """The plan comparison table, generated from the real plan limits so it can never drift from what the app enforces."""
-    P = plans.PLANS
-
-    def yes(v):
-        return 'Included' if v else 'Not included'
-
-    def num(v, unit):
-        return 'Unlimited' if v is None else f'Up to {v} {unit}'
-    keys = ('free', 'team', 'program')
-    rows = [
-        ('Players', [num(P[k]['max_players'], 'players') for k in keys]),
-        ('Assistant coaches', ['None' if not P[k]['max_assistants'] else f"Up to {P[k]['max_assistants']}" for k in keys]),
-        ('Outings in each profile', [f"Last {P[k]['history']}" for k in keys]),
-        ('Download and print reports', [yes(P[k]['download']) for k in keys]),
-        ('Pick your own stats', [yes(P[k]['custom_stats']) for k in keys]),
-        ('Hitter profiles and team hitting', [yes(P[k]['hitting']) for k in keys]),
-        ('Schedule and game recaps', [yes(P[k]['games']) for k in keys]),
-        ('Season Stats from official box scores', [yes(P[k]['games']) for k in keys]),
-        ('Umpire tracking', [yes(P[k]['games']) for k in keys]),
-        ('Team roster upload', [yes(P[k]['roster_upload']) for k in keys]),
-        ('Opponent scouting', [yes(P[k]['scouting']) for k in keys]),
-    ]
-    return rows
+# What Dugout Tracer Pro includes, shown on the plan card and the Plans page. Keep in step with plans.PLANS['pro'].
+INCLUDED = [
+    ('Opponent scouting', 'A season report on every opponent on your schedule, a printable one-page sheet, scouting books and private notes'),
+    ('Player development', 'Live pitcher and hitter profiles, pitch grades, swing decisions, hot zones, trends and personal bests'),
+    ('Team Home', 'Fall development and spring game mode, bullpen availability, team goals and the Pitchers and Hitters pages'),
+    ('Games', 'Your schedule, game recaps, scorecards, umpire recaps and Season Stats from your official box scores'),
+    ('Catching reports', 'Receiving, pitch calling and batteries (in beta)'),
+    ('Setup and data', 'Set up from your athletics site; Trackman uploads matched to the right player; roster upload; every season kept'),
+    ('Reports', 'One-page outing reports to download, print or send'),
+    ('Your staff', 'Unlimited players, coaches and assistant coaches, with your school colors and logo'),
+]
 
 
 def plan_cards():
-    P = plans.PLANS
-    out = []
-    for k in ('free', 'team', 'program'):
-        pr = PRICES.get(k)
-        out.append({'key': k, 'name': LABELS[k], 'tagline': TAGLINES[k], 'price': (pr or {}).get('price'), 'per': (pr or {}).get('per', ''),
-                    'featured': k == 'team'})
-    return out
-
-
-def comparison():
-    return {'head': [LABELS[k] for k in ('free', 'team', 'program')], 'rows': _limit_rows()}
+    return [{'key': PLAN_KEY, 'name': PLAN_NAME, 'tagline': PLAN_TAGLINE, 'price': (PRICE or {}).get('price'), 'per': (PRICE or {}).get('per', ''),
+             'featured': True}]
 
 
 def plan_bullets():
-    """Short bullet list per plan, taken from the real limits."""
-    P = plans.PLANS
-    out = {}
-    for k in ('free', 'team', 'program'):
-        p = P[k]
-        b = [('Unlimited players' if p['max_players'] is None else f"Up to {p['max_players']} players"), f"Last {p['history']} outings in every profile"]
-        b.append('Assistant coaches: ' + ('none' if not p['max_assistants'] else f"up to {p['max_assistants']}"))
-        if p['download']:
-            b.append('Download and print reports')
-        if p['custom_stats']:
-            b.append('Pick your own stats')
-        if p['hitting']:
-            b.append('Hitter profiles and swing decisions')
-        if p['games']:
-            b.append('Schedule, game recaps, Season Stats and umpire tracking')
-        if p['roster_upload']:
-            b.append('Team roster upload')
-        if p['scouting']:
-            b.append('Opponent scouting and scouting books')
-        out[k] = b
-    return out
+    return {PLAN_KEY: ['Every feature, with nothing held back', 'Unlimited players, coaches and assistant coaches', 'Opponent scouting and printable sheets',
+                       'Player profiles, Team Home and game recaps', 'Set up from your athletics site']}
 
 
 def context(page=''):
@@ -258,4 +209,4 @@ def context(page=''):
     if page in ('catching', 'features'):
         extra = dict(sample=catching_sample(), c_questions=CATCHING_QUESTIONS, c_week=CATCHING_WEEK, c_notes=CATCHING_NOTES)
     return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
-                cmp=comparison(), year=datetime.date.today().year, page=page, public=is_public(), tagline=TAGLINE)
+                included=INCLUDED, plan_name=PLAN_NAME, year=datetime.date.today().year, page=page, public=is_public(), tagline=TAGLINE)

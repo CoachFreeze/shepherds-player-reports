@@ -26,8 +26,8 @@
     <ul>{% for b in f.bullets[:3] %}<li>{{ b }}</li>{% endfor %}</ul></div><div>{{ shot(f.img, f.title) }}</div></div>{% endfor %}
   <p style="margin-top:20px;"><a class="btn line" href="{{ url_for('welcome_features') }}">See every feature</a></p></div></section>
 
-<section class="s alt"><div class="wrap"><div class="head"><p class="eyebrow">Plans</p><h2>Pick the size that fits your staff</h2><p>Every account starts with a {{ trial_days }}-day free trial of everything.</p></div>
-  {{ plan_cards(cards, bullets, trial_days) }}<p style="margin-top:18px;"><a href="{{ url_for('welcome_plans') }}">Compare plans in detail</a></p></div></section>
+<section class="s alt"><div class="wrap"><div class="head"><p class="eyebrow">Plans</p><h2>One plan. Everything included.</h2><p>Every account starts with a {{ trial_days }}-day free trial of everything.</p></div>
+  {{ plan_cards(cards, bullets, trial_days) }}<p style="margin-top:18px;"><a href="{{ url_for('welcome_plans') }}">See everything in {{ plan_name }}</a></p></div></section>
 
 <section class="s"><div class="wrap"><div class="head"><p class="eyebrow">Questions</p><h2>Quick answers</h2></div>
   {% for q, a in faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</div></section>
