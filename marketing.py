@@ -30,17 +30,28 @@ def is_public():
     return (os.environ.get('SHEPSAVANT_SITE_PUBLIC') or '').lower() in ('on', '1', 'true', 'yes')
 
 
-# The two jobs the product does for a staff, shown side by side near the top of the home page.
+# The four things the product does for a staff (in the owner's order), shown near the top of the home page. Keep in step with the coach email.
 PILLARS = [
-    ('Player development', 'See who is getting better, and why.', [
-        'Live profiles for every pitcher and hitter that update with each session',
+    ('Walk into every series prepared', 'A scouting report on every opponent on your schedule.', [
+        'Built from their own published stats, rosters and box scores, with nothing for you to enter',
+        'Their likely weekend rotation, and which relievers they have been leaning on lately',
+        'Which hitters to attack and how, and who is gone or new since last season',
+        'Prints on one page for the dugout',
+    ]),
+    ('See which way every player is trending', 'Live profiles that update with each Trackman session.', [
         'Biggest gains, week-by-week trends and personal bests, so progress is easy to show a player',
         'Pitch grades, swing decisions and hot zones that point to the next thing to work on',
+        'A clean one-page report you can send to any player',
     ]),
-    ('Data management', 'Every pitch filed, found and shared in one place.', [
+    ('Know who is ready to go', 'Team Home follows the calendar.', [
+        'Fall: development, biggest gains and a ready-for-spring checklist',
+        'Spring: your record, who is hot and cold, and which arms are rested and available',
+        'Your whole staff sees the same picture, with logins you control',
+    ]),
+    ('Ready on day one', 'Setup reads your athletics site.', [
+        'Your roster, your schedule, your last four springs of box scores and reports on the teams you play',
+        'No data entry, and season numbers that match what your school publishes',
         'Upload the Trackman CSV you already have; players are matched for you',
-        'Rosters and seasons kept in order, with nothing deleted and every season one click away',
-        'One login per coach, with you deciding who can upload, edit or see what',
     ]),
 ]
 
@@ -52,6 +63,7 @@ BENEFITS = [
 ]
 
 STEPS = [
+    ('Give us your athletics site', 'In about 15 minutes your roster, schedule, last four springs and every opponent on your schedule are read in.'),
     ('Upload your session', 'Drop in the CSV from your Trackman session. Pitchers and hitters are matched to your roster, and opponents are kept apart.'),
     ('Review in a minute', 'Anything new or unusual is flagged, from a first-time player to a pitch that looks mislabeled. Fix it once and it stays fixed.'),
     ('Coach with it', 'Open profiles, Team Home, game recaps and scouting pages, and send a clean report to any player.'),
@@ -70,6 +82,12 @@ FEATURES = [
                  'Spring: record, season line, latest game, hot and cold hitters and pitchers, bullpen availability',
                  'Team goals with a pace line, so you know if you are on track before the deadline',
                  'Needs Attention lists what is holding your numbers back, like untagged games or missing heights'], 'img': 'team_home.jpg', 'plan': 'All plans'},
+    {'slug': 'scouting', 'title': 'Opponent scouting', 'pitch': 'Walk into every series prepared.',
+     'bullets': ['A season report on every opponent on your schedule, built from their own published stats, rosters and box scores',
+                 'Their likely weekend rotation, who opens games, and which relievers they have leaned on lately',
+                 'Which hitters to attack and how, plus who is returning and who is new',
+                 'Conference and nonconference opponents kept apart, and a one-page printable sheet for the dugout',
+                 'Teams you track with Trackman also get pitch-level dashboards, a scouting book and private notes'], 'img': 'scouting.jpg', 'plan': 'Program'},
     {'slug': 'pitching', 'title': 'Pitcher profiles', 'pitch': 'A live profile for every arm, built from every outing.',
      'bullets': ['Pitch movement, location heat maps against lefties and righties, and velocity trends by pitch',
                  'Pitch grades for stuff and location, so you can see which pitch to lean on and which to fix',
@@ -85,15 +103,11 @@ FEATURES = [
                  'Stat Sheet: every player and every stat, sortable, with the columns you choose',
                  'Player Cards: a card for each player, ready to tap into a full profile'], 'img': 'group.jpg', 'plan': 'All plans'},
     {'slug': 'games', 'title': 'Schedule and game recaps', 'pitch': 'Every game on the calendar, and a full recap once it is played.',
-     'bullets': ['Upload your schedule as a PDF from your athletics site and every game fills in',
+     'bullets': ['Your schedule is read from your athletics site, or upload it as Excel, CSV or PDF',
                  'Game Recap with line score, top performers on both sides and the key plays',
                  'A scorecard built from the pitch data, with pitch counts, substitutions and runners',
-                 'An umpire recap for your staff that grades every called ball and strike'], 'img': 'recap.jpg', 'plan': 'Program'},
-    {'slug': 'scouting', 'title': 'Opponent scouting', 'pitch': 'A scouting page for every team you face.',
-     'bullets': ['A dashboard per opponent, with their pitchers and hitters side by side',
-                 'Built from the games and scrimmages you already tracked, so there is nothing extra to enter',
-                 'Upload their roster PDF to fill in class years and handedness',
-                 'A printable scouting book and private notes that carry into the next series'], 'img': 'scouting.jpg', 'plan': 'Program'},
+                 'An umpire recap for your staff that grades every called ball and strike',
+                 'Season Stats from your official box scores, matching what your school publishes'], 'img': 'recap.jpg', 'plan': 'Program'},
     {'slug': 'catching', 'title': 'Catching reports', 'pitch': 'What your catchers are worth behind the plate, game by game.',
      'bullets': ['Receiving: extra strikes per 100 takes on borderline pitches, judged against your own umpires',
                  'A catcher\'s-view zone chart of every borderline take, filterable by pitch type',
@@ -101,7 +115,8 @@ FEATURES = [
                  'Every pitcher\'s strike %, whiff % and CSW % with each catcher, to set your batteries'],
      'img': None, 'plan': 'In beta', 'link': ('welcome_catching', 'See catching in season')},
     {'slug': 'data', 'title': 'Your data, organized', 'pitch': 'The data management a staff never has time for, done for you.',
-     'bullets': ['Trackman CSV files, matched to the right player automatically',
+     'bullets': ['Set up from your athletics site: roster, headshots, schedule and four springs of box scores, with no data entry',
+                 'Trackman CSV files, matched to the right player automatically',
                  'Roster import from a PDF, Excel or CSV, with height, weight, class year and handedness',
                  'Seasons archive themselves; last fall and every season before it stay one click away',
                  'An upload log of who added what, and pitch retagging when a pitch type is wrong'], 'img': 'schedule.jpg', 'plan': 'All plans'},
@@ -164,9 +179,9 @@ def catching_sample():
 
 
 FAQ = [
-    ('What data do I need?', 'The CSV export from your Trackman sessions. Rosters can come from a PDF printed from your athletics site, or an Excel or CSV file.'),
+    ('What data do I need?', 'Your athletics website and the CSV export from your Trackman sessions. Setup reads your roster, schedule and box scores from the site; a roster or schedule can also be uploaded as a PDF, Excel or CSV file.'),
     ('Is this for development or for games?', 'Both. Fall and winter are built around player development; from January 10 the home screen switches to game mode. Your data from every session feeds both.'),
-    ('Who can see my players?', 'Only the coaches you add, and the site administrator. Players can be given a login that shows only their own page.'),
+    ('Who can see my players?', 'Only the coaches you add, and the site administrator. Players can be given a login that shows only their own page (in beta).'),
     ('What happens to last season?', 'Nothing is deleted. Each new season starts fresh on the team pages, and every earlier season stays one pick away. Player profiles keep every season together.'),
     ('What happens after the 7-day trial?', 'The trial gives you everything for 7 days. When it ends, your account pauses and your data stays put. Pick a plan to keep going.'),
     ('Do I need to install anything?', 'No. It works in any browser, on a phone or a computer.'),
