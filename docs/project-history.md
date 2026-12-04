@@ -117,6 +117,10 @@ uploads, plus official box scores from the program's athletics site. Programs to
   (`oppscout.upcoming` 'in_conf'). The page splits the two groups, soonest first, with a conference pill on each card and a team-color
   bar on conference cards. Every member of a program's own conference must have `conf` filled in; an opponent with no conf counts as
   nonconference. Programs set up by the onramp have no conf yet, so their page keeps one "Upcoming opponents" list.
+  Realignment (checked 2026-12-04): California Baptist, Sacramento State and Utah Valley joined the Big West on 2026-07-01 (baseball
+  from 2027; their 2026 conference records were WAC, kept in opponent_sites.json `conf_was`). UC Davis and Hawai'i left for the
+  Mountain West the same day. UC San Diego and UC Santa Barbara play spring 2027 in the Big West, then move to the WCC on 2027-07-01:
+  update their `conf` before the 2028 season.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

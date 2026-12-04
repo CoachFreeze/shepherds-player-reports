@@ -1,5 +1,5 @@
 {
- "_about": "Opponents whose official athletics site (Sidearm) is read for scouting reports by scrapers/opponents.py: each season's cumulative stats page and the roster pages. Only teams on a program's schedule (data/schedules/<program>.json) are shown to that program. names = every spelling the schedules and box scores use for the team (matched without case or punctuation).",
+ "_about": "Opponents whose official athletics site (Sidearm) is read for scouting reports by scrapers/opponents.py: each season's cumulative stats page and the roster pages. Only teams on a program's schedule (data/schedules/<program>.json) are shown to that program. names = every spelling the schedules and box scores use for the team (matched without case or punctuation). conf_was = {season: conference} for a season played in a different conference (labels that season's conference record).",
  "cal_state_la": {
   "label": "Cal State LA",
   "site": "https://lagoldeneagles.com",
@@ -212,13 +212,16 @@
  "california_baptist": {
   "label": "California Baptist",
   "site": "https://cbulancers.com",
-  "conf": "",
+  "conf": "Big West",
   "level": "D1",
   "names": [
    "CBU",
    "California Baptist",
    "California Baptist University"
-  ]
+  ],
+  "conf_was": {
+   "2026": "WAC"
+  }
  },
  "ucla": {
   "label": "UCLA",
@@ -271,11 +274,14 @@
  "sacramento_state": {
   "label": "Sacramento State",
   "site": "https://hornetsports.com",
-  "conf": "",
+  "conf": "Big West",
   "level": "D1",
   "names": [
    "Sacramento State"
-  ]
+  ],
+  "conf_was": {
+   "2026": "WAC"
+  }
  },
  "csun": {
   "label": "CSUN",
