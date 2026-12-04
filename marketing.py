@@ -38,7 +38,7 @@ PILLARS = [
         'Pitch grades, swing decisions and hot zones that point to the next thing to work on',
     ]),
     ('Data management', 'Every pitch filed, found and shared in one place.', [
-        'Upload the CSV your tracking system already makes; players are matched for you',
+        'Upload the Trackman CSV you already have; players are matched for you',
         'Rosters and seasons kept in order, with nothing deleted and every season one click away',
         'One login per coach, with you deciding who can upload, edit or see what',
     ]),
@@ -52,7 +52,7 @@ BENEFITS = [
 ]
 
 STEPS = [
-    ('Upload your session', 'Drop in the CSV from Trackman or Full Swing. Pitchers and hitters are matched to your roster, and opponents are kept apart.'),
+    ('Upload your session', 'Drop in the CSV from your Trackman session. Pitchers and hitters are matched to your roster, and opponents are kept apart.'),
     ('Review in a minute', 'Anything new or unusual is flagged, from a first-time player to a pitch that looks mislabeled. Fix it once and it stays fixed.'),
     ('Coach with it', 'Open profiles, Team Home, game recaps and scouting pages, and send a clean report to any player.'),
 ]
@@ -101,7 +101,7 @@ FEATURES = [
                  'Every pitcher\'s strike %, whiff % and CSW % with each catcher, to set your batteries'],
      'img': None, 'plan': 'In beta', 'link': ('welcome_catching', 'See catching in season')},
     {'slug': 'data', 'title': 'Your data, organized', 'pitch': 'The data management a staff never has time for, done for you.',
-     'bullets': ['Trackman and Full Swing CSV files, matched to the right player automatically',
+     'bullets': ['Trackman CSV files, matched to the right player automatically',
                  'Roster import from a PDF, Excel or CSV, with height, weight, class year and handedness',
                  'Seasons archive themselves; last fall and every season before it stay one click away',
                  'An upload log of who added what, and pitch retagging when a pitch type is wrong'], 'img': 'schedule.jpg', 'plan': 'All plans'},
@@ -164,7 +164,7 @@ def catching_sample():
 
 
 FAQ = [
-    ('What data do I need?', 'A CSV export from your tracking system. Trackman and Full Swing files work today. Rosters can come from a PDF printed from your athletics site, or an Excel or CSV file.'),
+    ('What data do I need?', 'The CSV export from your Trackman sessions. Rosters can come from a PDF printed from your athletics site, or an Excel or CSV file.'),
     ('Is this for development or for games?', 'Both. Fall and winter are built around player development; from January 10 the home screen switches to game mode. Your data from every session feeds both.'),
     ('Who can see my players?', 'Only the coaches you add, and the site administrator. Players can be given a login that shows only their own page.'),
     ('What happens to last season?', 'Nothing is deleted. Each new season starts fresh on the team pages, and every earlier season stays one pick away. Player profiles keep every season together.'),
