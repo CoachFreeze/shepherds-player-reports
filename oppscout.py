@@ -1318,8 +1318,15 @@ def upcoming(program, today=None):
             o['next'] = o['next'] or g['date']
         else:
             o['past'] += 1
+    try:
+        import boxscores as _bxs
+        ours = _norm((_bxs.PROGRAMS.get(program) or {}).get('conf') or '')
+    except Exception:
+        ours = ''
     rows = []
     for k, o in out.items():
+        # conference opponent: same conference as the program (data/sources.json 'conf'); None when the program's isn't recorded
+        o['in_conf'] = (_norm(D[k].get('conf') or '') == ours) if ours else None
         ly = _last_year(D[k])
         S = D[k]['seasons'][str(ly)] if ly else {}
         mode, _ = _status_mode(D[k], ly) if ly else ('estimated', None)

@@ -112,6 +112,11 @@ uploads, plus official box scores from the program's athletics site. Programs to
   report). One letter page: their last weekend's starters, returning starters and bullpen (from box scores, else season roles),
   the returning lineup by plate appearances, team strengths and soft spots, and note lines. Each player carries a one-line plan
   from his scouting tags (`oppscout.ATTACK_H` / `ATTACK_P`). The Dugout Tracer mark sits inside the page so it prints on one sheet.
+- Conference vs nonconference on the Scouting tab (Dec 2026): `data/sources.json` carries each program's `conf`; an opponent whose
+  `conf` (data/opponent_sites.json, copied into data/opponents/<team>.json by the scraper) matches is a conference opponent
+  (`oppscout.upcoming` 'in_conf'). The page splits the two groups, soonest first, with a conference pill on each card and a team-color
+  bar on conference cards. Every member of a program's own conference must have `conf` filled in; an opponent with no conf counts as
+  nonconference. Programs set up by the onramp have no conf yet, so their page keeps one "Upcoming opponents" list.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
