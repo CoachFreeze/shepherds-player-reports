@@ -3,8 +3,8 @@
 Built over Sept–Nov 2026 in a Claude chat, then moved to Claude Code. Read this with `CLAUDE.md` before changing anything.
 
 ## What the product is
-Baseball Savant-style player, team and game pages for college programs, built from the program's own TrackMan / Full Swing
-uploads, plus official box scores from the program's athletics site. Programs today: Long Beach State (D1), Biola University
+Baseball Savant-style player, team and game pages for college programs, built from the program's own Trackman
+uploads (Full Swing is used only by the separate Shepherds training program, never in Dugout Tracer's product or marketing), plus official box scores from the program's athletics site. Programs today: Long Beach State (D1), Biola University
 (`biola_university`, D2), Shepherds, and the simulated Demo University (public demo, `dane.stanky` login).
 
 ## Main features (where to look)

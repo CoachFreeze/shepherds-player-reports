@@ -27,7 +27,7 @@ CHARTS = [
 ]
 
 DATA_NOTES = [
-    ('Where the numbers come from', 'Everything is calculated from the tracking-system file you upload (Trackman today; FullSwing, Yakkertech and Rapsodo are planned). '
+    ('Where the numbers come from', 'Everything is calculated from the Trackman file you upload. '
      'Pitches are never double counted if the same file is uploaded twice.'),
     ('Operator tags', 'Pitch results use the tags your operator enters (PC_ for the call, HC_ for hit type, PR_ for the result) whenever they are present, '
      'because Trackman\'s automatic pitch call disagrees with the real call on roughly one pitch in four. Without tags, the automatic call is used. '
@@ -67,7 +67,7 @@ HITTING = [
         ('Hard-hit %', 'Balls in play hit 95 mph or harder.'),
         ('Avg launch angle', 'Average vertical angle off the bat, in degrees.'),
         ('Sweet spot %', 'Balls hit between 8 and 32 degrees, the range where most line drives and productive fly balls land.'),
-        ('Bat speed', 'How fast the barrel of the bat was moving at contact, in mph. Only comes from a bat-tracking system (Full Swing today). It is logged on every swing, including misses, so the average covers all tracked swings.'),
+        ('Bat speed', 'How fast the barrel of the bat was moving at contact, in mph. Only shown when the uploaded file includes bat tracking. It is logged on every swing, including misses, so the average covers all tracked swings.'),
         ('Squared-up %', 'How well the swing used its speed on a ball in play: the exit velocity you got divided by the exit velocity that swing could have produced with perfect contact. 100% would be a perfectly squared ball. Averaged across balls in play.'),
         ('Smash factor', 'Exit velocity divided by bat speed on a ball in play. Higher means more of the swing went into the ball; the best contact is usually around 1.2 or a bit above against pitched balls.'),
         ('EV left on the table', 'Average gap between the exit velocity a swing could have produced with perfect contact and the exit velocity of the ball. Smaller is better.'),

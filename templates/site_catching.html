@@ -26,7 +26,7 @@
   .notes{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 28px;} .notes li{padding-left:26px;position:relative;color:#394852;} .notes li:before{content:"\2713";position:absolute;left:0;color:var(--copper);font-weight:700;}
   .rx{display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:center;} .rxs{display:grid;grid-template-columns:1fr 1fr;}
   .cx-card .cc-row{grid-template-columns:96px minmax(0,1fr);} .cx-card .cc-tags{grid-column:1 / -1;}
-  @media (max-width:860px){.rx{grid-template-columns:1fr;} .wk{grid-template-columns:1fr 1fr;gap:26px 0;} .wk .d:before{display:none;} .sample,.notes{grid-template-columns:1fr;}}
+  @media (max-width:860px){.rx{grid-template-columns:1fr;} .wk{grid-template-columns:1fr 1fr;gap:26px 0;} .wk .d:before{display:none;} .sample,.notes{grid-template-columns:minmax(0,1fr);} .sample .card{overflow-x:auto;}}
   @media (max-width:520px){.wk{grid-template-columns:1fr;} .big b{font-size:21px;} table.r{font-size:13.5px;} table.r th,table.r td{padding:8px 7px;}}
 </style>
 
