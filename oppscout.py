@@ -456,6 +456,10 @@ def _draft_pick(picks, name):
 
 
 # ------------------------------------------------------------------ recent form, from the scraper's daily snapshots
+# The columns of the scraper's daily snapshots (scrapers/opponents.snapshot). Kept here: the web app doesn't install the scrapers'
+# packages (BeautifulSoup, lxml), so nothing a page runs may import from scrapers/.
+SNAP_BAT = ('GP', 'AB', 'H', '2B', '3B', 'HR', 'BB', 'HBP', 'SF', 'SH', 'SO', 'SB', 'ATT', 'R', 'RBI')
+SNAP_PIT = ('APP', 'GS', 'outs', 'H', 'R', 'ER', 'BB', 'HBP', 'SO', 'HR', 'AB', 'SFA', 'SHA', 'WP')
 TREND_DAYS = 14
 TREND_MIN_PA, TREND_MIN_BF = 12, 12
 HOT_OPS, HOT_ERA = .150, 2.0             # how far off his season line a hitter (OPS) or pitcher (ERA) must be to be called hot or cold
@@ -464,7 +468,6 @@ HOT_OPS, HOT_ERA = .150, 2.0             # how far off his season line a hitter 
 def trend(d, year, days=TREND_DAYS):
     """Each player's line since about `days` ago: {'since', 'until', 'days', 'games', 'record', 'bat': {name: row}, 'pit': {name: row}},
     rows in the stats page's shape (so bat_line/pit_line read them). None until there are two snapshots at least 4 days apart."""
-    from scrapers.opponents import SNAP_BAT, SNAP_PIT
     L = (d.get('snaps') or {}).get(str(year)) or []
     if len(L) < 2:
         return None
