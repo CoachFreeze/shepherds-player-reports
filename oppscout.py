@@ -388,6 +388,73 @@ def _vs_line(lines, name):
     return lines.get(_norm(l) + ':' + _norm(f)[:1])
 
 
+# ------------------------------------------------------------------ MLB draft: who signed and won't be back
+DRAFT_DIR = os.path.join(store.BUILD_DIR, 'data', 'draft')
+_SCHOOL_REWRITES = [(r'^(the)?university(of)?', ''), (r'^u(?=(nevada|southern|south|north|texas|mississippi|alabama))', ''), (r'(university|college)$', ''),
+                    (r'^californiastateuniversity(at)?', 'calstate'), (r'^calst(ate)?(u)?', 'calstate'), (r'^csu(?=[a-z]{4})', 'calstate'),
+                    (r'^california(?=(irvine|riverside|sandiego|santabarbara|davis|berkeley|losangeles))', 'uc'),
+                    (r'stu$', 'state'), (r'^nevadalasvegas$', 'unlv'), (r'^calstatenorthridge$', 'csun'), (r'^losangeles$', 'ucla'),
+                    (r'^calstatelongbeach$', 'longbeachstate')]
+
+
+def _draft(year):
+    path = os.path.join(DRAFT_DIR, f'{year}.json')
+    key = (year, _mt(path))
+    if _cache.get('draft_key') != key:
+        try:
+            with open(path, encoding='utf-8') as f:
+                picks = json.load(f).get('picks') or []
+        except (OSError, ValueError):
+            picks = []
+        _cache['draft_key'], _cache['draft'] = key, picks
+    return _cache['draft']
+
+
+def _school_key(name):
+    """'University of California - Irvine' and 'UC Irvine' -> 'ucirvine'; 'U Nevada Las Vegas' -> 'unlv'; 'Cal St Fullerton' ->
+    'calstatefullerton'. Exact keys only: 'San Diego' is never 'San Diego State'."""
+    k = _norm(name)
+    for pat, rep in _SCHOOL_REWRITES:
+        k = re.sub(pat, rep, k)
+    return k
+
+
+def _school_is(school, team, d):
+    """Whether MLB's spelling of a school is this opponent."""
+    if team_for(school) == team:
+        return True
+    key = _school_key(school)
+    return bool(key) and any(_school_key(o) == key for o in [d.get('label') or ''] + list((_sites().get(team) or {}).get('names') or []))
+
+
+def _pname(name):
+    """A player's name for matching across MLB and school spellings: suffixes (Jr., II) dropped."""
+    f, l = _first_last(name)
+    l = re.sub(r'\s+(jr|sr|ii|iii|iv|v)\.?$', '', l.strip(), flags=re.I)
+    f = re.sub(r'\s+(jr|sr|ii|iii|iv|v)\.?$', '', f.strip(), flags=re.I)
+    return _norm(f + l)
+
+
+def drafted(team, year):
+    """{normalized name: pick} for this opponent's players taken in the MLB draft after that spring."""
+    d = _load_all().get(team) or {}
+    out = {}
+    for p in _draft(year):
+        if _school_is(p.get('school'), team, d):
+            for nm in {p.get('name'), p.get('alt')}:
+                if nm:
+                    out[_pname(nm)] = p
+                    f, l = _first_last(re.sub(r'\s+(jr|sr|ii|iii|iv|v)\.?$', '', nm, flags=re.I))
+                    if '-' in l:                                     # 'Gutierrez-Contreras' may be listed as 'Contreras' by his school
+                        for part in l.split('-'):
+                            out.setdefault(_norm(f + part), p)
+    return out
+
+
+def _draft_pick(picks, name):
+    return picks.get(_pname(name))
+
+
 # ------------------------------------------------------------------ recent form, from the scraper's daily snapshots
 TREND_DAYS = 14
 TREND_MIN_PA, TREND_MIN_BF = 12, 12
@@ -494,6 +561,15 @@ def report(program, team, today=None):
         cls = (o or {}).get('cls') or ''
         return ('likely gone' if SENIOR.search(cls.replace('.', ' ')) else 'likely back'), o, classyear.grad_label(cls, ly)
 
+    picks = drafted(team, ly)
+
+    def draft_status(name, st):
+        """A drafted player who signed is gone whatever the roster says; one who didn't sign keeps his status."""
+        p = _draft_pick(picks, name)
+        if p and p.get('signed') and st != 'gone':
+            st = 'gone'
+        return st, p
+
     def prev_line(name, link, kind):
         if not prev:
             return None
@@ -508,8 +584,9 @@ def report(program, team, today=None):
         if not x['PA']:
             continue
         st, ro, grad = status(r['name'], r.get('link'))
+        st, dp = draft_status(r['name'], st)
         x.update(photo=photo(r['name'], r.get('link')), name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
-                 cls=grad, bt=(ro or {}).get('bt') or '', status=st, tags=_hit_tags(x, hpool),
+                 cls=grad, bt=(ro or {}).get('bt') or '', status=st, draft=dp, tags=_hit_tags(x, hpool),
                  prev=prev_line(r['name'], r.get('link'), 'bat'), vs=_vs_line(vs_h, r['name']), raw=r['name'])
         hitters.append(x)
     for r in S.get('pit') or []:
@@ -517,9 +594,10 @@ def report(program, team, today=None):
         if not x['outs'] and not x['BF']:
             continue
         st, ro, grad = status(r['name'], r.get('link'))
+        st, dp = draft_status(r['name'], st)
         bt = (ro or {}).get('bt') or ''
         x.update(photo=photo(r['name'], r.get('link')), name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
-                 cls=grad, bt=bt, throws=_throws(bt, (ro or {}).get('pos')), status=st, tags=_pit_tags(x, ppool),
+                 cls=grad, bt=bt, throws=_throws(bt, (ro or {}).get('pos')), status=st, draft=dp, tags=_pit_tags(x, ppool),
                  prev=prev_line(r['name'], r.get('link'), 'pit'), vs=_vs_line(vs_p, r['name']), raw=r['name'])
         x['role'] = 'Starter' if x['GS'] >= max(3, x['APP'] * .5) else ('Swing' if x['GS'] >= 2 else 'Reliever')
         pitchers.append(x)
@@ -583,7 +661,10 @@ def report(program, team, today=None):
             'roster_players': (d.get('current_roster') or {}).get('players'), 'updated': d.get('updated'),
             'hitters': hitters, 'pitchers': pitchers, 'ret': ret, 'new_faces': new_faces, 'quiet': quiet, 'rotation': rot, 'pen': pen,
             'team_rates': TT, 'notes': notes, 'lineup': lineup, 'staff': staff, 'vs_games': vs_games, 'upcoming': upcoming,
-            'n_opps': len(keys), 'has_totals': bool(T), 'trend': TR}
+            'n_opps': len(keys), 'has_totals': bool(T), 'trend': TR,
+            'draft': {'year': ly, 'signed': sum(1 for x in hitters + pitchers if (x.get('draft') or {}).get('signed')),
+                      'unsigned': sum(1 for x in hitters + pitchers if x.get('draft') and not x['draft'].get('signed')),
+                      'read': bool(_draft(ly))}}
 
 
 def _throws(bt, pos):
