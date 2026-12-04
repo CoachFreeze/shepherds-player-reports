@@ -1,22 +1,40 @@
-# Pricing research (Oct 2026)
+# Pricing research
 
-Benchmarks for coach-facing baseball tools. Prices are from public pages; Synergy figures are third-party estimates, TrackMan and TruMedia do not publish prices.
+## Dec 2026: one plan, Dugout Tracer Pro
+
+Since Dec 2026 the product is sold as a single plan, **Dugout Tracer Pro**, with every feature and no limits on players, coaches or
+assistants (`plans.PLANS['pro']`). A self-signup trial lasts 14 days (`plans.TRIAL_DAYS`). The price shown on the site is
+`marketing.PRICE` (None shows "Pricing coming soon").
+
+### What the market charges (public figures found Dec 2026)
 
 | Tool | What it is | Price |
 |---|---|---|
-| Hudl (Baseball, club) | Video, per team | Bronze $400, Silver $1,000, Gold $1,600 per team per year |
-| GameChanger Premium Pass | Season stats, spray charts, video | $449 per season, one-time |
-| Rapsodo Pro membership | Required to run PRO 2.0/3.0 ($3,500 unit) | High School $1,000 (2 devices, 100 players); Team $1,500 (5 devices, 150 players). Billing period not stated. |
-| Diamond Kinetics | Individual swing sensor app | About $55 per year (third-party figure) |
-| Blast Motion | Swing sensor | Sensor $174.99; team pricing not published |
-| Synergy Sports | Video scouting | Est. $3.5k-7.5k per year high school, $15k-35k per year Division I |
-| TrackMan, TruMedia | Hardware / pro-grade analytics | Not published, quote only |
+| Trackman B1 software license | The data platform our customers already pay for | $2,500 for a one-year license on Trackman's store (renewal was listed at $2,000); colleges are told to go through a sales rep. Hardware is extra (B1 unit listed at $18,995). |
+| Rapsodo team membership | Required to run a Rapsodo unit | From $1,500 per year (Team); $1,000 High School tier (Oct 2026 figures) |
+| PitchAware | Opponent and own-team charting, emailed or online | $600 (opponent hitters), $950, $1,999 (your hitters and pitchers plus opponent pitchers), $2,650 (Team Elite: profiles, device integrations, matchups, conference comparisons) |
+| 64 Analytics | College rankings and transfer portal | Portal Pass $2,000 per year; multi-sport $3,000; coach/fan membership $9.99 per month |
+| 6-4-3 Charts | College scouting reports, stats, pitch tracking; 550+ programs | Not published; season subscription, quote only |
+| Synergy Sports | Video scouting | Not published (12-month contracts); third-party estimates $3.5k-7.5k high school, $15k-35k Division I |
+| Hudl | Video | College is quote-only (department-wide deals); club teams $400 / $1,000 / $1,600 per year |
+| GameChanger Premium Pass | Stats, spray charts, video | $449 per season |
 
-Sources: hudl.com/pricing/club/baseball, gc.com/pricing/team-pass, rapsodo.com/team-membership, rapsodo.com/products/pro-2, blastmotion.com comparison blog, hoopbrief.com/blog/synergy-sports-pricing-2026.
+Sources: shop.trackmangolf.com (B1 baseball software subscription), winreality.com/blog/smartpark-vs-trackman, rapsodo.com/team-membership,
+pitchaware.com/plans, 64analytics.com/pricing and /portal-pass, 643charts.com/packages, sportradar.com (Synergy FAQ),
+hoopbrief.com/blog/synergy-sports-pricing-2026, hudl.com/pricing/college and /pricing/club/baseball, gc.com/pricing/team-pass.
 
-## Suggested positioning (draft, for Isaac to decide)
-- Our product sits on top of data the program already pays for (Trackman/Rapsodo/Full Swing), so it should price below the data platform's own membership and in line with Hudl/GameChanger.
-- Starter: free (5 players, 3 outings of history, no downloads).
-- Team: about $299-399 per year.
-- Program: about $799-1,199 per year (scouting, roster upload, 10 coach logins).
-- Pilot programs: founding-program discount or first season free.
+### Recommendation (for Isaac to decide)
+- **List price: $1,495 per year per program**, billed once for the academic year. That is:
+  - below the Trackman license the program already pays ($2,000-2,500), so it reads as an add-on, not a second platform;
+  - level with a Rapsodo team membership ($1,500) and below PitchAware's comparable tiers ($1,999-2,650), while also covering
+    player development, Team Home and game recaps;
+  - within what a D2, NAIA or smaller D1 staff can approve from an operating budget without a formal purchase process
+    (many schools need quotes or bids above $2,000-2,500).
+- **Founding-program price: $995 for the first year** for programs that sign before the 2027 season, locked for two renewals.
+  This rewards early programs whose feedback shapes the product.
+- **Monthly option (optional): $149 per month** for staffs that cannot get an annual purchase approved mid-year
+  (about $1,790 per year, so annual stays the better deal).
+- Keep the 14-day trial and add "no card needed" invoicing: athletic departments usually pay by invoice or purchase order, not card.
+
+## Oct 2026 (superseded: three plans)
+Starter free, Team about $299-399 per year, Program about $799-1,199 per year. Replaced by the single Pro plan above.

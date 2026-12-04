@@ -3916,7 +3916,7 @@ def team_coaches(program):
             msg = f'Uploading turned {"on" if on else "off"} for {t["display_name"]}.'
         elif act == 'active':
             on = f.get('value') == '1'
-            if on and not t.get('active', True) and not plans.can_add_assistant(program)[0] and plans.assistant_count(program) > plans.assistant_cap(program):
+            if on and not t.get('active', True) and not plans.can_add_assistant(program)[0] and plans.assistant_cap(program) is not None and plans.assistant_count(program) > plans.assistant_cap(program):
                 msg, err = 'Your plan has no room for another active assistant.', True
             else:
                 store.update_coach(target, active=on)

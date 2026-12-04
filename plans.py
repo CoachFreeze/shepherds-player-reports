@@ -23,9 +23,11 @@ USAGE_PATH = os.path.join(store.DATA_DIR, 'usage.json')
 # None = unlimited. history = how many recent outings feed the player profile.
 # games = Schedule, game recaps (scorecard, analysis), the umpire recap and Season Stats (box scores): Program plan only.
 PLANS = {
-    'pilot':   {'label': 'Pilot (free trial)', 'max_players': None, 'max_coaches': None, 'max_assistants': 5, 'history': 10, 'download': True,  'custom_stats': True,  'roster_upload': True, 'hitting': True, 'games': True,  'scouting': True},
+    'pilot':   {'label': 'Pilot (free trial)', 'max_players': None, 'max_coaches': None, 'max_assistants': None, 'history': 10, 'download': True,  'custom_stats': True,  'roster_upload': True, 'hitting': True, 'games': True,  'scouting': True},
     'free':    {'label': 'Free',               'max_players': 5,    'max_coaches': 1, 'max_assistants': 0,    'history': 3,  'download': False, 'custom_stats': False, 'roster_upload': False, 'hitting': False, 'games': False, 'scouting': False},
     'team':    {'label': 'Team',               'max_players': None, 'max_coaches': 3, 'max_assistants': 1,    'history': 10, 'download': True,  'custom_stats': True,  'roster_upload': False, 'hitting': True, 'games': False, 'scouting': False},
+    # The one plan sold since Dec 2026: every feature, no limits. free/team/program are kept for programs already on them.
+    'pro':     {'label': 'Dugout Tracer Pro',  'max_players': None, 'max_coaches': None, 'max_assistants': None, 'history': 10, 'download': True,  'custom_stats': True,  'roster_upload': True, 'hitting': True, 'games': True,  'scouting': True},
     'program': {'label': 'Program',            'max_players': None, 'max_coaches': 10, 'max_assistants': 5,   'history': 10, 'download': True,  'custom_stats': True,  'roster_upload': True, 'hitting': True, 'games': True,  'scouting': True},
 }
 DEFAULT_PLAN = 'pilot'
@@ -119,7 +121,9 @@ def can_add_coach(program):
 
 
 def assistant_cap(program):
-    return limit(program, 'max_assistants') or 0
+    """How many assistant coaches the plan allows; None means no limit."""
+    cap = limit(program, 'max_assistants')
+    return None if cap is None else cap
 
 
 def assistant_count(program):
@@ -129,6 +133,8 @@ def assistant_count(program):
 def can_add_assistant(program):
     """-> (ok, message). Assistant coaches are the head coach's helpers: none on the lowest plan, one on the middle, five on the top."""
     cap = assistant_cap(program)
+    if cap is None:
+        return True, ''
     if cap <= 0:
         return False, 'Your plan includes the head coach login only. Contact the ShepSavant admin to add assistant coaches.'
     if assistant_count(program) >= cap:
@@ -278,11 +284,11 @@ def set_flag(program, name, on):
     _save(PLANS_PATH, d, 'data/plans.json')
 
 
-TRIAL_DAYS = 7
+TRIAL_DAYS = 14
 
 
 def start_trial(program, label=None):
-    """A self-signup program gets everything for 7 days, then it pauses (this holds even while plan enforcement is off)."""
+    """A self-signup program gets everything for TRIAL_DAYS days, then it pauses (this holds even while plan enforcement is off)."""
     end = (datetime.date.today() + datetime.timedelta(days=TRIAL_DAYS)).isoformat()
     set_plan(program, 'pilot', end, 'Self-signup trial')
     set_flag(program, 'trial', True)
