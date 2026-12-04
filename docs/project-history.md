@@ -89,6 +89,30 @@ uploads, plus official box scores from the program's athletics site. Programs to
   file (pickled, about 23 MB for Biola) until it changes on disk and hands every caller its own copy. Opponent logos from the school
   library link straight to `/school-logo` or `/school-mark`, so the browser fetches each school once for every page.
 
+- Scouting season reports, who's back (Dec 2026): a player is marked gone when he signed after the MLB draft (`data/draft`), when
+  another school's later roster lists this opponent as his Previous School, or when his name turns up on exactly one other roster we
+  read with nothing on the roster lines disagreeing (`oppscout.transferred`). Every departure carries a reason line. A coach's own call
+  ("He's gone" / "He's back", `scoutstatus.py`, `data/scout_status.json`, per program, opponent and season) outranks all of it.
+  Ideas borrowed (not data) from nwbaseballstats.com, which keeps a portal list and manual overrides. Pitchers' hot/cold now comes from
+  their last two outings (combined ERA 2.00 or better / 7.00 or worse) and an idle flag after 14 days, read from the daily stat
+  snapshots; times through the order come from the program's own play-by-play against that opponent.
+- Product priorities (owner, 2026-12-04): ShepSavant aims to be excellent at four things, in this order: (1) opponent prep, a
+  coach ready for the weekend series, ending in a printable sheet; (2) player development, reports that show each player's positive
+  and negative trends; (3) own-roster decisions, mainly own staff workload (goes hand in hand with 1; a lineup helper was tried and dropped); (4) reliable data from
+  the athletics site with no data entry. New analytics fold into these as a line of context rather than standing alone (expected
+  record and schedule strength are one card; playoff odds were dropped).
+- Pitcher usage on season reports (Dec 2026): `scrapers/opponents.py` reads each opponent's box scores (pitching lines only: outs,
+  pitches, ER, batters faced, decision; the first pitcher listed started) into `usage` in `data/opponents/<team>.json`, both the
+  older "Team - Pitching Stats" layout and the newer one labelled with the team name (no decisions there, so saves come from
+  season stats). `oppscout.pitcher_usage` groups games into weekend series (2+ games vs one team starting Fri-Sun, numbered as
+  played, G4+ for a fourth) and shows their last weekend's starters, each starter's games, innings, pitches and rest, openers
+  (under three innings a start) and the bullpen's workload; in season, relievers with 30+ pitches on the latest day or 50+ over
+  three days are marked doubtful. Scouting tags pull small samples toward the average before ranking (`oppscout._shrunk`).
+- Printable scouting sheet (Dec 2026): `/team/<program>/scouting/season/<team>/sheet` (`team_scouting_sheet`, linked from the season
+  report). One letter page: their last weekend's starters, returning starters and bullpen (from box scores, else season roles),
+  the returning lineup by plate appearances, team strengths and soft spots, and note lines. Each player carries a one-line plan
+  from his scouting tags (`oppscout.ATTACK_H` / `ATTACK_P`). The Dugout Tracer mark sits inside the page so it prints on one sheet.
+
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
 Also pending: a coach login for Biola staff who asked (connor.tallakson@biola.edu tried to log in), case-insensitive usernames.

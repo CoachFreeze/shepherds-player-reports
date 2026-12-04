@@ -2677,9 +2677,69 @@ def team_scouting_season(program, team):
                 seen.add(id(x['trk']))
         T['extra_h'] = [x for x in T['hitters'] if id(x) not in seen]
         T['extra_p'] = [x for x in T['pitchers'] if id(x) not in seen]
-    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T,
+    can_call = not (is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS)
+    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T, can_call=can_call,
                            logo=_opp_logo_url(program, store.slugify(name) or team, name),
                            box_ok=plans.allowed(program, 'games') and _bx.has(program))
+
+
+@app.route('/team/<program>/scouting/season/<team>/sheet')
+@login_required
+def team_scouting_sheet(program, team):
+    """One printable page for the series: their likely starters and bullpen, the lineup with a plan for each bat, team notes."""
+    blocked = _scouting_ok(program)
+    if blocked:
+        return blocked
+    if team not in oppscout.scheduled(program):
+        abort(404)
+    R = oppscout.report(program, team)
+    if not R:
+        abort(404)
+    g.theme_program = program
+    for gm in R['upcoming']:
+        gm['pretty'] = _dt_mod.date.fromisoformat(gm['date']).strftime('%a %b %-d')
+    back = ('back', 'likely back')
+    P = {x['name']: x for x in R['pitchers']}
+    U = R.get('usage') or {}
+    starters = [dict(r, p=P.get(r['name']) or {}) for r in U.get('starters') or [] if r.get('status') in back][:5]
+    pen = [dict(r, p=P.get(r['name']) or {}) for r in U.get('pen') or [] if r.get('status') in back][:7]
+    if not U:                                    # no box scores: the season-stat roles from the report
+        starters = [dict(name=x['name'], throws=x.get('throws'), starts=x.get('GS'), p=x,
+                         ip=(x.get('outs') or 0) / 3 / x['GS'] if x.get('GS') else None) for x in R['rotation']][:5]
+        pen = [dict(name=x['name'], throws=x.get('throws'), apps=x.get('APP'), sv=x.get('SV'), p=x) for x in R['pen']][:7]
+    for r in starters + pen:
+        r['plan'] = oppscout.attack(r['p'], pitcher=True)
+    hitters = sorted([x for x in R['hitters'] if x.get('status') in back], key=lambda x: -(x.get('PA') or 0))[:11]
+    for x in hitters:
+        x['plan'] = oppscout.attack(x)
+    name = next((x['sched_name'] for x in oppscout.upcoming(program) if x['team'] == team), R['label'])
+    return render_template('scout_sheet.html', program=program, team_label=store.program_label(program), R=R, U=U,
+                           starters=starters, pen=pen, hitters=hitters, today=_dt_mod.date.today().strftime('%b %-d, %Y'),
+                           logo=_opp_logo_url(program, store.slugify(name) or team, name))
+
+
+@app.route('/team/<program>/scouting/season/<team>/status', methods=['POST'])
+@login_required
+def team_scouting_status(program, team):
+    """A coach's own call on one of the opponent's players: gone, back, or clear (back to what the report works out)."""
+    blocked = _scouting_ok(program)
+    if blocked:
+        return blocked
+    if is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS or team not in oppscout.scheduled(program):
+        abort(403)
+    try:
+        season = int(request.form.get('season', ''))
+    except ValueError:
+        abort(400)
+    key = re.sub(r'[^a-z0-9]', '', request.form.get('key', ''))[:80]
+    if not key:
+        abort(400)
+    import scoutstatus
+    scoutstatus.save(program, team, season, key, request.form.get('st', ''), request.form.get('note', ''),
+                     (current_coach() or {}).get('display_name') or session.get('coach') or '')
+    st = request.form.get('st', '')
+    kind = 'q' if request.form.get('kind') == 'q' else 'h'
+    return redirect(url_for('team_scouting_season', program=program, team=team) + '#' + ('g' if st == 'gone' else kind) + '-' + key)
 
 
 def _tracked_by_team(program):
