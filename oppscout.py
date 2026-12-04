@@ -92,14 +92,14 @@ def pretty(name):
 
 
 def _slug(link):
-    m = re.search(r'/roster/([^/]+)/', link or '')
+    m = re.search(r'/roster/(?:season/\d+/player/)?([^/]+)', link or '')
     return re.sub(r'-\d+$', '', m.group(1)) if m else ''
 
 
 def _keys(name, link=''):
     f, l = _first_last(name)
     k = [_slug(link), _norm(f + l), _norm(l) + ':' + _norm(f)[:1]]
-    return [x for x in k if x and x != ':']
+    return [x if x and x != ':' else None for x in k]          # kept in place: a missing bio link must not shift the others
 
 
 class _Index:
@@ -108,10 +108,13 @@ class _Index:
         self.by = {}
         for it in items:
             for i, k in enumerate(_keys(it.get('name'), it.get('link'))):
-                self.by.setdefault((i, k), []).append(it)
+                if k:
+                    self.by.setdefault((i, k), []).append(it)
 
     def get(self, name, link=''):
         for i, k in enumerate(_keys(name, link)):
+            if not k:
+                continue
             hit = self.by.get((i, k)) or []
             if len(hit) == 1:
                 return hit[0]
@@ -385,6 +388,61 @@ def _vs_line(lines, name):
     return lines.get(_norm(l) + ':' + _norm(f)[:1])
 
 
+# ------------------------------------------------------------------ recent form, from the scraper's daily snapshots
+TREND_DAYS = 14
+TREND_MIN_PA, TREND_MIN_BF = 12, 12
+HOT_OPS, HOT_ERA = .150, 2.0             # how far off his season line a hitter (OPS) or pitcher (ERA) must be to be called hot or cold
+
+
+def trend(d, year, days=TREND_DAYS):
+    """Each player's line since about `days` ago: {'since', 'until', 'days', 'games', 'record', 'bat': {name: row}, 'pit': {name: row}},
+    rows in the stats page's shape (so bat_line/pit_line read them). None until there are two snapshots at least 4 days apart."""
+    from scrapers.opponents import SNAP_BAT, SNAP_PIT
+    L = (d.get('snaps') or {}).get(str(year)) or []
+    if len(L) < 2:
+        return None
+    new = L[-1]
+    want = (datetime.date.fromisoformat(new['d']) - datetime.timedelta(days=days)).isoformat()
+    base = next((s_ for s_ in reversed(L[:-1]) if s_['d'] <= want), L[0])
+    if (datetime.date.fromisoformat(new['d']) - datetime.date.fromisoformat(base['d'])).days < 4 or new['g'] <= base['g']:
+        return None
+
+    def diff(a, b, cols):
+        out = {}
+        for name, v in a.items():
+            w = b.get(name) or [0] * len(cols)
+            r = dict(zip(cols, [x - y for x, y in zip(v, w)]))
+            if 'outs' in r:
+                r['IP'] = f"{r['outs'] // 3}.{r['outs'] % 3}"
+            out[name] = r
+        return out
+    S = (d.get('seasons') or {}).get(str(year)) or {}
+    n = new['g'] - base['g']
+    games = sorted(S.get('games') or [], key=lambda g: g.get('date') or '')[-n:] if n > 0 else []
+    return {'since': base['d'], 'until': new['d'], 'days': (datetime.date.fromisoformat(new['d']) - datetime.date.fromisoformat(base['d'])).days,
+            'games': new['g'] - base['g'], 'record': [sum(g.get('res') == 'W' for g in games), sum(g.get('res') == 'L' for g in games)],
+            'bat': diff(new['b'], base['b'], SNAP_BAT), 'pit': diff(new['p'], base['p'], SNAP_PIT)}
+
+
+def _ops(x):
+    return (x['OBP'] or 0) + (x['SLG'] or 0) if x.get('OBP') is not None else None
+
+
+def _form_hit(season, rec):
+    """'hot', 'cold' or '' for a hitter's recent line against his season line."""
+    if rec['PA'] < TREND_MIN_PA or _ops(rec) is None or _ops(season) is None:
+        return ''
+    dlt = _ops(rec) - _ops(season)
+    return 'hot' if dlt >= HOT_OPS else ('cold' if dlt <= -HOT_OPS else '')
+
+
+def _form_pit(season, rec):
+    if rec['BF'] < TREND_MIN_BF or rec.get('ERA') is None or season.get('ERA') is None:
+        return ''
+    dlt = rec['ERA'] - season['ERA']
+    return 'hot' if dlt <= -HOT_ERA else ('cold' if dlt >= HOT_ERA else '')
+
+
 # ------------------------------------------------------------------ one opponent's report
 def _status_mode(d, ly):
     """('confirmed', new roster) when the school has posted next season's roster with players, else ('estimated', None)."""
@@ -421,7 +479,7 @@ def report(program, team, today=None):
         for ix in photo_idx:
             p = ix.get(name, link)
             if p and p.get('photo'):
-                return d['site'] + p['photo'] + '?width=160&quality=80'
+                return d['site'] + p['photo'] + ('' if p['photo'].startswith('/imgproxy/') else '?width=160&quality=80')
         return ''
     vs_games, vs_h, vs_p = _vs_us(program, team, ly)
 
@@ -452,7 +510,7 @@ def report(program, team, today=None):
         st, ro, grad = status(r['name'], r.get('link'))
         x.update(photo=photo(r['name'], r.get('link')), name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
                  cls=grad, bt=(ro or {}).get('bt') or '', status=st, tags=_hit_tags(x, hpool),
-                 prev=prev_line(r['name'], r.get('link'), 'bat'), vs=_vs_line(vs_h, r['name']))
+                 prev=prev_line(r['name'], r.get('link'), 'bat'), vs=_vs_line(vs_h, r['name']), raw=r['name'])
         hitters.append(x)
     for r in S.get('pit') or []:
         x = pit_line(r, E)
@@ -462,9 +520,22 @@ def report(program, team, today=None):
         bt = (ro or {}).get('bt') or ''
         x.update(photo=photo(r['name'], r.get('link')), name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
                  cls=grad, bt=bt, throws=_throws(bt, (ro or {}).get('pos')), status=st, tags=_pit_tags(x, ppool),
-                 prev=prev_line(r['name'], r.get('link'), 'pit'), vs=_vs_line(vs_p, r['name']))
+                 prev=prev_line(r['name'], r.get('link'), 'pit'), vs=_vs_line(vs_p, r['name']), raw=r['name'])
         x['role'] = 'Starter' if x['GS'] >= max(3, x['APP'] * .5) else ('Swing' if x['GS'] >= 2 else 'Reliever')
         pitchers.append(x)
+    TR = trend(d, ly)
+    if TR:
+        for x in hitters:
+            rr = TR['bat'].get(x['raw'])
+            x['rec'] = bat_line(rr, E) if rr else None
+            x['form'] = _form_hit(x, x['rec']) if x['rec'] else ''
+        for x in pitchers:
+            rr = TR['pit'].get(x['raw'])
+            x['rec'] = pit_line(rr, E) if rr else None
+            x['form'] = _form_pit(x, x['rec']) if x['rec'] else ''
+        TR['hot_h'] = sorted([x for x in hitters if x.get('rec') and x['rec']['PA'] >= TREND_MIN_PA], key=lambda x: -(_ops(x['rec']) or 0))[:5]
+        TR['cold_h'] = sorted([x for x in hitters if x.get('rec') and x['rec']['PA'] >= TREND_MIN_PA and x['PA'] >= 40], key=lambda x: (_ops(x['rec']) or 0) - (_ops(x) or 0))[:3]
+        TR['arms'] = sorted([x for x in pitchers if x.get('rec') and x['rec']['outs']], key=lambda x: -x['rec']['outs'])[:6]
     hitters.sort(key=lambda x: -x['PA'])
     pitchers.sort(key=lambda x: -x['outs'])
 
@@ -512,7 +583,7 @@ def report(program, team, today=None):
             'roster_players': (d.get('current_roster') or {}).get('players'), 'updated': d.get('updated'),
             'hitters': hitters, 'pitchers': pitchers, 'ret': ret, 'new_faces': new_faces, 'quiet': quiet, 'rotation': rot, 'pen': pen,
             'team_rates': TT, 'notes': notes, 'lineup': lineup, 'staff': staff, 'vs_games': vs_games, 'upcoming': upcoming,
-            'n_opps': len(keys), 'has_totals': bool(T)}
+            'n_opps': len(keys), 'has_totals': bool(T), 'trend': TR}
 
 
 def _throws(bt, pos):
