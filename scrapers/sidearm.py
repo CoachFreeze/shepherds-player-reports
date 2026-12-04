@@ -132,7 +132,9 @@ def _roster_from(html):
         out.append({'name': _txt(li.select_one('.sidearm-roster-player-name h3')), 'num': _txt(li.select_one('.sidearm-roster-player-jersey-number')),
                     'pos': pos, 'cls': cls,
                     'ht': _txt(li.select_one('.sidearm-roster-player-height')), 'wt': _txt(li.select_one('.sidearm-roster-player-weight')),
-                    'bt': _txt(li.select_one('.sidearm-roster-player-custom1')), 'link': _bio_link(li), 'photo': _photo(li)})
+                    'bt': _txt(li.select_one('.sidearm-roster-player-custom1')), 'link': _bio_link(li), 'photo': _photo(li),
+                    'prev': _prev_school(_txt(li.select_one('.sidearm-roster-player-previous-school')),
+                                         _txt(li.select_one('.sidearm-roster-player-highschool')))})
     if out:
         return out
 
@@ -145,7 +147,8 @@ def _roster_from(html):
                     'cls': re.sub(r'^Academic Year\s*', '', _txt(q(c, 's-person-details__bio-stats-person-title'))),
                     'ht': re.sub(r'^Height\s*', '', _txt(q(c, 's-person-details__bio-stats-person-season'))),
                     'wt': re.sub(r'^Weight\s*', '', _txt(q(c, 's-person-details__bio-stats-person-weight'))), 'bt': '', 'link': _bio_link(c),
-                    'photo': _nuxt_photo(c)})
+                    'photo': _nuxt_photo(c), 'prev': _prev_school(_txt(q(c, 's-person-card-list__content-location-person-previous-school')),
+                                         _txt(q(c, 's-person-card-list__content-location-person-high-school')))})
     if out:
         return out
     return _wmt_roster(html)
@@ -165,8 +168,9 @@ def _wmt_roster(html):
         if not name:
             continue
         ft, inch = p.get('height_feet') or pl.get('height_feet'), p.get('height_inches') or pl.get('height_inches')
-        bt = next((str(f.get('value') or '') for f in p.get('profile_field_values') or []
-                   if isinstance(f, dict) and ((f.get('profile_field') or {}).get('name') or '').upper() in ('B/T', 'BATS/THROWS')), '')
+        fields = {((f.get('profile_field') or {}).get('name') or '').upper(): str(f.get('value') or '')
+                  for f in p.get('profile_field_values') or [] if isinstance(f, dict)}
+        bt = fields.get('B/T') or fields.get('BATS/THROWS') or ''
         ph = p.get('photo') or {}
         sizes = [x.strip().rsplit(' ', 1) for x in (ph.get('srcset') or '').split(',') if x.strip()]
         sizes = sorted((int(w[:-1]), u) for u, w in sizes if w.endswith('w') and w[:-1].isdigit())
@@ -175,8 +179,20 @@ def _wmt_roster(html):
                     'pos': ((p.get('player_position') or pl.get('player_position') or {}).get('abbreviation') or ''),
                     'cls': ((p.get('class_level') or {}).get('abbreviation') or ''),
                     'ht': f'{ft}-{inch or 0}' if ft else '', 'wt': str(p.get('weight') or pl.get('weight') or ''),
-                    'bt': bt, 'link': p.get('relative_url') or '', 'photo': urlparse(photo).path if photo else ''})
+                    'bt': bt, 'link': p.get('relative_url') or '', 'photo': urlparse(photo).path if photo else '',
+                    'prev': _prev_school(pl.get('previous_school') or fields.get('PREVIOUS SCHOOL') or '', pl.get('high_school'))})
     return out
+
+
+def _prev_school(t, hs=''):
+    """The roster's 'Previous School' text, without its label: 'Washington / USC' (oldest first, as schools list them), or '' (also
+    when it only repeats the high school, as some sites do for freshmen)."""
+    t = re.sub(r'^\s*(previous|last|prev\.?)\s+school\s*:?\s*', '', t or '', flags=re.I).strip()
+    t = re.sub(r'^\s*(previous|last|prev\.?)\s+school\s*:?\s*', '', t, flags=re.I).strip()    # the screen-reader label and the visible one
+    hs = re.sub(r'^\s*(high school|last school|hs)\s*:?\s*', '', hs or '', flags=re.I).strip()
+    if t in ('-', '–', 'N/A', 'n/a', 'None') or (hs and t.lower() == hs.lower()):
+        return ''
+    return t
 
 
 def _photo(li):

@@ -2677,9 +2677,34 @@ def team_scouting_season(program, team):
                 seen.add(id(x['trk']))
         T['extra_h'] = [x for x in T['hitters'] if id(x) not in seen]
         T['extra_p'] = [x for x in T['pitchers'] if id(x) not in seen]
-    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T,
+    can_call = not (is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS)
+    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T, can_call=can_call,
                            logo=_opp_logo_url(program, store.slugify(name) or team, name),
                            box_ok=plans.allowed(program, 'games') and _bx.has(program))
+
+
+@app.route('/team/<program>/scouting/season/<team>/status', methods=['POST'])
+@login_required
+def team_scouting_status(program, team):
+    """A coach's own call on one of the opponent's players: gone, back, or clear (back to what the report works out)."""
+    blocked = _scouting_ok(program)
+    if blocked:
+        return blocked
+    if is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS or team not in oppscout.scheduled(program):
+        abort(403)
+    try:
+        season = int(request.form.get('season', ''))
+    except ValueError:
+        abort(400)
+    key = re.sub(r'[^a-z0-9]', '', request.form.get('key', ''))[:80]
+    if not key:
+        abort(400)
+    import scoutstatus
+    scoutstatus.save(program, team, season, key, request.form.get('st', ''), request.form.get('note', ''),
+                     (current_coach() or {}).get('display_name') or session.get('coach') or '')
+    st = request.form.get('st', '')
+    kind = 'q' if request.form.get('kind') == 'q' else 'h'
+    return redirect(url_for('team_scouting_season', program=program, team=team) + '#' + ('g' if st == 'gone' else kind) + '-' + key)
 
 
 def _tracked_by_team(program):

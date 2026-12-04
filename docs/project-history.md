@@ -89,6 +89,14 @@ uploads, plus official box scores from the program's athletics site. Programs to
   file (pickled, about 23 MB for Biola) until it changes on disk and hands every caller its own copy. Opponent logos from the school
   library link straight to `/school-logo` or `/school-mark`, so the browser fetches each school once for every page.
 
+- Scouting season reports, who's back (Dec 2026): a player is marked gone when he signed after the MLB draft (`data/draft`), when
+  another school's later roster lists this opponent as his Previous School, or when his name turns up on exactly one other roster we
+  read with nothing on the roster lines disagreeing (`oppscout.transferred`). Every departure carries a reason line. A coach's own call
+  ("He's gone" / "He's back", `scoutstatus.py`, `data/scout_status.json`, per program, opponent and season) outranks all of it.
+  Ideas borrowed (not data) from nwbaseballstats.com, which keeps a portal list and manual overrides. Pitchers' hot/cold now comes from
+  their last two outings (combined ERA 2.00 or better / 7.00 or worse) and an idle flag after 14 days, read from the daily stat
+  snapshots; times through the order come from the program's own play-by-play against that opponent.
+
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
 Also pending: a coach login for Biola staff who asked (connor.tallakson@biola.edu tried to log in), case-insensitive usernames.

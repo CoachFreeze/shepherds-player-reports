@@ -4,8 +4,8 @@ athletics site and store
   * the last two seasons' cumulative stats (every player's batting, pitching and fielding line, game-by-game results,
     team and opponent totals)                                    data/opponents/<team>.json
   * the roster of each of those seasons, and the newest roster the site has posted (number, position, class, height, weight,
-    B/T, the bio link the stats page uses, and the address of the roster headshot on the school's site; no hometowns, high
-    schools, and no image files)
+    B/T, previous school, the bio link the stats page uses, and the address of the roster headshot on the school's site; no
+    hometowns, high schools, and no image files)
 
 oppscout.py turns these into the scouting reports. Usage (from the repo root):
     python -m scrapers.opponents                  # every opponent on any program's schedule
@@ -115,7 +115,7 @@ def _roster(cfg, year, log):
     except Exception as e:
         log(f'  roster {year or "(current)"}: not available ({e})')
         return None, []
-    keep = ('name', 'num', 'pos', 'cls', 'ht', 'wt', 'bt', 'link', 'photo')
+    keep = ('name', 'num', 'pos', 'cls', 'ht', 'wt', 'bt', 'link', 'photo', 'prev')
     return season, [{k: (p.get(k) or '') for k in keep} for p in players if p.get('name')]
 
 
