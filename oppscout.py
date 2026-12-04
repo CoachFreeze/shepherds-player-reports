@@ -813,29 +813,39 @@ TIRED_1, TIRED_3 = 30, 50   # pitches the day before, or over the last three day
 
 
 def _series(games):
-    """Each game with 'slot': 'G1', 'G2', 'G3' (game of a series of 2+), 'Midweek' (a single game Monday to Thursday) or 'Single'."""
-    out, run = [], []
+    """Each game with 'series' (index of its series), 'gn' (game number in it, 1-4+) and 'slot': 'Weekend' (a series that starts
+    Friday to Sunday, or any of 3+ games), 'Midweek' (Monday to Thursday) or 'Single' (a lone weekend game)."""
+    out, run, n = [], [], 0
 
     def flush():
+        if not run:
+            return
+        wk = datetime.date.fromisoformat(run[0]['d']).weekday()
+        slot = 'Midweek' if wk <= 3 and len(run) <= 2 else ('Weekend' if len(run) >= 2 else 'Single')
         for i, g in enumerate(run):
-            if len(run) >= 2:
-                slot = f'G{min(i + 1, 3)}'
-            else:
-                slot = 'Midweek' if datetime.date.fromisoformat(g['d']).weekday() <= 3 else 'Single'
-            out.append(dict(g, slot=slot))
+            out.append(dict(g, series=n, gn=i + 1, slot=slot))
     for g in games:
         if run and (_norm(g['opp']) != _norm(run[-1]['opp']) or _days(run[-1]['d'], g['d']) > SERIES_GAP):
             flush()
             run = []
+            n += 1
         run.append(g)
     flush()
     return out
 
 
+OPENER_OUTS = 9        # a start shorter than three innings on average reads as an opener or bullpen game
+RECENT_DAYS = 28       # "lately": the last four weeks of their season
+
+
 def pitcher_usage(d, year, pitchers, today=None):
-    """Starting rotation (probable starter for game 1, 2 and 3 of a series, and midweek), each starter's usual rest and pitch count,
-    and how the bullpen was used, from the box scores of that season. In season (last game within 10 days) also who threw a lot in
-    the last three days. None without box scores."""
+    """How the staff was used, from that season's box scores (spring only):
+      'last_wk': the starters of their latest weekend series, in game order (the best guess at the next one);
+      'starters': everyone with 2+ starts: starts by game of the weekend, starts lately, innings and pitches per start, usual rest
+                  between outings, last start, and whether he reads as an opener;
+      'pen': relievers: appearances (and lately), saves, innings and pitches per outing, back-to-back days, usual days between
+             outings, last outing; in season (last game within 10 days) also pitches in the last one and three days, and 'tired'.
+    None with fewer than five box scores."""
     games = (d.get('usage') or {}).get(str(year)) or []
     games = [g for g in games if g.get('p') and int(g['d'][5:7]) < 7]          # spring only
     if len(games) < 5:
@@ -846,65 +856,82 @@ def pitcher_usage(d, year, pitchers, today=None):
     for x in pitchers:
         f, l = _first_last(x['raw'])
         info[_norm(l) + ':' + _norm(f)[:1]] = x
-    apps = {}                                         # key -> [(date, slot, started, outs, pitches, er)]
-    names = {}
+    apps, names = {}, {}
     for g in G:
         for i, (nm, outs, np_, er, bf, dec) in enumerate(g['p']):
             k = _bx_key(nm)
             names.setdefault(k, nm)
-            apps.setdefault(k, []).append({'d': g['d'], 'slot': g['slot'], 'gs': i == 0, 'outs': outs, 'np': np_, 'er': er, 'sv': dec == 'S'})
+            apps.setdefault(k, []).append({'d': g['d'], 'slot': g['slot'], 'gn': g['gn'], 'gs': i == 0, 'outs': outs,
+                                           'np': np_, 'er': er, 'sv': dec == 'S'})
     who = lambda k: info.get(k) or {}
     disp = lambda k: who(k).get('name') or pretty(names[k])
-
-    def rest_before(k, a):
-        prior = [b['d'] for b in apps[k] if b['d'] < a['d']]
-        return _days(prior[-1], a['d']) if prior else None
-
-    rot = []
-    for slot in ('G1', 'G2', 'G3', 'Midweek'):
-        st = [(g['d'], _bx_key(g['p'][0][0])) for g in G if g['slot'] == slot]
-        if not st:
-            continue
-        recent = st[-6:]
-        cnt = {}
-        for i, (_, k) in enumerate(recent):
-            cnt[k] = cnt.get(k, 0) + 1 + i / 100       # ties go to the more recent
-        k = max(cnt, key=cnt.get)
-        mine = [a for a in apps[k] if a['gs']]
-        rests = [r for r in (rest_before(k, a) for a in mine) if r is not None]
-        nps = [a['np'] for a in mine if a['np']]
-        others = sorted({disp(k2) for _, k2 in recent if k2 != k})
-        rot.append({'slot': slot, 'name': disp(k), 'status': who(k).get('status'), 'throws': who(k).get('throws'),
-                    'in_slot': sum(1 for _, k2 in recent if k2 == k), 'of': len(recent), 'starts': len(mine),
-                    'ip': sum(a['outs'] for a in mine) / 3 / len(mine) if mine else None,
-                    'np': sum(nps) / len(nps) if nps else None, 'np_max': max(nps) if nps else None,
-                    'rest': sorted(rests)[len(rests) // 2] if rests else None, 'others': others[:3]})
     last = games[-1]['d']
+    recent = (datetime.date.fromisoformat(last) - datetime.timedelta(days=RECENT_DAYS)).isoformat()
+    cut30 = (datetime.date.fromisoformat(last) - datetime.timedelta(days=30)).isoformat()
     live = _days(last, today.isoformat()) <= 10
-    cut = (datetime.date.fromisoformat(last) - datetime.timedelta(days=30)).isoformat()
-    pen = []
+
+    def gaps(A):
+        days = sorted({a['d'] for a in A})
+        return [_days(a, b) for a, b in zip(days, days[1:])]
+
+    def med(v):
+        v = sorted(v)
+        return v[len(v) // 2] if v else None
+
+    def avg(v):
+        return sum(v) / len(v) if v else None
+
+    starters = []
+    for k, A in apps.items():
+        S = [a for a in A if a['gs']]
+        if len(S) < 2:
+            continue
+        nps = [a['np'] for a in S if a['np']]
+        wk = [a['gn'] for a in S if a['slot'] == 'Weekend']
+        by = {}
+        for n in wk:
+            by[min(n, 4)] = by.get(min(n, 4), 0) + 1
+        rest = [_days(p['d'], a['d']) for a in S for p in [max((b for b in A if b['d'] < a['d']), key=lambda b: b['d'], default=None)] if p]
+        ip = avg([a['outs'] for a in S])
+        starters.append({'name': disp(k), 'status': who(k).get('status'), 'throws': who(k).get('throws'), 'starts': len(S),
+                         'lately': sum(1 for a in S if a['d'] >= recent), 'by_game': by, 'mid': sum(1 for a in S if a['slot'] == 'Midweek'),
+                         'usual': med(wk), 'ip': ip / 3 if ip is not None else None, 'np': avg(nps), 'np_max': max(nps) if nps else None,
+                         'which': ' · '.join([f"G{n}{'+' if n == 4 else ''} ×{by[n]}" for n in sorted(by)]
+                                                  + ([f"Midweek ×{sum(1 for a in S if a['slot'] == 'Midweek')}"] if any(a['slot'] == 'Midweek' for a in S) else [])),
+                         'rest': med(rest), 'last': S[-1]['d'], 'relief': len(A) - len(S), 'opener': ip is not None and ip < OPENER_OUTS})
+    starters.sort(key=lambda r: (r['opener'], -r['lately'], r['usual'] or 9, -r['starts']))
+    lw = [g for g in G if g['slot'] == 'Weekend']
+    last_wk = None
+    if lw:
+        sid = lw[-1]['series']
+        sg = [g for g in G if g['series'] == sid]
+        last_wk = {'opp': sg[0]['opp'], 'first': sg[0]['d'], 'last': sg[-1]['d'],
+                   'order': [{'gn': g['gn'], 'name': disp(_bx_key(g['p'][0][0])), 'outs': g['p'][0][1], 'np': g['p'][0][2],
+                              'short': g['p'][0][1] < OPENER_OUTS} for g in sg]}
+    pen, pen_keys = [], []
     for k, A in apps.items():
         rel = [a for a in A if not a['gs']]
         if len(rel) < 3 or len(rel) < len(A) / 2:
             continue
         nps = [a['np'] for a in rel if a['np']]
-        days = sorted({a['d'] for a in A})
-        b2b = sum(1 for a, b in zip(days, days[1:]) if _days(a, b) == 1)
-        gaps = [_days(a, b) for a, b in zip(days, days[1:])]
-        last30 = [a for a in rel if a['d'] >= cut]
+        g_ = gaps(A)
         row = {'name': disp(k), 'status': who(k).get('status'), 'throws': who(k).get('throws'), 'apps': len(rel),
-               'apps30': len(last30), 'sv': sum(a['sv'] for a in rel), 'ip': sum(a['outs'] for a in rel) / 3 / len(rel),
-               'np': sum(nps) / len(nps) if nps else None, 'np_max': max(nps) if nps else None, 'b2b': b2b,
-               'gap': sorted(gaps)[len(gaps) // 2] if gaps else None, 'last': A[-1]['d']}
+               'apps30': sum(1 for a in rel if a['d'] >= cut30), 'sv': sum(a['sv'] for a in rel),
+               'ip': sum(a['outs'] for a in rel) / 3 / len(rel), 'np': avg(nps), 'np_max': max(nps) if nps else None,
+               'b2b': sum(1 for x in g_ if x == 1), 'gap': med(g_), 'last': A[-1]['d'], 'starts': len(A) - len(rel)}
         if live:
             p1 = sum(a['np'] for a in A if _days(a['d'], last) == 0)
             p3 = sum(a['np'] for a in A if 0 <= _days(a['d'], last) <= 2)
             row.update(p1=p1, p3=p3, tired=p1 >= TIRED_1 or p3 >= TIRED_3)
         pen.append(row)
-    pen.sort(key=lambda r: (-r['apps30'], -r['apps']))
-    has_np = any(g['p'][0][2] for g in games)
-    return {'year': year, 'games': len(games), 'first': games[0]['d'], 'last': last, 'live': live, 'rotation': rot,
-            'pen': pen[:8], 'has_np': has_np}
+        pen_keys.append(k)
+    if not any(a['sv'] for A in apps.values() for a in A):     # newer box scores don't mark saves: use the season's
+        for r, k in zip(pen, pen_keys):
+            r['sv'] = who(k).get('SV') or 0
+    pen.sort(key=lambda r: (-r['apps30'], -r['sv'], -r['apps']))
+    has_np = any(a['np'] for A in apps.values() for a in A)
+    return {'year': year, 'games': len(games), 'first': games[0]['d'], 'last': last, 'live': live, 'last_wk': last_wk,
+            'starters': starters[:7], 'pen': pen[:8], 'has_np': has_np, 'recent_days': RECENT_DAYS}
 
 
 # ------------------------------------------------------------------ times through the order, from the program's own games

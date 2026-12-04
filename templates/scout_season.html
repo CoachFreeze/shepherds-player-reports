@@ -39,11 +39,13 @@ details summary{cursor:pointer;font:700 13px Barlow,sans-serif;color:var(--accen
 .cb{display:block;margin-top:4px;} .cb summary{font:700 11px Barlow,sans-serif;color:var(--accent-ink,#3f7184);margin:0;list-style:none;} .cb summary::-webkit-details-marker{display:none;}
 .cb form{margin-top:6px;display:flex;flex-direction:column;gap:6px;width:190px;white-space:normal;text-align:left;} .cb input[type=text]{font:500 12.5px Barlow,sans-serif;border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:100%;}
 .cb .bb{display:flex;gap:5px;flex-wrap:wrap;} .cb button{font:700 11.5px Barlow,sans-serif;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;} .cb button:hover{background:#f1f4f5;} .cb button.on{background:#22303a;color:#fff;border-color:#22303a;}
+.us h4.uh{font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;} .us td small.sub{display:block;color:var(--muted);font-size:11.5px;font-weight:500;} .us tr.gn td{opacity:.55;}
 .tto td.c{min-width:92px;} .tto td.c b{font:700 14px Oswald,sans-serif;} .tto td.c small{display:block;color:var(--muted);font-size:11.5px;} .tto td.c.up b{color:#25613a;} .tto td.c.dn b{color:#9c3a2e;} .tto tr.tm td{background:#f7f8f8;font-weight:700;}
 @media print{.bar,.tnav,.cb{display:none;} body{background:#fff;} .card,.sc2{box-shadow:none;border:1px solid #e3e7e9;}}
 </style></head><body>
 {% macro f3(v) %}{{ ('%.3f'|format(v)).replace('0.', '.', 1) if v is not none else '–' }}{% endmacro %}
 {% macro pct(v) %}{{ '%.0f%%'|format(100 * v) if v is not none else '–' }}{% endmacro %}
+{% macro ip(outs) %}{{ outs // 3 }}{{ '.' ~ outs % 3 if outs % 3 }}{% endmacro %}
 {% macro f2(v) %}{{ '%.2f'|format(v) if v is not none else '–' }}{% endmacro %}
 {% macro i0(v) %}{{ '%.0f'|format(v) if v is not none else '–' }}{% endmacro %}
 {% macro stp(s) %}<span class="st {{ {'back': 'back', 'likely back': 'lback', 'gone': 'gone', 'likely gone': 'lgone'}[s] }}">{{ {'back': 'Back', 'likely back': 'Likely back', 'gone': 'Gone', 'likely gone': 'Likely gone'}[s] }}</span>{% endmacro %}
@@ -75,8 +77,8 @@ details summary{cursor:pointer;font:700 13px Barlow,sans-serif;color:var(--accen
   {% set wr = R.team_rates.get('wrc') %}{% set fp = R.team_rates.get('fip') %}
   <div class="sc2"><div class="k">Offense &middot; wRC+</div><div class="v">{{ wr.txt if wr else '–' }}</div><div class="ft">{% if wr %}{{ wr.where }} of {{ wr.of }} &middot; 100 = average{% endif %}</div></div>
   <div class="sc2"><div class="k">Pitching &middot; FIP</div><div class="v">{{ fp.txt if fp else '–' }}<small>ERA {{ R.team_rates.era.txt if R.team_rates.era else '–' }}</small></div><div class="ft">{% if fp %}{{ fp.where }} of {{ fp.of }}{% endif %}</div></div>
-  {% set ST = R.str %}{% if ST and ST.pyth is not none %}<div class="sc2"><div class="k">Expected record</div><div class="v">{{ ST.xw }}&ndash;{{ ST.xl }}<small>{% if ST.luck >= 2 %}won {{ '%.0f'|format(ST.luck) }} more than runs say{% elif ST.luck <= -2 %}won {{ '%.0f'|format(-ST.luck) }} fewer than runs say{% else %}about what runs say{% endif %}</small></div>
-    <div class="ft">From {{ ST.rs }} runs scored, {{ ST.ra }} allowed.{% if ST.sos_rank %} Schedule: {{ f3(ST.sos) }} opponents&rsquo; expected win share, {{ ST.sos_where }} toughest of {{ ST.of }}{{ ' ' ~ ST.level if ST.level }} teams we hold ({{ ST.sos_g }} of {{ ST.g }} games).{% endif %}</div></div>{% endif %}
+  {% set ST = R.str %}{% if ST and ST.pyth is not none %}<div class="sc2"><div class="k">Expected record</div><div class="v">{{ ST.xw }}&ndash;{{ ST.xl }}</div>
+    <div class="ft">{% if ST.luck >= 2 %}Won {{ '%.0f'|format(ST.luck) }} more than their runs say.{% elif ST.luck <= -2 %}Won {{ '%.0f'|format(-ST.luck) }} fewer than their runs say.{% else %}About what their runs say.{% endif %}{% if ST.sos_rank %} Schedule {{ ST.sos_where }} toughest of {{ ST.of }}{{ ' ' ~ ST.level if ST.level }} teams.{% endif %}</div></div>{% endif %}
   <div class="sc2"><div class="k">{{ 'Back' if R.mode == 'confirmed' else 'Likely back' }} from {{ Y }}</div><div class="v">{{ pct(R.ret.pa) }}<small>of PA</small></div><div class="ft">{{ pct(R.ret.ip) }} of innings &middot; {{ R.ret.hr[0] }} of {{ R.ret.hr[1] }} HR &middot; {{ R.ret.gs[0] }} of {{ R.ret.gs[1] }} starts</div></div>
 </div>
 
@@ -130,6 +132,25 @@ details summary{cursor:pointer;font:700 13px Barlow,sans-serif;color:var(--accen
   {% if R.pen %}<div class="rot">{% for x in R.pen %}<div class="rp pr">{{ av(x) }}<div><b>{% if x.num %}#{{ x.num }} {% endif %}{{ x.name }}</b><div class="m">{{ {'R': 'RHP', 'L': 'LHP'}.get(x.throws, 'P') }}{% if x.cls %} &middot; {{ x.cls }}{% endif %} &middot; {{ x.APP }} games{% if x.SV %}, {{ x.SV }} saves{% endif %}, {{ x.IPs }} IP<br>{{ f2(x.ERA) }} ERA &middot; {{ f2(x.FIP) }} FIP &middot; {{ pct(x['K%']) }} K &middot; {{ pct(x['BB%']) }} BB</div>{% if x.tags %}<div style="margin-top:6px;">{{ tags(x.tags) }}</div>{% endif %}</div></div>{% endfor %}</div>
   {% else %}<p class="none">No returning pitcher worked 6+ games in relief in {{ Y }}.</p>{% endif %}
 </div>
+
+{% set U = R.usage %}{% if U %}<h2>How they use their arms<span>{{ U.year }} box scores &middot; {{ U.games }} spring games, {{ U.first[5:].replace('-', '/') }}&ndash;{{ U.last[5:].replace('-', '/') }}</span></h2>
+<div class="card us">
+  {% if U.last_wk %}{% set LW = U.last_wk %}<h4 class="uh">Their last weekend &middot; vs {{ LW.opp }}, {{ LW.first[5:].replace('-', '/') }}{% if LW.last != LW.first %}&ndash;{{ LW.last[5:].replace('-', '/') }}{% endif %}</h4>
+  <div class="chips">{% for o in LW.order %}<span>Game {{ o.gn }}: <b>{{ o.name }}</b> &middot; {{ ip(o.outs) }} IP{% if o.np %}, {{ o.np }} pitches{% endif %}{% if o.short %} &middot; short start{% endif %}</span>{% endfor %}</div>{% endif %}
+  {% if U.starters %}<h4 class="uh" style="margin-top:14px;">Starters</h4>
+  <div class="tw"><table><thead><tr><th class="l">Pitcher</th><th>Starts</th><th class="l">Which game</th><th>Last {{ U.recent_days // 7 }} wks</th><th>IP / start</th>{% if U.has_np %}<th>Pitches</th>{% endif %}<th>Rest</th><th>Last start</th></tr></thead><tbody>
+  {% for x in U.starters %}<tr class="{{ 'gn' if x.status and 'gone' in x.status }}"><td class="l"><b>{{ x.name }}</b>{% if x.opener %} <span class="tg">Opener</span>{% endif %}<small class="sub">{{ {'R': 'RHP', 'L': 'LHP'}.get(x.throws, 'P') }}{% if x.status %} &middot; {{ x.status }}{% endif %}{% if x.relief %} &middot; {{ x.relief }} in relief{% endif %}</small></td>
+    <td>{{ x.starts }}</td><td class="l">{{ x.which or '–' }}</td>
+    <td>{{ x.lately or '–' }}</td><td>{{ '%.1f'|format(x.ip) }}</td>{% if U.has_np %}<td>{% if x.np %}{{ '%.0f'|format(x.np) }}<small class="sub">max {{ x.np_max }}</small>{% else %}&ndash;{% endif %}</td>{% endif %}
+    <td>{{ x.rest ~ ' days' if x.rest else '–' }}</td><td>{{ x.last[5:].replace('-', '/') }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+  {% if U.pen %}<h4 class="uh" style="margin-top:14px;">Bullpen{% if U.live %} &middot; as of {{ U.last[5:].replace('-', '/') }}{% endif %}</h4>
+  <div class="tw"><table><thead><tr><th class="l">Pitcher</th><th>Outings</th><th>Last 30 days</th><th>Saves</th><th>IP / outing</th>{% if U.has_np %}<th>Pitches</th>{% endif %}<th>Back-to-back</th><th>Usual gap</th><th>Last out</th>{% if U.live %}<th class="l">Available?</th>{% endif %}</tr></thead><tbody>
+  {% for x in U.pen %}<tr class="{{ 'gn' if x.status and 'gone' in x.status }}"><td class="l"><b>{{ x.name }}</b><small class="sub">{{ {'R': 'RHP', 'L': 'LHP'}.get(x.throws, 'P') }}{% if x.status %} &middot; {{ x.status }}{% endif %}{% if x.starts %} &middot; {{ x.starts }} start{{ 's' if x.starts != 1 }}{% endif %}</small></td>
+    <td>{{ x.apps }}</td><td>{{ x.apps30 or '–' }}</td><td>{{ x.sv or '–' }}</td><td>{{ '%.1f'|format(x.ip) }}</td>{% if U.has_np %}<td>{% if x.np %}{{ '%.0f'|format(x.np) }}<small class="sub">max {{ x.np_max }}</small>{% else %}&ndash;{% endif %}</td>{% endif %}
+    <td>{{ x.b2b or '–' }}</td><td>{{ x.gap ~ ' days' if x.gap else '–' }}</td><td>{{ x.last[5:].replace('-', '/') }}</td>
+    {% if U.live %}<td class="l">{% if x.tired %}<span class="fm cold">Doubtful</span> <small class="sub">{{ x.p3 }} pitches in 3 days</small>{% elif x.p3 %}Threw {{ x.p3 }} in 3 days{% else %}Rested{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>{% endif %}
+  <p class="note">From the pitching lines of {{ R.label }}&rsquo;s own box scores. A weekend series is 2+ games against the same team starting Friday to Sunday, numbered in the order played (G4+ covers a fourth game). <b>Rest</b> is the usual number of days since his previous outing of any kind; <b>usual gap</b> the same for relievers. <span class="tg">Opener</span> marks a pitcher whose starts average under three innings.{% if U.live %} <b>Doubtful</b> means {{ 30 }}+ pitches on the latest game day or {{ 50 }}+ over the last three days.{% endif %}</p>
+</div>{% endif %}
 
 {% if R.tto %}{% set TO = R.tto %}<h2>Times through the order<span>their pitchers against {{ us }} &middot; {{ TO.games }} game{{ 's' if TO.games != 1 }}, {{ TO.years[0] }}&ndash;{{ TO.years[1] }}</span></h2>
 <div class="card"><div class="tw"><table class="tto"><thead><tr><th class="l">Pitcher</th><th class="l">Status</th><th>1st time</th><th>2nd time</th><th>3rd+ time</th></tr></thead><tbody>

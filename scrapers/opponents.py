@@ -190,7 +190,7 @@ def _box_pitching(raw, key, cfg):
     norm = oppscout._norm
     mine = {norm(x) for x in [cfg.get('label') or ''] + list(cfg.get('names') or [])} - {''}
     tabs = [(lab, rows) for lab, rows in raw.get('tables') or []
-            if rows and rows[0] and rows[0][0] in ('Player', 'Pitcher', 'Pitchers', 'Name') and 'IP' in rows[0] and ' - ' in lab]
+            if rows and rows[0] and rows[0][0] in ('Player', 'Pitcher', 'Pitchers', 'Name') and 'IP' in rows[0] and lab.strip()]   # 'Team - Pitching Stats' (older pages) or just 'Team'
     if len(tabs) < 2:
         return None
     who = lambda lab: lab.split(' - ')[0].strip()
