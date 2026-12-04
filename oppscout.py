@@ -834,6 +834,21 @@ def _series(games):
     return out
 
 
+# One-line plan for each scouting tag on the printable sheet: hitters' tags read as how to pitch to him, pitchers' as how to hit him.
+ATTACK_H = {'Power': 'Keep it down; don’t give in when ahead', 'Tough to K': 'Puts it in play: get ahead, let the defense work',
+            'Walks': 'Patient: attack the zone early', 'Runs': 'Hold him close, quick to the plate',
+            'Swing and miss': 'Expand with two strikes', 'Bunts': 'Bunt threat: corners in', 'Crowds plate': 'Crowds the plate: pitch inside'}
+ATTACK_P = {'Strike thrower': 'In the zone: be ready early', 'Strikeouts': 'Misses bats: shorten up with two strikes',
+            'Wild': 'Make him throw strikes', 'Wild pitches': 'Balls in the dirt: be ready to run',
+            'HR prone': 'Mistakes up: look to drive', 'Hittable': 'Hittable: be aggressive'}
+
+
+def attack(x, pitcher=False):
+    """The sheet's plan lines for one player, from his tags."""
+    M = ATTACK_P if pitcher else ATTACK_H
+    return [M[lab] for lab, _, _ in x.get('tags') or [] if lab in M]
+
+
 OPENER_OUTS = 9        # a start shorter than three innings on average reads as an opener or bullpen game
 RECENT_DAYS = 28       # "lately": the last four weeks of their season
 

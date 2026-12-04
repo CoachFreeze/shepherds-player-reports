@@ -98,7 +98,7 @@ uploads, plus official box scores from the program's athletics site. Programs to
   snapshots; times through the order come from the program's own play-by-play against that opponent.
 - Product priorities (owner, 2026-12-04): ShepSavant aims to be excellent at four things, in this order: (1) opponent prep, a
   coach ready for the weekend series, ending in a printable sheet; (2) player development, reports that show each player's positive
-  and negative trends; (3) own-roster decisions, lineup and own staff workload (goes hand in hand with 1); (4) reliable data from
+  and negative trends; (3) own-roster decisions, mainly own staff workload (goes hand in hand with 1; a lineup helper was tried and dropped); (4) reliable data from
   the athletics site with no data entry. New analytics fold into these as a line of context rather than standing alone (expected
   record and schedule strength are one card; playoff odds were dropped).
 - Pitcher usage on season reports (Dec 2026): `scrapers/opponents.py` reads each opponent's box scores (pitching lines only: outs,
@@ -108,6 +108,10 @@ uploads, plus official box scores from the program's athletics site. Programs to
   played, G4+ for a fourth) and shows their last weekend's starters, each starter's games, innings, pitches and rest, openers
   (under three innings a start) and the bullpen's workload; in season, relievers with 30+ pitches on the latest day or 50+ over
   three days are marked doubtful. Scouting tags pull small samples toward the average before ranking (`oppscout._shrunk`).
+- Printable scouting sheet (Dec 2026): `/team/<program>/scouting/season/<team>/sheet` (`team_scouting_sheet`, linked from the season
+  report). One letter page: their last weekend's starters, returning starters and bullpen (from box scores, else season roles),
+  the returning lineup by plate appearances, team strengths and soft spots, and note lines. Each player carries a one-line plan
+  from his scouting tags (`oppscout.ATTACK_H` / `ATTACK_P`). The Dugout Tracer mark sits inside the page so it prints on one sheet.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
