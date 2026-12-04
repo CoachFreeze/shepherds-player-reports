@@ -153,7 +153,7 @@
       <div class="blk"><div class="sec-h"><h2>Arsenal Changes</h2><p>First half of each pitcher's season against the second half</p></div>
         <div class="card">{% for a in D.arsenal %}<div class="ars"><div class="h"><a href="{{ a.url }}">{{ a.name }}</a><span>{{ a.span }}</span></div><ul>{% for n in a.notes %}<li class="{{ n.kind }}">{{ n.text }}</li>{% endfor %}</ul></div>{% else %}<p class="empty">No new pitches or clear shape changes yet. Needs four or more outings per pitcher.</p>{% endfor %}</div></div>
       <div class="blk"><div class="sec-h"><h2>Ready for Spring</h2><span class="ring act">{{ D.ready_done }} of {{ D.ready|length }} done</span></div>
-        <div class="card">{% for c in D.ready %}<div class="chk{{ ' ok' if c.ok }}"><span class="bx">{{ '&#10003;'|safe if c.ok else loop.index }}</span><div class="tx"><b>{{ c.title }}</b><small>{{ c.detail }}{% if c.link and not c.ok %} &middot; <a class="more" href="{{ url_for(c.link[0], **c.link[1]) }}">Fix</a>{% endif %}</small>{% if c.frac is defined and not c.ok %}<div class="pb"><i style="width:{{ (100 * c.frac)|round|int }}%"></i></div>{% endif %}</div></div>{% endfor %}</div></div>
+        <div class="card">{% for c in D.ready %}<div class="chk{{ ' ok' if c.ok }}"><span class="bx">{{ '&#10003;'|safe if c.ok else loop.index }}</span><div class="tx"><b>{{ c.title }}</b><small>{{ c.detail }}{% if c.link and not c.ok and not (me and me.demo_view) %} &middot; <a class="more" href="{{ url_for(c.link[0], **c.link[1]) }}">Fix</a>{% endif %}</small>{% if c.frac is defined and not c.ok %}<div class="pb"><i style="width:{{ (100 * c.frac)|round|int }}%"></i></div>{% endif %}</div></div>{% endfor %}</div></div>
     </div>
   {% else %}
     {% set G = D.games %}{% set L = D.line %}
