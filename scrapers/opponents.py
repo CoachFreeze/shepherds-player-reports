@@ -120,8 +120,7 @@ def _roster(cfg, year, log):
 
 
 # ------------------------------------------------------------------ trend snapshots: each player's season totals, one per day
-SNAP_BAT = ('GP', 'AB', 'H', '2B', '3B', 'HR', 'BB', 'HBP', 'SF', 'SH', 'SO', 'SB', 'ATT', 'R', 'RBI')
-SNAP_PIT = ('APP', 'GS', 'outs', 'H', 'R', 'ER', 'BB', 'HBP', 'SO', 'HR', 'AB', 'SFA', 'SHA', 'WP')
+from oppscout import SNAP_BAT, SNAP_PIT   # noqa: E402  (defined with the web app, which can't import the scrapers)
 SNAP_DAYS = 70                            # long enough for "the last two weeks" (or a month) all season
 
 
