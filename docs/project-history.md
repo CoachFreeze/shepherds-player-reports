@@ -121,6 +121,9 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   from 2027; their 2026 conference records were WAC, kept in opponent_sites.json `conf_was`). UC Davis and Hawai'i left for the
   Mountain West the same day. UC San Diego and UC Santa Barbara play spring 2027 in the Big West, then move to the WCC on 2027-07-01:
   update their `conf` before the 2028 season.
+- **Address and brand home (Dec 2026).** The app is served at `dugouttracer.shepherdsbaseball.org`, a subdomain of the Shepherds
+  Baseball ministry site (Squarespace), and the marketing site is public. The old onrender.com address redirects there. Dugout Tracer
+  is presented as "a product of Shepherds Baseball"; see `DEPLOY.md` section 5.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

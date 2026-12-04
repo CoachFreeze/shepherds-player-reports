@@ -296,6 +296,18 @@ def _fail(key):
 _OPEN_ENDPOINTS = {'login', 'logout', 'account', 'static', 'school_logo', 'school_mark', 'brand_logo', 'watermark'}
 
 
+# The app's own address (Dec 2026). A visit to the old ....onrender.com address is sent to the same page there, so links and bookmarks
+# keep working and everyone ends up on the branded address. Set SHEPSAVANT_CANONICAL_HOST to change it, or to "off" to stop redirecting.
+CANONICAL_HOST = os.environ.get('SHEPSAVANT_CANONICAL_HOST', 'dugouttracer.shepherdsbaseball.org')
+
+
+@app.before_request
+def canonical_host():
+    host = (request.host or '').split(':')[0].lower()
+    if CANONICAL_HOST and CANONICAL_HOST != 'off' and host.endswith('.onrender.com'):
+        return redirect('https://' + CANONICAL_HOST + request.full_path.rstrip('?'), code=301 if request.method in ('GET', 'HEAD') else 308)
+
+
 @app.before_request
 def staff_checks():
     """A login that was removed or turned off stops working at once, and a new or reset login must choose its own password first."""

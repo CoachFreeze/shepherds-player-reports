@@ -78,7 +78,14 @@ What this means in practice:
 
 ## 5. Custom domain / Squarespace link
 
-Once deployed you'll have a URL like `https://shepherds-player-reports.onrender.com`.
-Link to it from the Squarespace site (a button or link on the Training
-Program page pointing at that URL) — this app runs alongside the Squarespace
-site, not inside it, per the original scope.
+The app lives at **https://dugouttracer.shepherdsbaseball.org** (Dec 2026), a subdomain of the Shepherds Baseball Squarespace site:
+
+- Render: service > Settings > Custom Domains holds `dugouttracer.shepherdsbaseball.org`.
+- Squarespace: Settings > Domains > shepherdsbaseball.org > DNS > Custom Records holds a CNAME, host `dugouttracer`, pointing at the
+  service's `....onrender.com` address. Leave the Squarespace default records alone (they run the ministry site and email).
+- The ministry site's menu links to the subdomain.
+- A visit to the old `....onrender.com` address is redirected to the same page on the subdomain (`canonical_host` in `app.py`;
+  `SHEPSAVANT_CANONICAL_HOST` changes the address, `off` stops the redirect). Coaches signed in on the old address sign in once more.
+- The marketing site (`/welcome`) is public because `SHEPSAVANT_SITE_PUBLIC=on` is set in the service's Environment; without it only
+  admins can open it and visitors land on the sign-in page.
+- Do not change `name:` in `render.yaml`: if the service is managed as a Blueprint, a new name can create a second, empty service.
