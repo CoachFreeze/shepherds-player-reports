@@ -115,9 +115,6 @@ FEATURES = [
     {'slug': 'reports', 'title': 'Outing reports', 'pitch': 'A one-page report for every session, ready to send.',
      'bullets': ['Outing summary with pitches, strike %, whiff % and exit velocity', 'Pitch tracking table and a full pitch log',
                  'Download a single file to text or email, or print to PDF', 'Each copy is marked with who it was prepared for'], 'img': 'report.jpg'},
-    {'slug': 'staff', 'title': 'Staff and player access', 'pitch': 'Give the right people the right access.',
-     'bullets': ['As many assistant coaches as you need, each with a login, and you control uploading', 'Players can see only their own profile and reports (in beta)',
-                 'Your school colors and logo on every page', 'Your data is private to your program'], 'img': None},
 ]
 
 # ---------------------------------------------------------------- Catching reports in season (/welcome/catching)
