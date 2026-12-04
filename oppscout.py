@@ -455,6 +455,143 @@ def _draft_pick(picks, name):
     return picks.get(_pname(name))
 
 
+# ------------------------------------------------------------------ transfers: last spring's player now on another school's roster
+def _spring(today=None):
+    today = today or datetime.date.today()
+    return today.year + 1 if today.month >= 7 else today.year
+
+
+def _hand(bt):
+    """Throwing hand from 'L/L', 'R-R' or a bare 'L', or ''."""
+    t = re.split(r'[/-]', (bt or '').upper().strip())
+    return t[-1][:1] if t and t[-1][:1] in ('L', 'R') else ''
+
+
+_CLS_RANK = [(r'\b(fr|freshman|1st)\b', 1), (r'\b(so|soph|sophomore|2nd)\b', 2), (r'\b(jr|junior|3rd)\b', 3),
+             (r'\b(sr|senior|4th)\b', 4), (r'\b(gr|grad|graduate|5th|6th)\b', 5)]
+
+
+def _cls_rank(cls):
+    c = re.sub(r'^(r|rs)[-. ]+', '', (cls or '').lower().replace('.', ' ').strip())
+    return next((n for pat, n in _CLS_RANK if re.search(pat, c)), None)
+
+
+def _kind(pos):
+    """'P' (pitcher only), 'X' (position player only), '' (two-way or not listed)."""
+    t = set(re.split(r'[^A-Z0-9]+', (pos or '').upper())) - {''}
+    if not t:
+        return ''
+    pit = {x for x in t if x in ('P', 'RHP', 'LHP', 'SP', 'RP')}
+    return 'P' if pit == t else ('' if pit else 'X')
+
+
+def _inches(ht):
+    m = re.match(r"\s*(\d)\s*(?:'|-|ft|\s)\s*(\d{1,2})", str(ht or ''))
+    return int(m.group(1)) * 12 + int(m.group(2)) if m else None
+
+
+def _lbs(wt):
+    m = re.match(r'\s*(\d{3})', str(wt or ''))
+    return int(m.group(1)) if m else None
+
+
+def _where_now():
+    """{player name key: [entry]} from every roster we hold: each opponent's season rosters, the programs' uploaded rosters, their
+    box-score rosters, and the players they track in the app (this spring's roster). Entry: {'sid', 'label', 'season', 'throws',
+    'cls', 'kind', 'ht', 'wt'}."""
+    sig = _cache.get('sig')
+    if _cache.get('where_sig') == sig and 'where' in _cache:
+        return _cache['where']
+    out = {}
+
+    def add(name, sid, label, season, throws='', cls='', pos='', ht=None, wt=None):
+        if name and season:
+            out.setdefault(_pname(name), []).append({'sid': sid, 'label': label, 'season': int(str(season)[:4]), 'throws': throws or '',
+                                                     'cls': _cls_rank(cls), 'kind': _kind(pos), 'ht': _inches(ht), 'wt': _lbs(wt)})
+
+    for k, d in _load_all().items():
+        for y, r in (d.get('rosters') or {}).items():
+            for p in r.get('players') or []:
+                add(p.get('name'), k, d.get('label') or k, y, _hand(p.get('bt')), p.get('cls'), p.get('pos'), p.get('ht'), p.get('wt'))
+
+    def sid_of(program):
+        lab = store.program_label(program)
+        return (team_for(lab) or 'prog:' + program), lab
+    try:
+        import roster as roster_mod
+        for prog, r in roster_mod.all_rosters().items():
+            sid, lab = sid_of(prog)
+            for p in r.get('players') or []:
+                add(p.get('name'), sid, lab, r.get('season') or _spring(), _hand(p.get('throws') or p.get('bt')),
+                    p.get('class_year') or p.get('cls'), p.get('pos_raw') or p.get('pos'), p.get('ht'), p.get('wt'))
+    except Exception:
+        pass
+    box = os.path.join(store.BUILD_DIR, 'data', 'boxscores')
+    for prog in (os.listdir(box) if os.path.isdir(box) else []):
+        try:
+            with open(os.path.join(box, prog, 'roster.json'), encoding='utf-8') as f:
+                R = json.load(f)
+        except (OSError, ValueError):
+            continue
+        sid, lab = sid_of(prog)
+        for v in R.values():
+            for y, line in (v.get('years') or {}).items():
+                line = line or {}
+                add(v.get('name'), sid, lab, y, _hand(line.get('bt')), line.get('cls'), line.get('pos'), line.get('ht'), line.get('wt'))
+    spring = _spring()
+    try:
+        for v in store.list_players().values():
+            if not v.get('program') or (v.get('grad_year') and int(v['grad_year']) < spring):
+                continue
+            sid, lab = sid_of(v['program'])
+            ro = v.get('roster') or {}
+            pos = ro.get('pos_raw') or '/'.join(x.get('position') or '' for x in (v.get('roles') or {}).values() if isinstance(x, dict))
+            add(v.get('name'), sid, lab, spring, _hand(ro.get('throws')), ro.get('class_year'), pos,
+                f"{int(v['height_in']) // 12}-{int(v['height_in']) % 12}" if v.get('height_in') else None, v.get('weight_lbs'))
+    except Exception:
+        pass
+    _cache['where'], _cache['where_sig'] = out, sig
+    return out
+
+
+def _same_man(old, new):
+    """Nothing on the two roster lines says they are different players (when both sides list it): throwing hand, a class that
+    doesn't go backward, pitcher vs position player, and size."""
+    if old.get('throws') and new.get('throws') and old['throws'] != new['throws']:
+        return False
+    if old.get('cls') and new.get('cls') and new['cls'] < old['cls']:
+        return False
+    if old.get('kind') and new.get('kind') and old['kind'] != new['kind']:
+        return False
+    if old.get('ht') and new.get('ht') and abs(old['ht'] - new['ht']) > 2:
+        return False
+    if old.get('wt') and new.get('wt') and abs(old['wt'] - new['wt']) > 30:
+        return False
+    return True
+
+
+def transferred(team, year, name, old=None):
+    """{'to': label, 'sid', 'season'} when last spring's player turns up on exactly one other school's later roster and not on his
+    own school's, that school didn't already list him while he played here, and nothing on the two roster lines disagrees.
+    None otherwise (two schools listing the name, or any doubt)."""
+    W = _where_now().get(_pname(name)) or []
+    later = [w for w in W if w['season'] > year]
+    if not later or any(w['sid'] == team for w in later):
+        return None
+    to = {w['sid'] for w in later}
+    if len(to) != 1:
+        return None
+    sid = next(iter(to))
+    if any(w['sid'] == sid and w['season'] <= year for w in W):         # a namesake who was already there
+        return None
+    mine = [w for w in W if w['sid'] == team and w['season'] <= year]
+    old = dict(old or {}, **(max(mine, key=lambda w: w['season']) if mine else {}))
+    new = min((w for w in later), key=lambda w: w['season'])
+    if not _same_man(old, new):
+        return None
+    return {'to': new['label'], 'sid': sid, 'season': new['season']}
+
+
 # ------------------------------------------------------------------ recent form, from the scraper's daily snapshots
 # The columns of the scraper's daily snapshots (scrapers/opponents.snapshot). Kept here: the web app doesn't install the scrapers'
 # packages (BeautifulSoup, lxml), so nothing a page runs may import from scrapers/.
@@ -566,12 +703,23 @@ def report(program, team, today=None):
 
     picks = drafted(team, ly)
 
-    def draft_status(name, st):
-        """A drafted player who signed is gone whatever the roster says; one who didn't sign keeps his status."""
+    def draft_status(name, st, ro=None):
+        """A drafted player who signed is gone whatever the roster says; one who didn't sign keeps his status. A player now on
+        another school's roster (and not this one's) is gone too, as a transfer."""
         p = _draft_pick(picks, name)
         if p and p.get('signed') and st != 'gone':
             st = 'gone'
+        mv = None
+        if st != 'back' and not (p and p.get('signed')):
+            mv = transferred(team, ly, name, {'throws': _hand((ro or {}).get('bt')), 'cls': _cls_rank((ro or {}).get('cls')),
+                                              'kind': _kind((ro or {}).get('pos')), 'ht': _inches((ro or {}).get('ht')),
+                                              'wt': _lbs((ro or {}).get('wt'))})
+            if mv:
+                mv['ours'] = mv['sid'] == team_for(store.program_label(program)) or mv['sid'] == 'prog:' + program
+                st = 'gone'
+        moved[name] = mv
         return st, p
+    moved = {}
 
     def prev_line(name, link, kind):
         if not prev:
@@ -587,8 +735,8 @@ def report(program, team, today=None):
         if not x['PA']:
             continue
         st, ro, grad = status(r['name'], r.get('link'))
-        st, dp = draft_status(r['name'], st)
-        x.update(photo=photo(r['name'], r.get('link')), name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
+        st, dp = draft_status(r['name'], st, ro)
+        x.update(moved=moved.get(r['name']), photo=photo(r['name'], r.get('link')), name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
                  cls=grad, bt=(ro or {}).get('bt') or '', status=st, draft=dp, tags=_hit_tags(x, hpool),
                  prev=prev_line(r['name'], r.get('link'), 'bat'), vs=_vs_line(vs_h, r['name']), raw=r['name'])
         hitters.append(x)
@@ -597,10 +745,10 @@ def report(program, team, today=None):
         if not x['outs'] and not x['BF']:
             continue
         st, ro, grad = status(r['name'], r.get('link'))
-        st, dp = draft_status(r['name'], st)
+        st, dp = draft_status(r['name'], st, ro)
         bt = (ro or {}).get('bt') or ''
         x.update(photo=photo(r['name'], r.get('link')), name=pretty(r['name']), num=(ro or {}).get('num') or r.get('num') or '', pos=(ro or {}).get('pos') or '',
-                 cls=grad, bt=bt, throws=_throws(bt, (ro or {}).get('pos')), status=st, draft=dp, tags=_pit_tags(x, ppool),
+                 cls=grad, bt=bt, throws=_throws(bt, (ro or {}).get('pos')), status=st, draft=dp, moved=moved.get(r['name']), tags=_pit_tags(x, ppool),
                  prev=prev_line(r['name'], r.get('link'), 'pit'), vs=_vs_line(vs_p, r['name']), raw=r['name'])
         x['role'] = 'Starter' if x['GS'] >= max(3, x['APP'] * .5) else ('Swing' if x['GS'] >= 2 else 'Reliever')
         pitchers.append(x)
@@ -667,7 +815,8 @@ def report(program, team, today=None):
             'n_opps': len(keys), 'has_totals': bool(T), 'trend': TR,
             'draft': {'year': ly, 'signed': sum(1 for x in hitters + pitchers if (x.get('draft') or {}).get('signed')),
                       'unsigned': sum(1 for x in hitters + pitchers if x.get('draft') and not x['draft'].get('signed')),
-                      'read': bool(_draft(ly))}}
+                      'read': bool(_draft(ly))},
+            'moved': sum(1 for x in hitters + pitchers if x.get('moved'))}
 
 
 def _throws(bt, pos):
