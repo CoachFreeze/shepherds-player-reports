@@ -530,6 +530,8 @@ def inject_theme():
     try:
         out['nav_hitting'] = bool(prog) and plans.allowed(prog, 'hitting')
         out['nav_games'] = bool(prog) and plans.allowed(prog, 'games')
+        out['nav_scouting'] = bool(prog) and plans.allowed(prog, 'scouting')
+        out['nav_catching'] = bool(prog) and plans.allowed(prog, 'catching')
     except Exception:
         out['nav_hitting'] = out['nav_games'] = bool(prog)
     if prog:
@@ -915,7 +917,7 @@ def _stat_table(program, side, basic=False):
                         cells[i] = (team._fmt_hit(kind, v), v)
                 rows.append({'name': pl['name'], 'key': pl['key'], 'disp': _last_first(pl['name']), 'jersey': jersey(pl['name']), 'url': url_for('beta_hitter', key=pl['key']), 'n': pl['n'], 'cells': cells})
             cols = [{'id': i, 'label': lab, 'abbr': ab_, 'group': 'Basic', 'def': d} for i, lab, ab_, d, kind in team.BASIC_HIT if any(i in r['cells'] for r in rows)]
-            if not fs:                           # WAR (spring games only) sits at the end of the basic sheet too
+            if not fs and plans.allowed(program, 'advanced'):    # WAR (spring games only) sits at the end of the basic sheet too
                 import war
                 WT = war.for_program(program)
                 for r in rows:
@@ -971,7 +973,7 @@ def _stat_table(program, side, basic=False):
                 ('stuff', 'Stuff+ (Beta)', 'Still being tuned. Pitch shape grade against MLB pitches of the same type, weighted by usage. 100 = MLB average; 10 points = one standard deviation. An estimate.', lambda v: f'{v:.0f}'),
                 ('loc', 'Location+ (Beta)', 'Still being tuned. Needs 150 located pitches. Location grade, from MLB run values by zone, against the other pitchers in ShepSavant. 100 = average here; 10 points = one standard deviation.', lambda v: f'{v:.0f}')]
     ADV_GROUP = {'stuff': 'Pitch grades', 'loc': 'Pitch grades'}
-    if not fs:                                   # WAR: spring games only (war.py)
+    if not fs and plans.allowed(program, 'advanced'):    # WAR: spring games only (war.py); Front Office
         import war
         WT = war.for_program(program)
         for r in rows:
@@ -1113,6 +1115,8 @@ def team_dashboard(program):
     hit_ok = plans.allowed(program, 'hitting')
     mode = teamhome.mode_for(program, request.args.get('view'))
     home = teamhome.build(program, mode, _gv_url, hitting_ok=hit_ok)
+    if 'bullpen' in home and not plans.allowed(program, 'gameday'):      # bullpen availability: Gameday and up (applied after the cache)
+        home = dict(home, bullpen=None)
     cfg = team.load(program)
     pickers = []
     for side in (('pitching', 'hitting') if hit_ok else ('pitching',)):
@@ -1616,7 +1620,7 @@ def _pitcher_page(slug, bio, public=False, token=None):
         hitter_url = url_for('beta_hitter', key=_hk) if _hk else None
     roles = [] if (public or store.is_demo(slug)) else _roles_for(_prog, bio['name'], 'Pitcher', pitcher_slug=slug)
     ins = None
-    if not public:
+    if not public and plans.allowed(bio.get('program'), 'advanced'):
         try:
             import insights
             ins = insights.pitcher(slug, bio.get('program') or ('demo_university' if store.is_demo(slug) else 'shepherds'))
@@ -1820,6 +1824,16 @@ def _scouting_ok(program):
     _team_ok(program)
     if not plans.allowed(program, 'scouting'):
         return _upgrade('scouting')
+    return None
+
+
+def _season_reports_ok(program):
+    """Season reports on scheduled opponents (their published stats): Front Office."""
+    blocked = _scouting_ok(program)
+    if blocked:
+        return blocked
+    if not plans.allowed(program, 'season_reports'):
+        return _upgrade('season_reports')
     return None
 
 
@@ -2381,6 +2395,8 @@ def team_armcare_confirm(program):
 @login_required
 def team_catchers(program):
     _team_ok(program)
+    if not plans.allowed(program, 'catching'):
+        return _upgrade('catching')
     import catcher
     g.theme_program = program
     B = catcher.build(program)
@@ -2392,6 +2408,8 @@ def team_catchers(program):
 @login_required
 def team_catcher(program, key):
     _team_ok(program)
+    if not plans.allowed(program, 'catching'):
+        return _upgrade('catching')
     import catcher
     g.theme_program = program
     B = catcher.build(program)
@@ -2640,7 +2658,7 @@ def team_scouting(program):
         o['logo'] = _opp_logo_url(program, o['slug'], o['label'])
         o['initials'] = ''.join(w[0] for w in o['label'].split()[:3]).upper()
     import umpire
-    season_opps = oppscout.upcoming(program)
+    season_opps = oppscout.upcoming(program) if plans.allowed(program, 'season_reports') else []
     by = _tracked_by_team(program)
     folded = set()
     for o in season_opps:
@@ -2660,7 +2678,7 @@ def team_scouting(program):
 @login_required
 def team_scouting_season(program, team):
     """Season scouting report for an upcoming opponent, from that school's own published stats and rosters."""
-    blocked = _scouting_ok(program)
+    blocked = _season_reports_ok(program)
     if blocked:
         return blocked
     if team not in oppscout.scheduled(program):
@@ -2699,7 +2717,7 @@ def team_scouting_season(program, team):
 @login_required
 def team_scouting_sheet(program, team):
     """One printable page for the series: their likely starters and bullpen, the lineup with a plan for each bat, team notes."""
-    blocked = _scouting_ok(program)
+    blocked = _season_reports_ok(program)
     if blocked:
         return blocked
     if team not in oppscout.scheduled(program):
@@ -2734,7 +2752,7 @@ def team_scouting_sheet(program, team):
 @login_required
 def team_scouting_status(program, team):
     """A coach's own call on one of the opponent's players: gone, back, or clear (back to what the report works out)."""
-    blocked = _scouting_ok(program)
+    blocked = _season_reports_ok(program)
     if blocked:
         return blocked
     if is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS or team not in oppscout.scheduled(program):
@@ -3225,7 +3243,7 @@ def _hitter_render(key, h, public=False, token=None):
             return url_for('public_share', token=token, vs=vs, frm=_dr['frm'], to=_dr['to'])
         return url_for('beta_hitter', key=key, vs=vs, frm=_dr['frm'], to=_dr['to'])
     ins = None
-    if not public and not h.get('opp_slug'):
+    if not public and not h.get('opp_slug') and plans.allowed(h['program'], 'advanced'):
         try:
             import insights
             ins = insights.hitter(key)

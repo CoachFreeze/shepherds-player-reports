@@ -176,11 +176,11 @@
     <div>
       <div class="blk"><div class="sec-h"><h2>Needs Attention</h2></div>
         <div class="card">{% for a in D.attention %}<div class="att"><span class="dot {{ a.level }}"></span><div><b>{{ a.title }}</b><p>{{ a.text }}{% if a.link %} <a href="{{ url_for(a.link[0], **a.link[1]) }}">{{ a.cta }} &rarr;</a>{% endif %}</p></div></div>{% else %}<p class="empty">Nothing needs attention right now.</p>{% endfor %}</div></div>
-      <div class="blk"><div class="sec-h"><h2>Bullpen Availability</h2><p>As of today</p></div>
+      {% if D.bullpen is not none %}<div class="blk"><div class="sec-h"><h2>Bullpen Availability</h2><p>As of today</p></div>
         <div class="card scroll"><table class="t"><thead><tr><th>Pitcher</th><th>Status</th><th>Last out</th><th>Pitches</th><th class="hide-s">Last 7 days</th></tr></thead><tbody>
           {% for b in D.bullpen %}<tr><td><a href="{{ b.url }}">{{ b.name }}</a></td><td>{% if b.avail %}<span class="av y">Available</span>{% else %}<span class="av n">Rest until {{ b.ready }}</span>{% endif %}</td>
             <td>{{ b.last }} <small style="display:inline;color:var(--muted);">{% if b.ago == 0 %}today{% elif b.ago == 1 %}yesterday{% else %}{{ b.ago }}d ago{% endif %}</small></td><td>{{ b.n }}</td><td class="hide-s">{{ b.week or '–' }}</td></tr>{% endfor %}</tbody></table>
-          <p class="note">Rest is a conservative default by pitch count ({% for cap, d in D.rest_rule %}{% if not loop.last %}up to {{ cap }}: {{ d }} day{{ '' if d == 1 else 's' }}{{ '; ' }}{% else %}more: {{ d }} days{% endif %}{% endfor %}). Your staff's own rules come first.</p></div></div>
+          <p class="note">Rest is a conservative default by pitch count ({% for cap, d in D.rest_rule %}{% if not loop.last %}up to {{ cap }}: {{ d }} day{{ '' if d == 1 else 's' }}{{ '; ' }}{% else %}more: {{ d }} days{% endif %}{% endfor %}). Your staff's own rules come first.</p></div></div>{% endif %}
       <div class="blk"><div class="sec-h"><h2>Next Opponents</h2></div>
         <div class="card">{% if G.upcoming %}<div class="side-t">On the schedule</div>{% for s in G.upcoming %}<div class="opp"><div><b>{{ s.opp }}</b><small>{{ s.date_s }}{% if s.time %} &middot; {{ s.time }}{% endif %}{% if s.at %} &middot; {{ s.at }}{% endif %}</small></div></div>{% endfor %}{% endif %}
           {% if D.scout %}<div class="side-t" style="margin-top:{{ '12px' if G.upcoming else '0' }};">Scouted most recently</div>{% for o in D.scout %}<a class="opp" href="{{ url_for('team_scouting_opp', program=program, opp=o.slug) }}"><div><b>{{ o.label }}</b><small>Last seen {{ o.last }} &middot; {{ o.nh }} hitters, {{ o.np }} pitchers</small></div><span class="more">Scouting report &rarr;</span></a>{% endfor %}{% endif %}

@@ -124,9 +124,12 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
 - **Address and brand home (Dec 2026).** The app is served at `dugouttracer.shepherdsbaseball.org`, a subdomain of the Shepherds
   Baseball ministry site (Squarespace), and the marketing site is public. The old onrender.com address redirects there. Dugout Tracer
   is presented as "a product of Shepherds Baseball"; see `DEPLOY.md` section 5.
-- **One plan (Dec 2026).** The site sells a single plan, Dugout Tracer Pro (`plans.PLANS['pro']`): every feature, unlimited players,
-  coaches and assistants. Self-signup trials last 14 days. Free/Team/Program stay in `plans.py` only for programs already on them.
-  Market research and the suggested price are in `docs/pricing-research.md`; the site shows "Pricing coming soon" until `marketing.PRICE` is set.
+- **Plans (Dec 2026).** Three tiers, Clubhouse $795, Gameday $1,495 and Front Office $1,995 per year (after one day as a single
+  "Pro" plan). What each unlocks is defined once in `plans.PLANS` and read by both the app's gates and the site's comparison table.
+  Gates only bite when `SHEPSAVANT_ENFORCE_PLANS=on`; until then every program has everything. Gated: games pages (`games`), tracked
+  scouting (`scouting`), season reports, the sheet and roster calls (`season_reports`), catchers (`catching`), Team Home's bullpen board
+  (`gameday`, applied after the Team Home cache), WAR/WPA columns and coach insights (`advanced`). Self-signup trials last 14 days.
+  Payment (card and invoice) is planned through Stripe once the company is formed; see `docs/pricing-research.md`.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
