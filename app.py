@@ -200,28 +200,6 @@ def upload_required(view):
     return wrapped
 
 
-LOGIN_PAGE = """
-<!doctype html><title>Coach Login</title>
-<style>
-  body{font-family:Barlow,Arial,sans-serif;background:#f7f6f2;color:#22303a;display:flex;
-       align-items:center;justify-content:center;height:100vh;margin:0;}
-  form{background:#fff;border:1px solid #dcdfdc;border-radius:12px;padding:28px 26px;width:280px;}
-  h1{font-size:18px;margin:0 0 16px;}
-  input{width:100%;padding:9px 10px;margin-bottom:10px;border:1px solid #dcdfdc;border-radius:7px;box-sizing:border-box;}
-  button{width:100%;padding:10px;border:none;border-radius:999px;background:#5c97a8;color:#fff;font-weight:600;cursor:pointer;}
-  .error{color:#b33;font-size:13px;margin-bottom:10px;}
-</style>
-<form method="post">
-  <h1>Player Reports &mdash; Coach Login</h1>
-  {% if error %}<div class="error">{{ error }}</div>{% endif %}
-  <input name="username" placeholder="Username" autofocus>
-  <input name="password" type="password" placeholder="Password">
-  <button type="submit">Log in</button>
-  {% if site_public %}<div style="text-align:center;margin-top:12px;font-size:13px;">New here? <a href="{{ url_for('welcome_signup') }}">Start a free trial</a> &middot; <a href="{{ url_for('welcome') }}">About</a></div>{% endif %}
-  <div style="font-size:11.5px;color:#76828a;margin-top:12px;line-height:1.45;">For authorized coaches and players only. Sign-ins and report downloads are logged, and printed or saved reports are marked with the name of the person they were prepared for.</div>
-</form>
-"""
-
 
 _FOOTER_ENDPOINTS = {'view_outing', 'team_scouting_print', 'team_game_scorebook', 'team_game'}
 _CENTERED_PAGES = {'login', 'join'}   # flex-centered full-height bodies: the mark sits fixed at the bottom of the window
@@ -405,7 +383,7 @@ def login():
             _fail(_key)
             plans.track('login_fail', username[:40], _prog)
             error = 'Incorrect username or password.'
-    return render_template_string(LOGIN_PAGE, error=error, site_public=marketing.is_public())
+    return render_template('login.html', error=error, **marketing.context('login'))
 
 
 ACCOUNT_PAGE = """
@@ -3743,7 +3721,7 @@ input{width:100%;padding:10px;margin:6px 0;border:1px solid #dcdfdc;border-radiu
 def join(token):
     inv = store.get_invite(token)
     if not inv:
-        return render_template_string(LOGIN_PAGE, error='This invite link is invalid or has expired. Ask your head coach for a new one.'), 404
+        return render_template('login.html', error='This invite link is invalid or has expired. Ask your head coach for a new one.', action=url_for('login'), **marketing.context('login')), 404
     import datetime as _d
     until = _d.date.fromisoformat(inv['season_end']).strftime('%B %-d, %Y')
     error, username = None, ''

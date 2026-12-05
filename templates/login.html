@@ -1,0 +1,17 @@
+{% extends 'site_base.html' %}
+{% block title %}Coach log in | {{ brand }}{% endblock %}
+{% block preview %}{% endblock %}
+{% block navlinks %}{% if public %}<nav class="links"><a href="{{ url_for('welcome_features') }}">Features</a><a href="{{ url_for('welcome_plans') }}">Plans</a><a class="btn sm" href="{{ url_for('welcome_signup') }}">Start free trial</a></nav>{% endif %}{% endblock %}
+{% block body %}
+<section class="s" style="padding:56px 0 76px;"><div class="wrap">
+  <div class="head" style="text-align:center;margin:0 auto 24px;"><p class="eyebrow">Coaches and players</p><h2>Log in</h2></div>
+  <form class="su" method="post" style="max-width:400px;" action="{{ action or '' }}">
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <label for="username" style="margin-top:0;">Username</label><input id="username" type="text" name="username" autofocus autocapitalize="none" autocomplete="username">
+    <label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password">
+    <button class="btn" type="submit" style="width:100%;margin-top:22px;">Log in</button>
+    {% if public %}<p style="text-align:center;color:var(--muted);font-size:14px;margin:16px 0 0;">New here? <a href="{{ url_for('welcome_signup') }}">Start a free trial</a></p>{% endif %}
+    <p style="font-size:12px;color:var(--muted);margin:16px 0 0;line-height:1.45;">For authorized coaches and players only. Sign-ins and report downloads are logged, and printed or saved reports are marked with the name of the person they were prepared for.</p>
+  </form></div></section>
+{% endblock %}
+{% block footer %}{% if public %}{{ super() }}{% else %}<footer><div class="wrap"><div><img src="{{ url_for('static', filename='site/brand/logo_dark_full.svg') }}" alt="{{ brand }}" style="height:72px;width:auto;margin-bottom:8px;"><br>&copy; {{ year }} {{ brand }}. A product of <a href="https://shepherdsbaseball.org" style="margin:0;text-decoration:underline;">Shepherds Baseball</a></div></div></footer>{% endif %}{% endblock %}
