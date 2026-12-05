@@ -11,11 +11,17 @@ BRAND = 'Dugout Tracer'
 TAGLINE = 'Every pitch. Every game. Everywhere.'
 TRIAL_DAYS = plans.TRIAL_DAYS
 
-# One plan (Dec 2026): Dugout Tracer Pro, every feature. PRICE None shows "Pricing coming soon". Example: {'price': '$1,495', 'per': 'per year'}
-PLAN_KEY = 'pro'
-PLAN_NAME = 'Dugout Tracer Pro'
-PLAN_TAGLINE = 'Everything, for your whole staff: scouting, player development, game recaps and your season, in one place.'
-PRICE = None
+# Three tiers (Dec 2026), lowest first. Features per tier come from plans.PLANS, so the site can't drift from what the app allows.
+TIERS = plans.TIERS
+LABELS = {k: plans.PLANS[k]['label'] for k in TIERS}
+PRICES = {'clubhouse': {'price': '$795', 'per': 'per year'}, 'gameday': {'price': '$1,495', 'per': 'per year'},
+          'front_office': {'price': '$1,995', 'per': 'per year'}}
+TAGLINES = {
+    'clubhouse':    'Your own program: player development and your data, organized.',
+    'gameday':      'Adds the season: bullpen management, game recaps and scouting from the Trackman files you upload.',
+    'front_office': 'Adds a scouting department: a report on every opponent, advanced stats and trend alerts.',
+}
+FEATURED = 'gameday'
 
 
 def is_public():
@@ -117,6 +123,13 @@ FEATURES = [
                  'Download a single file to text or email, or print to PDF', 'Each copy is marked with who it was prepared for'], 'img': 'report.jpg'},
 ]
 
+# Which tiers include each feature (the tag under it on the Features page).
+_TIER_TAG = {'home': 'All plans', 'scouting': 'Trackman scouting: Gameday and up · Season reports: Front Office', 'pitching': 'All plans',
+             'hitting': 'All plans', 'group': 'All plans', 'games': 'Gameday and Front Office', 'catching': 'Gameday and Front Office · in beta',
+             'data': 'All plans', 'reports': 'All plans'}
+for _f in FEATURES:
+    _f['plan'] = _TIER_TAG.get(_f['slug'], _f.get('plan', ''))
+
 # ---------------------------------------------------------------- Catching reports in season (/welcome/catching)
 # The questions a staff asks about its catchers once games start, and the part of the report that answers each one.
 CATCHING_QUESTIONS = [
@@ -172,32 +185,52 @@ FAQ = [
     ('Is this for development or for games?', 'Both. Fall and winter are built around player development; from January 10 the home screen switches to game mode. Your data from every session feeds both.'),
     ('Who can see my players?', 'Only the coaches you add, and the site administrator. Players can be given a login that shows only their own page (in beta).'),
     ('What happens to last season?', 'Nothing is deleted. Each new season starts fresh on the team pages, and every earlier season stays one pick away. Player profiles keep every season together.'),
-    (f'What happens after the {TRIAL_DAYS}-day trial?', f'The trial gives you everything for {TRIAL_DAYS} days. When it ends, your account pauses and your data stays put. Switch to {PLAN_NAME} to keep going.'),
+    (f'What happens after the {TRIAL_DAYS}-day trial?', f'The trial gives you everything for {TRIAL_DAYS} days. When it ends, your account pauses and your data stays put. Pick Clubhouse, Gameday or Front Office to keep going.'),
     ('Do I need to install anything?', 'No. It works in any browser, on a phone or a computer.'),
 ]
 
 
-# What Dugout Tracer Pro includes, shown on the plan card and the Plans page. Keep in step with plans.PLANS['pro'].
-INCLUDED = [
-    ('Opponent scouting', 'A season report on every opponent on your schedule, a printable one-page sheet, scouting books and private notes'),
-    ('Player development', 'Live pitcher and hitter profiles, pitch grades, swing decisions, hot zones, trends and personal bests'),
-    ('Team Home', 'Fall development and spring game mode, bullpen availability, team goals and the Pitchers and Hitters pages'),
-    ('Games', 'Your schedule, game recaps, scorecards, umpire recaps and Season Stats from your official box scores'),
-    ('Catching reports', 'Receiving, pitch calling and batteries (in beta)'),
-    ('Setup and data', 'Set up from your athletics site; Trackman uploads matched to the right player; roster upload; every season kept'),
-    ('Reports', 'One-page outing reports to download, print or send'),
-    ('Your staff', 'Unlimited players, coaches and assistant coaches, with your school colors and logo'),
+# The comparison table: (row label, plans.PLANS feature key, or None for a line every tier has).
+COMPARE = [
+    ('Player profiles: pitch grades, swing decisions, hot zones', None),
+    ('Biggest gains, week-by-week trends, personal bests, team goals', None),
+    ('Team Home, Pitchers and Hitters pages', None),
+    ('Trackman uploads matched for you, roster upload, every season kept', None),
+    ('Set up from your athletics site', None),
+    ('Outing reports to download, print or send', None),
+    ('Unlimited players, coaches and assistant coaches', None),
+    ('Bullpen availability and rest', 'gameday'),
+    ('Schedule, game recaps, scorecards and umpire recaps', 'games'),
+    ('Season Stats from your official box scores', 'games'),
+    ('Scouting from the Trackman files you upload: dashboards, scouting book, notes', 'scouting'),
+    ('Catching reports (in beta)', 'catching'),
+    ('A season report on every opponent on your schedule, from their published stats', 'season_reports'),
+    ('Their rotation and bullpen use, how to attack each hitter, a printable sheet', 'season_reports'),
+    ('Advanced stats (WAR, win probability added) and trend alerts on every player', 'advanced'),
 ]
 
 
 def plan_cards():
-    return [{'key': PLAN_KEY, 'name': PLAN_NAME, 'tagline': PLAN_TAGLINE, 'price': (PRICE or {}).get('price'), 'per': (PRICE or {}).get('per', ''),
-             'featured': True}]
+    return [{'key': k, 'name': LABELS[k], 'tagline': TAGLINES[k], 'price': (PRICES.get(k) or {}).get('price'), 'per': (PRICES.get(k) or {}).get('per', ''),
+             'featured': k == FEATURED} for k in TIERS]
 
 
 def plan_bullets():
-    return {PLAN_KEY: ['Every feature, with nothing held back', 'Unlimited players, coaches and assistant coaches', 'Opponent scouting and printable sheets',
-                       'Player profiles, Team Home and game recaps', 'Set up from your athletics site']}
+    """A short list per tier: what it adds to the tier below."""
+    return {
+        'clubhouse': ['Live pitcher and hitter profiles', 'Trends, biggest gains and personal bests', 'Team Home built around development',
+                      'Set up from your athletics site', 'Unlimited players and coaches'],
+        'gameday': ['Everything in Clubhouse', 'Bullpen availability and rest', 'Schedule, game recaps and Season Stats',
+                    'Scouting from the Trackman files you upload', 'Catching reports (in beta)'],
+        'front_office': ['Everything in Gameday', 'A season report on every opponent', 'Their rotation, bullpen use and how to attack each hitter',
+                         'Printable one-page scouting sheet', 'Advanced stats and trend alerts'],
+    }
+
+
+def comparison():
+    P = plans.PLANS
+    return {'head': [LABELS[k] for k in TIERS],
+            'rows': [(lab, ['Included' if (key is None or P[k][key]) else 'Not included' for k in TIERS]) for lab, key in COMPARE]}
 
 
 def context(page=''):
@@ -206,4 +239,4 @@ def context(page=''):
     if page in ('catching', 'features'):
         extra = dict(sample=catching_sample(), c_questions=CATCHING_QUESTIONS, c_week=CATCHING_WEEK, c_notes=CATCHING_NOTES)
     return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
-                included=INCLUDED, plan_name=PLAN_NAME, year=datetime.date.today().year, page=page, public=is_public(), tagline=TAGLINE)
+                cmp=comparison(), year=datetime.date.today().year, page=page, public=is_public(), tagline=TAGLINE)

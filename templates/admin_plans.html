@@ -49,6 +49,11 @@
     <tr><td>Customizable stats</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.custom_stats else 'no' }}">{{ 'Yes' if v.custom_stats else 'No' }}</td>{% endfor %}</tr>
     <tr><td>Roster upload</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.roster_upload else 'no' }}">{{ 'Yes' if v.roster_upload else 'No' }}</td>{% endfor %}</tr>
     <tr><td>Schedule, game recaps, Season Stats and umpire tracking</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.games else 'no' }}">{{ 'Yes' if v.games else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Scouting from uploaded Trackman files</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.scouting else 'no' }}">{{ 'Yes' if v.scouting else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Catching reports</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.catching else 'no' }}">{{ 'Yes' if v.catching else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Bullpen availability</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.gameday else 'no' }}">{{ 'Yes' if v.gameday else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Season reports on every opponent</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.season_reports else 'no' }}">{{ 'Yes' if v.season_reports else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Advanced stats (WAR, WPA) and coach insights</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.advanced else 'no' }}">{{ 'Yes' if v.advanced else 'No' }}</td>{% endfor %}</tr>
   </table></div>
-  <p class="lead" style="margin:10px 0 0;">These are starting points for testing, defined in plans.py. Changing a tier means editing that one file.</p></div>
+  <p class="lead" style="margin:10px 0 0;">Clubhouse, Gameday and Front Office are the plans sold since Dec 2026; the plans marked (old) are kept for programs already on them. Defined in plans.py.</p></div>
 </div></body></html>

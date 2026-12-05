@@ -1,10 +1,17 @@
 # Pricing research
 
-## Dec 2026: one plan, Dugout Tracer Pro
+## Dec 2026: three tiers (current)
 
-Since Dec 2026 the product is sold as a single plan, **Dugout Tracer Pro**, with every feature and no limits on players, coaches or
-assistants (`plans.PLANS['pro']`). A self-signup trial lasts 14 days (`plans.TRIAL_DAYS`). The price shown on the site is
-`marketing.PRICE` (None shows "Pricing coming soon").
+Set by Isaac on 2026-12-05, after a day as a single "Dugout Tracer Pro" plan:
+
+| Tier | Price | What it covers | `plans.PLANS` features |
+|---|---|---|---|
+| **Clubhouse** | $795 per year | Your own program: profiles, development trends, Team Home, data, reports | hitting, download, custom_stats, roster_upload |
+| **Gameday** | $1,495 per year | Adds the season: bullpen availability, schedule and game recaps, Season Stats, scouting from uploaded Trackman files, catching | + gameday, games, scouting, catching |
+| **Front Office** | $1,995 per year | Adds the scouting department: season reports on every opponent, printable sheet, advanced stats (WAR, WPA) and coach insights | + season_reports, advanced |
+
+Every tier has unlimited players, coaches and assistants. The 14-day trial is the full product (the `pilot` plan). Founding-program
+discount: liked by Isaac, amount not set; he is asking Biola and Long Beach State what they would pay.
 
 ### What the market charges (public figures found Dec 2026)
 
@@ -23,7 +30,7 @@ Sources: shop.trackmangolf.com (B1 baseball software subscription), winreality.c
 pitchaware.com/plans, 64analytics.com/pricing and /portal-pass, 643charts.com/packages, sportradar.com (Synergy FAQ),
 hoopbrief.com/blog/synergy-sports-pricing-2026, hudl.com/pricing/college and /pricing/club/baseball, gc.com/pricing/team-pass.
 
-### Recommendation (for Isaac to decide)
+### Recommendation made for the single plan (superseded by the tiers above)
 - **List price: $1,495 per year per program**, billed once for the academic year. That is:
   - below the Trackman license the program already pays ($2,000-2,500), so it reads as an add-on, not a second platform;
   - level with a Rapsodo team membership ($1,500) and below PitchAware's comparable tiers ($1,999-2,650), while also covering

@@ -21,19 +21,34 @@ PLANS_PATH = os.path.join(store.DATA_DIR, 'plans.json')
 USAGE_PATH = os.path.join(store.DATA_DIR, 'usage.json')
 
 # None = unlimited. history = how many recent outings feed the player profile.
-# games = Schedule, game recaps (scorecard, analysis), the umpire recap and Season Stats (box scores): Program plan only.
+# Features (Dec 2026 tiers): Clubhouse = your own program (profiles, development, data); Gameday adds the season (games = schedule, game
+# recaps, umpire recap and Season Stats; scouting = dashboards of opponents from the Trackman files you upload; catching; gameday = the
+# bullpen availability board); Front Office adds season_reports (every scheduled opponent from its published stats, the printable sheet)
+# and advanced (WAR, WPA and the coach insights that flag a player's trends).
+_ALL = {'download': True, 'custom_stats': True, 'roster_upload': True, 'hitting': True, 'games': True, 'scouting': True, 'catching': True,
+        'gameday': True, 'season_reports': True, 'advanced': True}
+_NONE = {k: False for k in _ALL}
+_OPEN = {'max_players': None, 'max_coaches': None, 'max_assistants': None, 'history': 10}
 PLANS = {
-    'pilot':   {'label': 'Pilot (free trial)', 'max_players': None, 'max_coaches': None, 'max_assistants': None, 'history': 10, 'download': True,  'custom_stats': True,  'roster_upload': True, 'hitting': True, 'games': True,  'scouting': True},
-    'free':    {'label': 'Free',               'max_players': 5,    'max_coaches': 1, 'max_assistants': 0,    'history': 3,  'download': False, 'custom_stats': False, 'roster_upload': False, 'hitting': False, 'games': False, 'scouting': False},
-    'team':    {'label': 'Team',               'max_players': None, 'max_coaches': 3, 'max_assistants': 1,    'history': 10, 'download': True,  'custom_stats': True,  'roster_upload': False, 'hitting': True, 'games': False, 'scouting': False},
-    # The one plan sold since Dec 2026: every feature, no limits. free/team/program are kept for programs already on them.
-    'pro':     {'label': 'Dugout Tracer Pro',  'max_players': None, 'max_coaches': None, 'max_assistants': None, 'history': 10, 'download': True,  'custom_stats': True,  'roster_upload': True, 'hitting': True, 'games': True,  'scouting': True},
-    'program': {'label': 'Program',            'max_players': None, 'max_coaches': 10, 'max_assistants': 5,   'history': 10, 'download': True,  'custom_stats': True,  'roster_upload': True, 'hitting': True, 'games': True,  'scouting': True},
+    'pilot':        {'label': 'Pilot (free trial)', **_OPEN, **_ALL},
+    'clubhouse':    {'label': 'Clubhouse', **_OPEN, **_ALL, 'games': False, 'scouting': False, 'catching': False, 'gameday': False,
+                     'season_reports': False, 'advanced': False},
+    'gameday':      {'label': 'Gameday', **_OPEN, **_ALL, 'season_reports': False, 'advanced': False},
+    'front_office': {'label': 'Front Office', **_OPEN, **_ALL},
+    # Plans sold before the Dec 2026 tiers, kept so programs already on them keep working.
+    'free':    {'label': 'Free (old)', 'max_players': 5, 'max_coaches': 1, 'max_assistants': 0, 'history': 3, **_NONE},
+    'team':    {'label': 'Team (old)', 'max_players': None, 'max_coaches': 3, 'max_assistants': 1, 'history': 10, **_NONE,
+                'download': True, 'custom_stats': True, 'hitting': True},
+    'program': {'label': 'Program (old)', 'max_players': None, 'max_coaches': 10, 'max_assistants': 5, 'history': 10, **_ALL},
+    'pro':     {'label': 'Dugout Tracer Pro (old)', **_OPEN, **_ALL},
 }
+TIERS = ('clubhouse', 'gameday', 'front_office')       # what the site sells, lowest first
 DEFAULT_PLAN = 'pilot'
 FEATURE_NAMES = {'download': 'Download-to-send outing reports', 'custom_stats': 'Customizable player stats',
                  'roster_upload': 'Team roster upload', 'hitting': 'Hitting profiles and team hitting dashboard',
-                 'games': 'Schedule, game recaps, Season Stats and umpire tracking', 'scouting': 'Opponent scouting (hitters and pitchers from games and scrimmages)', 'max_players': 'More players', 'max_coaches': 'More coach logins'}
+                 'games': 'Schedule, game recaps, Season Stats and umpire tracking', 'scouting': 'Opponent scouting from your Trackman files',
+                 'catching': 'Catching reports', 'gameday': 'Bullpen availability', 'season_reports': 'Season reports on every opponent',
+                 'advanced': 'Advanced stats and trend insights', 'max_players': 'More players', 'max_coaches': 'More coach logins'}
 
 
 def enforcing():
