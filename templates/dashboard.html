@@ -1,5 +1,5 @@
 {% from '_card.html' import card, css as card_css with context %}<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Player Dashboard</title>
+<title>{{ 'All Teams | Dugout Tracer' if mode == 'teams' else 'Player Dashboard' }}</title>
 <style>{{ theme_css|safe }}</style>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -15,8 +15,15 @@
   .group-title{font:600 14px 'Oswald',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#22303a;margin:34px 0 14px;display:flex;align-items:center;gap:12px;} .group-title:after{content:'';flex:1;height:1px;background:#dcdfdc;}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;}
   @media (max-width:520px){.grid{grid-template-columns:repeat(2,1fr);gap:10px;}}
-</style><style>{{ card_css() }}</style></head><body>
-<div class="hero"><div class="hero-wrap" style="position:relative;">{% if is_coach %}<div style="position:absolute;top:-14px;right:0;">{% include '_usermenu.html' %}</div>{% endif %}<p class="eyebrow">{{ team_label or 'Player Reports' }}</p><h1>{{ 'Teams & Programs' if mode == 'teams' else (page_title or 'Player Dashboard') }}</h1>
+</style><style>{{ card_css() }}</style>
+{% if mode == 'teams' %}<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='site/brand/mark_dark.svg') }}"><style>
+  /* Admin All Teams: the Dugout Tracer site palette (site_base.html), not a team's theme */
+  :root{--brand:#15483a;--accent:#9c6128;--accent-ink:#7e4e1f;--accent-dark:#7e4e1f;--accent-on-dark:#d9a066;--on-accent:#fff;--accent-teal:#7e4e1f;--border:#e4dccb;--muted:#5d6b63;}
+  body{background:#f6f1e4;color:#12372c;} .hero{border-bottom:4px solid #b5763a;padding-top:22px;} .sub{color:#dcd8c6;}
+  .dt-logo{display:block;height:46px;width:auto;margin:0 0 18px;} .group-title{color:#12372c;} .group-title:after{background:#e4dccb;}
+  .bar input{border-color:#e4dccb;background:#fffdf8;} .sq{background:#fffdf8;} .sq .ph{background:linear-gradient(135deg,#efe6d2,#dccfb3);} .sq .nm{color:#12372c;}
+</style>{% endif %}</head><body>
+<div class="hero"><div class="hero-wrap" style="position:relative;">{% if is_coach %}<div style="position:absolute;top:-14px;right:0;">{% include '_usermenu.html' %}</div>{% endif %}{% if mode == 'teams' %}<a href="{{ url_for('welcome') }}" aria-label="Dugout Tracer"><img class="dt-logo" src="{{ url_for('static', filename='site/brand/logo_dark_nav.svg') }}" alt="Dugout Tracer"></a><p class="eyebrow">Administrator</p>{% else %}<p class="eyebrow">{{ team_label or 'Player Reports' }}</p>{% endif %}<h1>{{ 'All Teams' if mode == 'teams' else (page_title or 'Player Dashboard') }}</h1>
 <p class="sub">{{ 'Choose a team to see its players.' if mode == 'teams' else 'Tap a player to see their current profile and recent outings.' }}</p></div></div>
 <div class="wrap">
   {% if team_program and page_title == 'Pitchers' %}{% set program = team_program %}{% set side = 'pitching' %}{% set gv_on = 'cards' %}{% include '_groupviews.html' %}{% endif %}
