@@ -80,6 +80,12 @@
     <button class="btn" type="submit" style="padding:5px 14px;">{{ 'Replace roster' if roster_rec else 'Upload roster' }}</button>
     {% if roster_rec %}<button class="btn ghost" type="submit" name="clear" value="1" style="padding:5px 14px;" onclick="return confirm('Remove this roster?');">Remove</button>{% endif %}
   </form></div>
+{% if park_svg %}<details id="field" class="noprint" style="background:#fff;border:1px solid #dfe7ea;border-radius:14px;padding:12px 16px;margin:12px 0;font:500 14px 'Barlow',sans-serif;color:#44525a;"{{ ' open' if park_msg }}>
+  <summary style="cursor:pointer;"><b style="font:700 13px 'Oswald',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#22303a;">{{ opp.label }} home field</b> &middot; {% if park %}{{ park.name ~ ': ' if park.name }}{{ park.lf }} / {{ park.lcf }} / {{ park.cf }} / {{ park.rcf }} / {{ park.rf }}{% else %}standard field{% endif %}</summary>
+  {% if park_msg %}<div style="margin:10px 0 0;padding:8px 12px;border-radius:10px;font-size:13.5px;{{ 'background:#fbe8e5;color:#a63a2c;' if park_err else 'background:#e4f4ec;color:#1f7a50;' }}">{{ park_msg }}</div>{% endif %}
+  <p style="font-size:13px;color:#6b7680;margin:10px 0 12px;">Their hitters' spray charts are drawn on {{ opp.label }}&rsquo;s own field. Every program that scouts them shares it.</p>
+  {% if park_edit %}{% set park_who = "their hitters'" %}{% include '_park_form.html' %}{% else %}<div style="width:240px;">{{ park_svg|safe }}</div>{% endif %}
+</details>{% endif %}
 {% if not opp.logo or opp.custom %}<form class="lg" method="post" action="{{ url_for('scouting_logo_save', program=program, opp=opp.slug) }}" enctype="multipart/form-data">{{ 'Logo for ' ~ opp.label ~ ':' if not opp.logo else 'Custom logo in use.' }}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required><button type="submit">{{ 'Replace logo' if opp.custom else 'Add logo' }}</button>{% if opp.custom %}<button type="submit" name="remove" value="1" formnovalidate>Remove</button>{% endif %}</form>{% endif %}
 <div class="cols">
 {% for H in halves %}{% set side = H.side %}{% set D = H.D %}

@@ -1359,6 +1359,9 @@ APPEARANCE_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name
     <p class="note">{% if kind == 'custom' %}Using the logo you uploaded.{% elif kind == 'builtin' %}Using the built-in logo for {{ team_label }}.{% elif kind == 'school' %}Using the school logo.{% else %}No logo yet.{% endif %}</p>
     <form method="post" action="{{ url_for('team_logo', program=program) }}" enctype="multipart/form-data" class="row"><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required><button class="btn" type="submit">{{ 'Replace logo' if kind == 'custom' else 'Upload logo' }}</button>
       {% if kind == 'custom' %}<button class="btn ghost" type="submit" name="remove" value="1" formnovalidate>Remove my logo</button>{% endif %}</form></div>
+  <h2 id="field">Home field</h2>
+  <div class="card"><p class="note">Your hitters' spray charts are drawn on your own field: enter its distances and the wall takes its shape.</p>
+    {% set park_who = "your hitters'" %}{% include '_park_form.html' %}</div>
 </div></body></html>"""
 
 
@@ -1425,7 +1428,12 @@ def team_appearance(program):
     _team_ok(program)
     src = theme.watermark_source(program)
     g.theme_program = program
+    import ballparks
+    import field_art
+    park = ballparks.for_program(program)
     return render_template_string(APPEARANCE_PAGE, program=program, team_label=store.program_label(program), th=theme.for_program(program),
+                                  park=park, park_std=ballparks.STANDARD, park_svg=field_art.make_svg([], width=240, park=park),
+                                  park_action=url_for('team_park', program=program),
                                   wm_url=_wm_url(program), kind=src[0] if src else None, msg=request.args.get('msg'), err=bool(request.args.get('err')))
 
 
@@ -1447,6 +1455,49 @@ def _clean_logo(raw):
     buf = io.BytesIO()
     im.save(buf, 'PNG')
     return buf.getvalue()
+
+
+def _park_save(key, label):
+    """Saves or clears one school's field from the posted form. Returns (message, error flag)."""
+    import ballparks
+    if request.form.get('clear'):
+        ballparks.save(key, None)
+        return f'{label}: back to the standard field.', False
+    dims, err = ballparks.parse(request.form)
+    if err:
+        return err, True
+    with github_sync.batch('Set a home field'):
+        ballparks.save(key, dims, request.form.get('name', ''), request.form.get('src', ''),
+                       (current_coach() or {}).get('display_name') or session.get('coach') or '')
+    return f'{label}: field saved ({ballparks.line(dims)}).', False
+
+
+@app.route('/team/<program>/appearance/park', methods=['POST'])
+@login_required
+@head_required
+def team_park(program):
+    _team_ok(program)
+    if program in store.DEMO_PROGRAMS or is_demo_viewer():
+        abort(403)
+    msg, err = _park_save(program, 'Home field')
+    return redirect(url_for('team_appearance', program=program, msg=msg, err=1 if err else None) + '#field')
+
+
+@app.route('/team/<program>/scouting/<opp>/park', methods=['POST'])
+@login_required
+def team_scouting_park(program, opp):
+    blocked = _scouting_ok(program)
+    if blocked:
+        return blocked
+    if is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS:
+        abort(403)
+    import ballparks
+    o = _scout_opp(program, opp)
+    key = ballparks.opp_key(o['label'])
+    if not key:
+        abort(400)
+    msg, err = _park_save(key, o['label'])
+    return redirect(url_for('team_scouting_opp', program=program, opp=opp, park_msg=msg, park_err=1 if err else None) + '#field')
 
 
 @app.route('/team/<program>/appearance/logo', methods=['POST'])
@@ -2835,7 +2886,20 @@ def team_scouting_opp(program, opp):
     return render_template('scout_team.html', program=program, team_label=store.program_label(program), opp=o, halves=halves,
                            last_session=sessions[-1] if sessions else None,
                            roster_rec=scoutroster.get(program, opp), roster_msg=request.args.get('roster'), roster_n=request.args.get('n'),
-                           defense=scouting.defense_data(program, opp) if is_admin() else [])   # Defensive Positioning is admin-only while in beta
+                           defense=scouting.defense_data(program, opp) if is_admin() else [],   # Defensive Positioning is admin-only while in beta
+                           **_opp_park_ctx(program, opp, o))
+
+
+def _opp_park_ctx(program, opp, o):
+    import ballparks
+    import field_art
+    if is_player():
+        return {}
+    park = ballparks.for_opponent(o['label'])
+    return {'park': park, 'park_std': ballparks.STANDARD, 'park_svg': field_art.make_svg([], width=240, park=park),
+            'park_action': url_for('team_scouting_park', program=program, opp=opp),
+            'park_edit': not (is_demo_viewer() or program in store.DEMO_PROGRAMS),
+            'park_msg': request.args.get('park_msg'), 'park_err': request.args.get('park_err')}
 
 
 @app.route('/team/<program>/scouting/<opp>/pitchers')
