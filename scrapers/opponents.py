@@ -9,6 +9,8 @@ athletics site and store
 
   * every game's pitching lines from its box scores (who pitched, in order, with outs, pitches, earned runs and batters
     faced), for the starting rotation, rest and bullpen use                                           ('usage' in the same file)
+  * every game's balls in play from its play-by-play, as codes (result, kind of ball, zone, fielder; boxspray.py), for the
+    approximate spray charts                                                                ('b' on each 'usage' game)
 
 oppscout.py turns these into the scouting reports. Usage (from the repo root):
     python -m scrapers.opponents                  # every opponent on any program's schedule
@@ -175,6 +177,7 @@ def snapshot(old, seasons, today=None):
 
 # ------------------------------------------------------------------ pitcher usage: each game's pitching lines from its box score
 MAX_NEW_BOX = 120          # box scores read per team per run at most; a first run fills in over a few runs
+REREAD = {'left': int(os.environ.get('OPP_BALLS_REREAD') or 250)}   # stored games read again for their balls in play, per run (all teams)
 BOX_REFRESH_DAYS = 3       # a recent game is re-read (sites fix box scores for a day or two)
 
 
@@ -215,7 +218,25 @@ def _box_pitching(raw, key, cfg):
                       (dm.group(1)[:1] if dm else '')])
     if not lines:
         return None
-    return {'d': date, 'opp': opp, 'home': m.group(1).startswith('vs'), 'p': lines}
+    return {'d': date, 'opp': opp, 'home': m.group(1).startswith('vs'), 'p': lines, 'b': _box_balls(raw, who(ours[0]), m.group(1).startswith('vs'))}
+
+
+def _box_balls(raw, name, home):
+    """[[batter as written, code]] for this team's balls in play, from the play-by-play (boxspray.code: result, kind of ball, zone,
+    fielder; never the play text itself). The team's half innings are the ones labeled with the name its pitching table uses,
+    else the bottom halves at home and the top halves away."""
+    import boxscores
+    import boxspray
+    import oppscout
+    halves = [(lab, rows) for lab, rows in raw.get('tables') or []
+              if rows and rows[0] and rows[0][0] in ('Play Description', 'Plays') and re.search(r' - (Top|Bottom) of ', lab)]
+    if not halves:
+        return []
+    n = oppscout._norm(name)
+    mine = [rows for lab, rows in halves if n and oppscout._norm(boxscores._team_of(lab)) == n]
+    if not mine:
+        mine = [rows for lab, rows in halves if (' - Bottom of ' in lab) == home]
+    return boxspray.balls_from_rows([r[0] for rows in mine for r in rows[1:] if r and r[0]])
 
 
 def usage(key, cfg, years, old, log=print):
@@ -237,9 +258,11 @@ def usage(key, cfg, years, old, log=print):
             if not bid:
                 continue
             g = have.get(bid)
-            if g and g['d'] < recent:
-                games.append(g)
+            if g and g['d'] < recent and ('b' in g or REREAD['left'] <= 0):   # games stored before balls in play were kept
+                games.append(g)                                                  # are read once more, REREAD a run
                 continue
+            if g and g['d'] < recent:
+                REREAD['left'] -= 1
             if budget <= 0:
                 if g:
                     games.append(g)

@@ -33,6 +33,13 @@ THEMES = {
 }
 
 
+def _tip(pt):
+    """An approximate ball (boxspray) carries its own tooltip text instead of exit velocity and launch angle."""
+    import html
+    t = pt.get('tip')
+    return f' data-tip="{html.escape(t).replace(chr(10), "&#10;")}"' if t else ''
+
+
 def make_svg(points, width=420, style='classic', fielders=None, park=None, result_mode=False):
     """`fielders` (optional): [{'x', 'y' (feet), 'label', 'home_x', 'home_y'}] drawn over the field as a defensive alignment; the batted balls then become small quiet dots.
     `park` (optional, ballparks.py): a team's home field ({'lf','lcf','cf','rcf','rf'} in feet); the fence follows it instead of the standard field."""
@@ -135,7 +142,7 @@ def make_svg(points, width=420, style='classic', fielders=None, park=None, resul
         s.append(f'<circle class="bb-dot" cx="{x:.1f}" cy="{y:.1f}" r="{5.2 if res in HITS else 4.6}" fill="{fill}" data-evc="{evc}" data-rc="{rc}" '
                  f'fill-opacity="0.92" stroke="{"#22303a" if res in HITS else "#fff"}" stroke-width="{1.3 if res in HITS else 1}" data-hit="{1 if res in HITS else 0}"/>')
         s.append(f'<circle class="bb-hit" cx="{x:.1f}" cy="{y:.1f}" r="9" fill="transparent" style="cursor:pointer;" data-ev="{ev_txt}" data-dist="{dist_txt}" '
-                 f'data-la="{la}" data-type="{pt.get("type") or ""}" data-xba="{pt.get("xba") or ""}" data-res="{RESULT_NAMES.get(res or "", "") if "res" in pt else ""}"/>')
+                 f'data-la="{la}" data-type="{pt.get("type") or ""}" data-xba="{pt.get("xba") or ""}" data-res="{RESULT_NAMES.get(res or "", "") if "res" in pt else ""}"{_tip(pt)}/>')
     for fd in fielders or []:
         gx, gy = P(fd['home_x'], fd['home_y'])
         x, y = P(fd['x'], fd['y'])

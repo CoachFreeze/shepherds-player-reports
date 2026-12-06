@@ -61,6 +61,14 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   each of the five points is spread linearly between them. The first two live traces (Long Beach State, Biola) were overwritten by a
   typed save of the same numbers seconds later; `data/ballparks_recovered.json` (read from the deployed code) restores them while the
   saved field's numbers stay within 15 ft of them.
+- Box-score spray charts for opponents (Dec 2026, `boxspray.py`, `/team/<program>/scouting/season/<team>/spray`): an opponent's
+  hitters get approximate spray charts placed from play-by-play wording (direction from the zone or fielder named, depth from the
+  result, kind of ball and fielder, with a small fixed scatter), drawn on that school's home field, with left/center/right and pull
+  splits. Balls come from the opponent's own box scores (`scrapers/opponents.py` keeps each game's balls in play as codes on its
+  'usage' entry, 'b': [[batter, 'RES BB ZONE FLD DEPTH']]; never the play text) and, for games its site didn't give, from the
+  box scores of programs in the app that played it. Games stored before this are re-read for their balls at most
+  OPP_BALLS_REREAD (default 250) a run across all teams, so the first seasons fill in over a few runs. About 96% of balls in play
+  in our own box scores get a spot; the rest (a bunt single, "homered" with no field named) are counted as unplaced.
 - Spray chart results (Dec 2026): hitter spray charts color each ball by its result (out, 1B, 2B, 3B, HR, error) when at least half
   the balls in play carry one, with a toggle back to exit velocity, a tally line and the result in the tap/hover tooltip.
 
