@@ -50,8 +50,13 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   program's, or for a scouted opponent hitter, that school's. A field is the five distances a school publishes (LF line, LCF, CF, RCF,
   RF line) and the wall is a smooth curve through them; with none on file the standard 330/375/400/375/330 field is used. Head coaches
   set their own on Appearance Settings; staff set an opponent's on its Scouting dashboard ("home field"), shared by every program that
-  scouts that school. We draw from published distances, not satellite screenshots (map imagery terms forbid copying or tracing it).
-  Long Beach State is seeded (335/380/395/380/330, from the 2016 Blair Field renovation).
+  scouts that school. Long Beach State is seeded (335/380/395/380/330, from the 2016 Blair Field renovation).
+  Trace tool (`templates/field_trace.html`, `ballparks.from_trace`): staff click home plate and the base of the wall pole to pole on
+  USDA NAIP aerial photos (public domain, from USGS's image service; Leaflet is vendored in static/vendor). The wall is stored as one
+  distance per degree (-45..45, angles measured from the line between the poles, scaled so the poles sit at 45) plus the clicks, so
+  notches and odd corners show on the spray charts; typed-in distances it replaces are kept as 'pub' for comparison. "Try
+  OpenStreetMap" loads a mapped leisure=pitch outline (Overpass; ODbL, credited) as a starting trace to check and adjust.
+  Not Google Maps: its terms forbid copying or tracing its imagery.
 
 ## Stats methods
 - WAR: rebuilt from NW Baseball Stats' leaderboards. pWAR = IP/9 × [(repl FIP − FIP)/9.5 + 0.010 × GS/G]; oWAR =

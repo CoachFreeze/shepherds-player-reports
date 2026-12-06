@@ -1433,7 +1433,7 @@ def team_appearance(program):
     park = ballparks.for_program(program)
     return render_template_string(APPEARANCE_PAGE, program=program, team_label=store.program_label(program), th=theme.for_program(program),
                                   park=park, park_std=ballparks.STANDARD, park_svg=field_art.make_svg([], width=240, park=park),
-                                  park_action=url_for('team_park', program=program),
+                                  park_action=url_for('team_park', program=program), park_trace=url_for('team_field_trace', program=program),
                                   wm_url=_wm_url(program), kind=src[0] if src else None, msg=request.args.get('msg'), err=bool(request.args.get('err')))
 
 
@@ -1470,6 +1470,56 @@ def _park_save(key, label):
         ballparks.save(key, dims, request.form.get('name', ''), request.form.get('src', ''),
                        (current_coach() or {}).get('display_name') or session.get('coach') or '')
     return f'{label}: field saved ({ballparks.line(dims)}).', False
+
+
+def _trace_page(key, label, back_url, save_url, query):
+    """GET: the aerial-photo tracing tool for one school's field. POST (JSON): measure the trace and save it."""
+    import ballparks
+    park = ballparks.get(key)
+    if request.method == 'POST':
+        js = request.get_json(silent=True) or {}
+        dims, traced = ballparks.from_trace(js.get('home'), js.get('wall') or [], js.get('method') or 'trace')
+        if not dims:
+            return jsonify({'ok': False, 'error': traced})
+        src = 'Traced on USDA aerial photos' if traced['method'] == 'trace' else 'OpenStreetMap outline (c) OpenStreetMap contributors, checked on USDA aerial photos'
+        with github_sync.batch('Trace a home field'):
+            ballparks.save(key, dims, js.get('name') or (park or {}).get('name', ''), src,
+                           (current_coach() or {}).get('display_name') or session.get('coach') or '', traced=traced)
+        msg = f'{label}: field saved ({ballparks.line(dims)}).'
+        return jsonify({'ok': True, 'msg': msg, 'next': back_url})
+    pub = (park or {}).get('pub') or ({k: park[k] for k in ballparks.KEYS} if park and not park.get('trace') else None)
+    return render_template('field_trace.html', label=label, back_url=back_url, save_url=save_url, query=query,
+                           raw=(park or {}).get('raw'), pub=pub, name=(park or {}).get('name', ''))
+
+
+@app.route('/team/<program>/field/trace', methods=['GET', 'POST'])
+@login_required
+@head_required
+def team_field_trace(program):
+    _team_ok(program)
+    if program in store.DEMO_PROGRAMS or is_demo_viewer():
+        abort(403)
+    g.theme_program = program
+    lab = store.program_label(program)
+    return _trace_page(program, lab, url_for('team_appearance', program=program) + '#field', url_for('team_field_trace', program=program), lab + ' baseball')
+
+
+@app.route('/team/<program>/scouting/<opp>/field/trace', methods=['GET', 'POST'])
+@login_required
+def team_scouting_field_trace(program, opp):
+    blocked = _scouting_ok(program)
+    if blocked:
+        return blocked
+    if is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS:
+        abort(403)
+    import ballparks
+    o = _scout_opp(program, opp)
+    key = ballparks.opp_key(o['label'])
+    if not key:
+        abort(400)
+    g.theme_program = program
+    return _trace_page(key, o['label'], url_for('team_scouting_opp', program=program, opp=opp) + '#field',
+                       url_for('team_scouting_field_trace', program=program, opp=opp), o['label'] + ' baseball')
 
 
 @app.route('/team/<program>/appearance/park', methods=['POST'])
@@ -2898,6 +2948,7 @@ def _opp_park_ctx(program, opp, o):
     park = ballparks.for_opponent(o['label'])
     return {'park': park, 'park_std': ballparks.STANDARD, 'park_svg': field_art.make_svg([], width=240, park=park),
             'park_action': url_for('team_scouting_park', program=program, opp=opp),
+            'park_trace': url_for('team_scouting_field_trace', program=program, opp=opp),
             'park_edit': not (is_demo_viewer() or program in store.DEMO_PROGRAMS),
             'park_msg': request.args.get('park_msg'), 'park_err': request.args.get('park_err')}
 

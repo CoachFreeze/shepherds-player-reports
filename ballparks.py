@@ -85,12 +85,22 @@ def parse(form):
     return out, None
 
 
-def save(key, dims, name='', src='', user=''):
-    """Sets (dims) or clears (dims None) one school's park."""
+def save(key, dims, name='', src='', user='', traced=None):
+    """Sets (dims) or clears (dims None) one school's park. `traced` (from_trace): the wall measured on an aerial photo, kept with the
+    clicks so it can be edited later. Typed-in distances replace a trace; a trace keeps the typed-in ones it replaces as 'pub'."""
     d = _load()
     if dims:
-        d[key] = {**{k: int(dims[k]) for k in KEYS}, 'name': ' '.join((name or '').split())[:60], 'src': (src or '')[:200],
-                  'by': user, 'at': datetime.date.today().isoformat()}
+        old = d.get(key) or {}
+        rec = {**{k: int(dims[k]) for k in KEYS}, 'name': ' '.join((name or '').split())[:60], 'src': (src or '')[:200],
+               'by': user, 'at': datetime.date.today().isoformat()}
+        if traced:
+            rec.update(trace=traced['trace'], raw=traced['raw'], method=traced['method'])
+            pub = old.get('pub') or ({k: old[k] for k in KEYS} if old and not old.get('trace') else None)
+            if pub:
+                rec['pub'] = pub
+            if not rec['name'] and old.get('name'):
+                rec['name'] = old['name']
+        d[key] = rec
     else:
         d.pop(key, None)
     body = json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True)
@@ -100,8 +110,15 @@ def save(key, dims, name='', src='', user=''):
 
 
 def fence(park):
-    """deg -> fence distance (ft) for a park: a smooth curve (Catmull-Rom in angle) through the five published distances,
-    flat beyond the foul poles."""
+    """deg -> fence distance (ft) for a park: the traced wall (one distance per degree, pole to pole) when there is one, else a
+    smooth curve (Catmull-Rom in angle) through the five published distances; flat beyond the foul poles."""
+    tr = park.get('trace')
+    if isinstance(tr, list) and len(tr) == 91:
+        def rt(deg):
+            a = max(-45.0, min(45.0, deg)) + 45
+            i = min(int(a), 89)
+            return tr[i] + (tr[i + 1] - tr[i]) * (a - i)
+        return rt
     ys = [float(park[k]) for k in KEYS]
     xs = ANGLES
 
@@ -133,3 +150,74 @@ def _check():
     f = fence(p)
     assert all(abs(f(a) - p[k]) < 1e-6 for a, k in zip(ANGLES, KEYS))
     assert 375 < f(-10) < 400 and math.isfinite(f(60))
+
+
+# ---------------------------------------------------------------- tracing the wall on an aerial photo
+FT_PER_M = 3.280839895
+MIN_WALL, MAX_WALL = 5, 400
+
+
+def _feet(home, p):
+    """(east, north) feet from home plate to p; both (lat, lon). Local flat-earth scale, good to well under a foot across a ballpark."""
+    phi = math.radians(home[0])
+    m_lat = 111132.954 - 559.822 * math.cos(2 * phi) + 1.175 * math.cos(4 * phi)
+    m_lon = 111412.84 * math.cos(phi) - 93.5 * math.cos(3 * phi)
+    return (p[1] - home[1]) * m_lon * FT_PER_M, (p[0] - home[0]) * m_lat * FT_PER_M
+
+
+def _pair(v):
+    lat, lon = float(v[0]), float(v[1])
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ValueError
+    return [round(lat, 7), round(lon, 7)]
+
+
+def from_trace(home, wall, method='trace'):
+    """Home plate and the clicked base of the wall, pole to pole (either direction), as (lat, lon) pairs ->
+    ({'lf'..'rf'}, {'trace': 91 distances at -45..45 degrees, 'raw', 'method'}) or (None, error).
+    Spray angles are measured from the line halfway between the two foul poles and scaled so the poles sit at 45 degrees, the same
+    frame Trackman's direction uses (0 = center, + = right field)."""
+    try:
+        home = _pair(home)
+        wall = [_pair(p) for p in wall]
+    except (TypeError, ValueError, IndexError):
+        return None, 'The trace could not be read. Start again.'
+    if not MIN_WALL <= len(wall) <= MAX_WALL:
+        return None, f'Click at least {MIN_WALL} points along the wall, from one foul pole to the other.'
+    v = [_feet(home, p) for p in wall]
+    L, R = v[0], v[-1]
+    nl, nr = math.hypot(*L), math.hypot(*R)
+    if nl < 150 or nr < 150:
+        return None, 'The first and last wall points should be the foul poles, well away from home plate.'
+    ax = (L[0] / nl + R[0] / nr, L[1] / nl + R[1] / nr)
+    na = math.hypot(*ax)
+    if na < 1e-6:
+        return None, 'The two foul poles are on opposite sides of home plate. Check where home plate is.'
+    ax = (ax[0] / na, ax[1] / na)
+
+    def raw(p):                                              # + = counterclockwise of center field = the left-field side
+        return math.degrees(math.atan2(ax[0] * p[1] - ax[1] * p[0], ax[0] * p[0] + ax[1] * p[1]))
+    if raw(L) < 0:                                           # traced from right field to left field
+        v, wall = v[::-1], wall[::-1]
+        L, R = v[0], v[-1]
+    span = raw(L) - raw(R)
+    if not 70 <= span <= 110:
+        return None, f'The foul lines come out {span:.0f} degrees apart (they should be close to 90). Check home plate and the two poles.'
+    pts = sorted(((-raw(p) * 90 / span, math.hypot(*p)) for p in v), key=lambda t: t[0])
+    trace = []
+    for deg in range(-45, 46):
+        for (a0, d0), (a1, d1) in zip(pts, pts[1:]):
+            if a0 <= deg <= a1:
+                trace.append(round(d0 + (d1 - d0) * ((deg - a0) / (a1 - a0) if a1 > a0 else 0), 1))
+                break
+        else:
+            trace.append(round(pts[0][1] if deg < pts[0][0] else pts[-1][1], 1))
+    gaps = max(b[0] - a[0] for a, b in zip(pts, pts[1:]))
+    if gaps > 30:
+        return None, 'Part of the wall has no points (a gap of more than 30 degrees). Add a few clicks there.'
+    f = fence({'trace': trace})
+    dims = {k: int(round(f(a))) for k, a in zip(KEYS, ANGLES)}
+    bad = [LABELS[k] for k in KEYS if not LO <= dims[k] <= HI]
+    if bad or min(trace) < 200 or max(trace) > 520:
+        return None, f'Those distances do not look like a ballpark ({", ".join(bad) or "the wall"} is out of range). Check home plate.'
+    return dims, {'trace': trace, 'raw': {'home': home, 'wall': wall}, 'method': method if method in ('trace', 'osm') else 'trace'}
