@@ -14,6 +14,8 @@ def fence_r(deg):
     return 330 + 70 * math.cos(a * math.pi / 90) ** 1.3
 
 
+_std_fence = fence_r
+
 BASE = 63.64            # first base is 90 ft from home along the 45 degree line
 MOUND = 60.5
 THEMES = {
@@ -24,13 +26,22 @@ THEMES = {
 }
 
 
-def make_svg(points, width=420, style='classic', fielders=None):
-    """`fielders` (optional): [{'x', 'y' (feet), 'label', 'home_x', 'home_y'}] drawn over the field as a defensive alignment; the batted balls then become small quiet dots."""
+def make_svg(points, width=420, style='classic', fielders=None, park=None):
+    """`fielders` (optional): [{'x', 'y' (feet), 'label', 'home_x', 'home_y'}] drawn over the field as a defensive alignment; the batted balls then become small quiet dots.
+    `park` (optional, ballparks.py): a team's home field ({'lf','lcf','cf','rcf','rf'} in feet); the fence follows it instead of the standard field."""
     th = THEMES.get(style, THEMES['classic'])
     pad = 40
-    xmax = fence_r(45) * math.sin(math.radians(45))
+    if park:
+        import ballparks
+        fence_r = ballparks.fence(park)
+        marks = [(-45, park['lf']), (-22, park['lcf']), (0, park['cf']), (22, park['rcf']), (45, park['rf'])]
+    else:
+        fence_r = _std_fence
+        marks = [(-45, 330), (-22, 375), (0, 400), (22, 375), (45, 330)]
+    # one scale for every park (the standard field's), widened only for a park that would not fit, so two teams' charts compare
+    xmax = max(_std_fence(45) * math.sin(math.radians(45)), max(abs(fence_r(d) * math.sin(math.radians(d))) for d in range(-45, 46, 5)))
     k = (width - 2 * pad) / (2 * xmax)                     # px per foot
-    top_ft, bottom_ft = 430, -28
+    top_ft, bottom_ft = max(430, max(fence_r(d) * math.cos(math.radians(d)) for d in range(-45, 46, 5)) + 30), -28
     height = int((top_ft - bottom_ft) * k)
     cx = width / 2
 
@@ -96,7 +107,7 @@ def make_svg(points, width=420, style='classic', fielders=None):
     hx, hy = home
     s.append(f'<polygon points="{hx - 3.2:.1f},{hy - 1.5:.1f} {hx + 3.2:.1f},{hy - 1.5:.1f} {hx + 3.2:.1f},{hy + 1.6:.1f} {hx:.1f},{hy + 4.6:.1f} {hx - 3.2:.1f},{hy + 1.6:.1f}" fill="#fff" stroke="#b9c8c5" stroke-width=".6"/>')
     # distance labels just outside the fence
-    for deg, d in [(-45, 330), (-22, 375), (0, 400), (22, 375), (45, 330)]:
+    for deg, d in marks:
         x, y = polar(fence_r(deg) + 20, deg)
         anchor = 'middle' if deg == 0 else ('end' if deg < 0 else 'start')
         s.append(f'<text x="{x:.1f}" y="{y + 3:.1f}" font-size="10.5" font-weight="700" fill="{th["label"]}" text-anchor="{anchor}">{d}</text>')

@@ -761,7 +761,15 @@ def zone_ev_data(pitches):
             'geo': {'x0': X0, 'z1': Z1, 'k': k}}
 
 
-def spray_html(pitches, width=400, height=352, style='classic'):
+def _home_park(h, key):
+    """The hitter's home field for the spray chart: his own program's, or for a scouted opponent, that school's."""
+    import ballparks
+    if key.startswith(SCOUT) or h.get('scouting'):
+        return ballparks.for_opponent(h.get('opponent'))
+    return ballparks.for_program(h.get('program'))
+
+
+def spray_html(pitches, width=400, height=352, style='classic', park=None):
     pts = []
     for p in pitches:
         if p['outcome'] == 'inplay' and p['direction'] is not None and p['distance'] is not None:
@@ -769,7 +777,10 @@ def spray_html(pitches, width=400, height=352, style='classic'):
             pts.append({'direction': p['direction'], 'distance': p['distance'], 'ev': p['ev'], 'la': p['la'], 'type': p['hit_type'], 'xba': None if hp is None else f'{hp:.3f}'.lstrip('0')})
     if not pts:
         return '<div class="empty">No tracked batted balls yet.</div>'
-    return sc.spray_chart_interactive_html(pts, svg_fn=lambda p: field_art.make_svg(p, width=width + 20, style=style)) + sc.spray_chart_legend_html()
+    import ballparks
+    cap = (f'<div class="park-cap" style="text-align:center;font:500 12px Barlow,sans-serif;color:#6b7680;margin-top:4px;">Drawn on {ballparks.caption(park)}</div>'
+           if park else '')
+    return sc.spray_chart_interactive_html(pts, svg_fn=lambda p: field_art.make_svg(p, width=width + 20, style=style, park=park)) + cap + sc.spray_chart_legend_html()
 
 
 # ------------------------------------------------------------------ 5. store
@@ -1095,7 +1106,7 @@ def hitter_profile(key, include_demo=True, side='all', vs='all', frm=None, to=No
             'decision_svg': decision_chart_svg(ps, side=bats if bats in ('L', 'R') else None),
             'zones': h.get('zones'), 'zones_tagged': sum(1 for b in (h.get('zones') or []) if b.get('tag')),
             'decision_svg_i': team_decision_chart_svg([(display_name(h['name']), p) for p in ps], width=420, height=470, side=bats if bats in ('L', 'R') else None, dot=.66)[0],
-            'spray': spray_html(ps)}
+            'spray': spray_html(ps, park=_home_park(h, key))}
 
 
 # ------------------------------------------------------------------ hitter bios (card + profile header)

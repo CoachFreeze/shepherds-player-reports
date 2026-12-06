@@ -46,6 +46,18 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   print version is a PDF of the eight-team finals only, and it says "No commercial use without the NCAA's written permission". Team sites
   post their playoff opponents within a day of selection anyway.
 
+- Home fields (Dec 2026, `ballparks.py`, `data/ballparks.json`): hitter spray charts are drawn on the hitter's home field: his own
+  program's, or for a scouted opponent hitter, that school's. A field is the five distances a school publishes (LF line, LCF, CF, RCF,
+  RF line) and the wall is a smooth curve through them; with none on file the standard 330/375/400/375/330 field is used. Head coaches
+  set their own on Appearance Settings; staff set an opponent's on its Scouting dashboard ("home field"), shared by every program that
+  scouts that school. Long Beach State is seeded (335/380/395/380/330, from the 2016 Blair Field renovation).
+  Trace tool (`templates/field_trace.html`, `ballparks.from_trace`): staff click home plate and the base of the wall pole to pole on
+  USDA NAIP aerial photos (public domain, from USGS's image service; Leaflet is vendored in static/vendor). The wall is stored as one
+  distance per degree (-45..45, angles measured from the line between the poles, scaled so the poles sit at 45) plus the clicks, so
+  notches and odd corners show on the spray charts; typed-in distances it replaces are kept as 'pub' for comparison. "Try
+  OpenStreetMap" loads a mapped leisure=pitch outline (Overpass; ODbL, credited) as a starting trace to check and adjust.
+  Not Google Maps: its terms forbid copying or tracing its imagery.
+
 ## Stats methods
 - WAR: rebuilt from NW Baseball Stats' leaderboards. pWAR = IP/9 × [(repl FIP − FIP)/9.5 + 0.010 × GS/G]; oWAR =
   [(wOBA − lg wOBA)/1.25 × PA + position runs + 20 runs/600 PA]/9.5. Spring games only (Jan 1–Jun 30).
@@ -53,6 +65,13 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   extra innings, 7-inning games. WPA credited to batter (+) and pitcher (−). Swings are shown as a gain for whichever team
   benefited, in that team's color.
 - Run environment: `runenv.py` from tracked games; box-score levels measured from every loaded game at that level.
+- Umpire run impact (Dec 2026, `umpire.py`): each missed call is worth the change in the batter's expected runs between the count
+  the right call would have made and the count the umpire made (ball four or strike three counts the most). Count values come from a
+  count-by-count Markov model fitted to every tracked college pitch in the app (ball / strike / foul / in play shares per count, pulled
+  toward the all-count mix; ball-in-play value from tagged results with linear weights). No MLB per-count tables. Count only, not bases
+  and outs. Each miss is also put on its nearest edge (high, low, inside or outside for that batter's side), and an umpire's edges become
+  plain tendencies ("gives the low strike") after 2+ games. Staff can enter the plate umpire for upcoming games on the season scouting
+  report (`data/series_umpires.json`); his record then shows there and on the printed sheet.
 
 ## Decisions to respect
 - Persistent disk (Dec 2026, Starter plan): the app's data is on a 1 GB Render disk at /var/data. `store.sync_data_dir` runs at every

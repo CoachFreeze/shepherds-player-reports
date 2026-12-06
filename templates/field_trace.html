@@ -1,0 +1,179 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trace {{ label }}'s field</title><style>{{ theme_css|safe }}</style>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.css') }}">
+<style>
+  *{box-sizing:border-box;} body{margin:0;background:#f7f6f2;color:#22303a;font-family:'Barlow',sans-serif;}
+  .top{background:var(--brand,#22303a);color:#fff;padding:14px 16px;border-bottom:3px solid var(--accent,#5c97a8);}
+  .top .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .top a{color:#c9d3d8;font:700 13px Barlow,sans-serif;text-decoration:none;} .top h1{font:700 24px Oswald,sans-serif;margin:0;}
+  .lay{max-width:1180px;margin:0 auto;padding:14px 16px 30px;display:grid;grid-template-columns:1fr 320px;gap:14px;}
+  #map{height:72vh;min-height:420px;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(26,31,36,.1);background:#d9dedb;cursor:crosshair;}
+  .side{display:flex;flex-direction:column;gap:12px;} .card{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(26,31,36,.08),0 6px 18px rgba(26,31,36,.06);padding:14px 16px;}
+  .card h2{font:700 15px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px;}
+  .steps{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5;} .steps li{margin:3px 0;} .steps li.on{font-weight:700;} .steps li.done{color:#6b7680;text-decoration:line-through;}
+  .row{display:flex;gap:6px;flex-wrap:wrap;} input[type=text]{flex:1;min-width:0;font:500 14px Barlow,sans-serif;padding:8px 10px;border:1px solid #d5dadd;border-radius:8px;}
+  .btn{border:0;background:var(--accent,#5c97a8);color:var(--on-accent,#fff);font:700 13.5px Barlow,sans-serif;border-radius:999px;padding:9px 16px;cursor:pointer;} .btn.ghost{background:#eef1f0;color:#22303a;} .btn:disabled{opacity:.45;cursor:default;}
+  .dims{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;} .dims div{background:#f4f5f3;border-radius:8px;padding:6px 2px;} .dims b{display:block;font:700 19px Oswald,sans-serif;} .dims span{font-size:10.5px;color:#6b7680;font-weight:700;letter-spacing:.04em;}
+  .dims .off b{color:#b3402f;} .pub{font-size:12.5px;color:#6b7680;margin:6px 0 0;}
+  .msg{font-size:13px;line-height:1.45;border-radius:10px;padding:8px 10px;margin-top:8px;} .msg.err{background:#fbe8e5;color:#a63a2c;} .msg.ok{background:#e4f4ec;color:#1f7a50;} .msg.info{background:#eef3f6;color:#2f5361;}
+  .note{font-size:12px;color:#6b7680;line-height:1.45;margin:0;}
+  .hm{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #c0392b;display:flex;align-items:center;justify-content:center;font:800 11px Barlow,sans-serif;color:#c0392b;box-shadow:0 1px 4px rgba(0,0,0,.5);}
+  .wp{width:14px;height:14px;border-radius:50%;background:#ffd34d;border:2px solid #22303a;box-shadow:0 1px 3px rgba(0,0,0,.5);} .wp.pole{background:#fff;width:16px;height:16px;}
+  @media (max-width:860px){.lay{grid-template-columns:1fr;} #map{height:60vh;}}
+</style></head><body>
+<div class="top"><div class="in"><a href="{{ back_url }}">&larr; Back</a><h1>Trace {{ label }}&rsquo;s field</h1></div></div>
+<div class="lay">
+  <div id="map"></div>
+  <div class="side">
+    <div class="card"><h2>Find the field</h2>
+      <div class="row"><input id="q" type="text" value="{{ query }}" placeholder="Field or school name"><button class="btn ghost" id="find">Find</button></div>
+      <p class="note" style="margin-top:6px;">Or drag and zoom the photo. Zoom in until you can see the wall clearly.</p></div>
+    <div class="card"><h2>Trace it</h2>
+      <ol class="steps"><li id="s1">Click the point of home plate.</li><li id="s2">Click the base of the wall at one foul pole.</li>
+        <li id="s3">Keep clicking along the wall, every bend and corner, to the other foul pole.</li><li id="s4">Drag any point to fix it, then save.</li></ol>
+      <div class="row" style="margin-top:10px;"><button class="btn ghost" id="undo">Undo</button><button class="btn ghost" id="clear">Start over</button><button class="btn ghost" id="osm" title="Load the field outline from OpenStreetMap, if someone has mapped it">Try OpenStreetMap</button></div>
+      <div id="osmmsg"></div></div>
+    <div class="card"><h2>Measured</h2>
+      <div class="dims" id="dims">{% for k in ['LF', 'LCF', 'CF', 'RCF', 'RF'] %}<div><b>&ndash;</b><span>{{ k }}</span></div>{% endfor %}</div>
+      {% if pub %}<p class="pub">The school lists {{ pub.lf }} / {{ pub.lcf }} / {{ pub.cf }} / {{ pub.rcf }} / {{ pub.rf }}. Red numbers are more than 10 ft off: check the trace there.</p>{% endif %}
+      <div id="live"></div>
+      <label style="display:block;font:600 12px Barlow,sans-serif;color:#6b7680;margin-top:10px;">Field name<input id="name" type="text" value="{{ name }}" maxlength="60" placeholder="e.g. Blair Field" style="width:100%;margin-top:4px;"></label>
+      <div class="row" style="margin-top:10px;"><button class="btn" id="save" disabled>Save this field</button></div>
+      <div id="savemsg"></div></div>
+    <p class="note">Aerial photos: USDA National Agriculture Imagery Program, via USGS The National Map (public domain). OpenStreetMap outlines &copy; OpenStreetMap contributors (ODbL). Search by OpenStreetMap Nominatim.</p>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.js') }}"></script>
+<script>
+const RAW = {{ raw|tojson }}, PUB = {{ pub|tojson }}, SAVE_URL = {{ save_url|tojson }}, BACK = {{ back_url|tojson }};
+const map = L.map('map', {maxZoom: 21, zoomSnap: 0.5}).setView([39.5, -98.35], 4);
+// NAIP 60 cm aerial photos straight from USGS's image service, one 256 px request per map tile (works at any zoom)
+const NAIP = L.TileLayer.extend({getTileUrl: function (c) {
+  const ts = this.getTileSize(), nw = this._map.unproject(c.scaleBy(ts), c.z), se = this._map.unproject(c.add([1, 1]).scaleBy(ts), c.z);
+  const a = L.CRS.EPSG3857.project(nw), b = L.CRS.EPSG3857.project(se);
+  return 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=' + [a.x, b.y, b.x, a.y].join(',') +
+         '&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&f=image';
+}});
+const naip = new NAIP('', {maxZoom: 21, attribution: 'USDA NAIP / USGS'}).addTo(map);
+const usgs = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', {maxNativeZoom: 16, maxZoom: 21, attribution: 'USGS The National Map'});
+L.control.layers({'USDA aerial (sharpest)': naip, 'USGS imagery': usgs}).addTo(map);
+
+let home = null, wall = [], method = 'trace';
+const homeIcon = L.divIcon({className: '', html: '<div class="hm">H</div>', iconSize: [22, 22], iconAnchor: [11, 11]});
+const wIcon = (pole) => L.divIcon({className: '', html: '<div class="wp' + (pole ? ' pole' : '') + '"></div>', iconSize: [pole ? 16 : 14, pole ? 16 : 14], iconAnchor: [pole ? 8 : 7, pole ? 8 : 7]});
+const lines = L.layerGroup().addTo(map);
+
+function feet(h, p) {                          // same local scale as ballparks._feet
+  const phi = h[0] * Math.PI / 180, mlat = 111132.954 - 559.822 * Math.cos(2 * phi) + 1.175 * Math.cos(4 * phi), mlon = 111412.84 * Math.cos(phi) - 93.5 * Math.cos(3 * phi);
+  return [(p[1] - h[1]) * mlon * 3.280839895, (p[0] - h[0]) * mlat * 3.280839895];
+}
+function measure() {                           // mirrors ballparks.from_trace for the live readout; the server re-measures on save
+  if (!home || wall.length < 2) return null;
+  const H = [home.getLatLng().lat, home.getLatLng().lng];
+  let v = wall.map(m => feet(H, [m.getLatLng().lat, m.getLatLng().lng]));
+  const L0 = v[0], R0 = v[v.length - 1], nl = Math.hypot(...L0), nr = Math.hypot(...R0);
+  let ax = [L0[0] / nl + R0[0] / nr, L0[1] / nl + R0[1] / nr]; const na = Math.hypot(...ax); if (na < 1e-6) return {err: 'Check home plate: the poles are on opposite sides of it.'};
+  ax = [ax[0] / na, ax[1] / na];
+  const raw = p => Math.atan2(ax[0] * p[1] - ax[1] * p[0], ax[0] * p[0] + ax[1] * p[1]) * 180 / Math.PI;
+  if (raw(L0) < 0) v = v.slice().reverse();
+  const span = raw(v[0]) - raw(v[v.length - 1]);
+  const pts = v.map(p => [-raw(p) * 90 / span, Math.hypot(...p)]).sort((a, b) => a[0] - b[0]);
+  const at = d => { for (let i = 0; i < pts.length - 1; i++) { const [a0, d0] = pts[i], [a1, d1] = pts[i + 1]; if (a0 <= d && d <= a1) return d0 + (d1 - d0) * (a1 > a0 ? (d - a0) / (a1 - a0) : 0); } return d < pts[0][0] ? pts[0][1] : pts[pts.length - 1][1]; };
+  return {span, dims: [-45, -22.5, 0, 22.5, 45].map(a => Math.round(at(a))), n: wall.length};
+}
+function redraw() {
+  lines.clearLayers();
+  if (home && wall.length) {
+    const h = home.getLatLng();
+    L.polyline([h, wall[0].getLatLng()], {color: '#fff', weight: 2, dashArray: '6 5'}).addTo(lines);
+    if (wall.length > 1) L.polyline([h, wall[wall.length - 1].getLatLng()], {color: '#fff', weight: 2, dashArray: '6 5'}).addTo(lines);
+    L.polyline(wall.map(m => m.getLatLng()), {color: '#ffd34d', weight: 3}).addTo(lines);
+  }
+  if (wall.length !== redraw.n) { wall.forEach((m, i) => m.setIcon(wIcon(i === 0 || i === wall.length - 1))); redraw.n = wall.length; }   // not while dragging
+  ['s1', 's2', 's3', 's4'].forEach(id => document.getElementById(id).className = '');
+  const step = !home ? 's1' : !wall.length ? 's2' : wall.length < 5 ? 's3' : 's4';
+  document.getElementById(step).className = 'on';
+  ['s1', 's2', 's3', 's4'].slice(0, ['s1', 's2', 's3', 's4'].indexOf(step)).forEach(id => document.getElementById(id).className = 'done');
+  const M = measure(), cells = document.querySelectorAll('#dims div'), live = document.getElementById('live');
+  const keys = ['lf', 'lcf', 'cf', 'rcf', 'rf'];
+  cells.forEach((c, i) => { const v = M && M.dims ? M.dims[i] : null; c.querySelector('b').textContent = v == null ? '–' : v;
+    c.className = (v != null && PUB && Math.abs(v - PUB[keys[i]]) > 10) ? 'off' : ''; });
+  let warn = '';
+  if (M && M.err) warn = M.err;
+  else if (M && M.dims && (M.span < 70 || M.span > 110)) warn = 'The foul lines are ' + Math.round(M.span) + '° apart; they should be close to 90°. Check home plate and the two poles.';
+  live.innerHTML = warn ? '<div class="msg err">' + warn + '</div>' : (M && M.dims ? '<div class="msg info">' + wall.length + ' points on the wall' + (method === 'osm' ? ', from OpenStreetMap: check it follows the wall' : '') + '.</div>' : '');
+  document.getElementById('save').disabled = !(M && M.dims && !warn && wall.length >= 5);
+}
+function addWall(ll, at) {
+  const m = L.marker(ll, {icon: wIcon(false), draggable: true}).addTo(map);
+  m.on('drag', redraw); m.on('contextmenu', () => { map.removeLayer(m); wall = wall.filter(x => x !== m); redraw(); });
+  if (at == null) wall.push(m); else wall.splice(at, 0, m);
+}
+function setHome(ll) {
+  if (home) map.removeLayer(home);
+  home = L.marker(ll, {icon: homeIcon, draggable: true}).addTo(map); home.on('drag', redraw);
+}
+function clearAll() { if (home) map.removeLayer(home); wall.forEach(m => map.removeLayer(m)); home = null; wall = []; method = 'trace'; redraw(); }
+map.on('click', e => { if (!home) setHome(e.latlng); else addWall(e.latlng); redraw(); });
+document.getElementById('undo').onclick = () => { if (wall.length) map.removeLayer(wall.pop()); else if (home) { map.removeLayer(home); home = null; } redraw(); };
+document.getElementById('clear').onclick = () => { if (!wall.length || confirm('Remove every point and start over?')) clearAll(); };
+
+function find(q) {
+  if (!q) return;
+  fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q)).then(r => r.json()).then(js => {
+    if (js && js[0]) map.setView([+js[0].lat, +js[0].lon], 18); else alert('No match. Try the stadium name and city.');
+  }).catch(() => alert('Search is not available right now. Drag and zoom the photo instead.'));
+}
+document.getElementById('find').onclick = () => find(document.getElementById('q').value.trim());
+document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') find(e.target.value.trim()); });
+
+// OpenStreetMap: a baseball pitch outline near the middle of the map, if mapped. Home plate is the corner that sees the rest of the
+// outline inside the narrowest angle (about 90 degrees); the rest of the ring, pole to pole, becomes the wall points.
+document.getElementById('osm').onclick = () => {
+  const c = map.getCenter(), box = document.getElementById('osmmsg');
+  box.innerHTML = '<div class="msg info">Looking for a mapped outline near the middle of the photo...</div>';
+  const q = '[out:json][timeout:25];way["leisure"="pitch"]["sport"~"baseball|softball"](around:700,' + c.lat + ',' + c.lng + ');out geom;';
+  fetch('https://overpass-api.de/api/interpreter', {method: 'POST', body: 'data=' + encodeURIComponent(q), headers: {'Content-Type': 'application/x-www-form-urlencoded'}})
+    .then(r => r.json()).then(js => {
+      const ways = (js.elements || []).filter(w => w.geometry && w.geometry.length >= 6);
+      if (!ways.length) { box.innerHTML = '<div class="msg err">Nobody has mapped this field on OpenStreetMap. Trace it by hand.</div>'; return; }
+      const cen = w => w.geometry.reduce((s, p) => [s[0] + p.lat / w.geometry.length, s[1] + p.lon / w.geometry.length], [0, 0]);
+      ways.sort((a, b) => map.distance(c, cen(a)) - map.distance(c, cen(b)));
+      let ring = ways[0].geometry.map(p => [p.lat, p.lon]);
+      if (ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]) ring.pop();
+      let best = -1, bestSpan = 999;
+      ring.forEach((h, i) => {
+        const angs = ring.filter((_, j) => j !== i).map(p => { const f = feet(h, p); return Math.atan2(f[1], f[0]) * 180 / Math.PI; }).sort((a, b) => a - b);
+        let gap = 360 - (angs[angs.length - 1] - angs[0]);
+        for (let k = 1; k < angs.length; k++) gap = Math.max(gap, angs[k] - angs[k - 1]);
+        const span = 360 - gap; if (span < bestSpan) { bestSpan = span; best = i; }
+      });
+      if (best < 0 || bestSpan < 60 || bestSpan > 125) { box.innerHTML = '<div class="msg err">The mapped outline here is not shaped like a ballpark. Trace it by hand.</div>'; return; }
+      clearAll(); method = 'osm';
+      setHome(ring[best]);
+      for (let k = 1; k < ring.length; k++) addWall(ring[(best + k) % ring.length]);
+      map.fitBounds(L.latLngBounds(ring).pad(0.15)); redraw();
+      box.innerHTML = '<div class="msg ok">Loaded the OpenStreetMap outline (' + (ring.length - 1) + ' wall points). Check that it follows the wall and that H sits on home plate; drag points to fix them.</div>';
+    }).catch(() => { box.innerHTML = '<div class="msg err">OpenStreetMap is not answering right now. Trace it by hand.</div>'; });
+};
+
+document.getElementById('save').onclick = () => {
+  const b = document.getElementById('save'), out = document.getElementById('savemsg'); b.disabled = true;
+  fetch(SAVE_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'same-origin',
+    body: JSON.stringify({home: [home.getLatLng().lat, home.getLatLng().lng], wall: wall.map(m => [m.getLatLng().lat, m.getLatLng().lng]), method, name: document.getElementById('name').value})})
+    .then(r => r.json()).then(js => {
+      if (js.ok) { out.innerHTML = '<div class="msg ok">' + js.msg + '</div>'; setTimeout(() => { location.href = js.next || BACK; }, 900); }
+      else { out.innerHTML = '<div class="msg err">' + (js.error || 'Could not save.') + '</div>'; b.disabled = false; }
+    }).catch(() => { out.innerHTML = '<div class="msg err">Could not save. Try again.</div>'; b.disabled = false; });
+};
+
+if (RAW && RAW.home) {                                     // editing a saved trace
+  setHome(RAW.home); RAW.wall.forEach(p => addWall(p));
+  map.fitBounds(L.latLngBounds([RAW.home].concat(RAW.wall)).pad(0.15));
+} else if (document.getElementById('q').value) {
+  find(document.getElementById('q').value.trim());
+}
+redraw();
+</script>
+</body></html>
