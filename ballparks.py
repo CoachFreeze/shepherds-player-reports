@@ -33,10 +33,43 @@ def _load():
         return {}
 
 
+RECOVERED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'ballparks_recovered.json')
+
+
+def _recovered(key, p):
+    """Dec 2026 one-off: the first two traces (Long Beach State, Biola) were overwritten seconds later by a typed-in save of the same
+    five numbers, which dropped the traced wall. data/ballparks_recovered.json (read from the deployed code) holds those traces; one is
+    used only while the saved field still has exactly its five numbers."""
+    try:
+        with open(RECOVERED, encoding='utf-8') as f:
+            r = json.load(f).get(key)
+    except Exception:
+        return p
+    if r and not p.get('trace') and all(abs(int(p[k]) - int(r[k])) <= NUDGE for k in KEYS):
+        return {**p, 'trace': nudge(r['trace'], r, p), 'raw': r['raw'], 'method': r.get('method', 'trace')}
+    return p
+
+
+NUDGE = 15          # ft: typed-in numbers this close to a trace correct it (the trace keeps its shape) instead of replacing it
+
+
+def nudge(trace, was, now):
+    """The traced wall moved so its five distances become `now`'s, the change spread smoothly between them (a pole typed as 335
+    instead of the traced 337 moves that corner, not the whole wall)."""
+    d = [float(now[k]) - float(was[k]) for k in KEYS]
+    out = []
+    for i, v in enumerate(trace):
+        a = i - 45
+        j = min(int((a + 45) // 22.5), 3)
+        t = (a + 45 - j * 22.5) / 22.5
+        out.append(round(v + d[j] + (d[j + 1] - d[j]) * t, 1))
+    return out
+
+
 def get(key):
     """The park on file for one school key, or None."""
     p = _load().get(key or '')
-    return p if p and all(isinstance(p.get(k), (int, float)) for k in KEYS) else None
+    return _recovered(key, p) if p and all(isinstance(p.get(k), (int, float)) for k in KEYS) else None
 
 
 def for_program(program):
@@ -90,7 +123,11 @@ def save(key, dims, name='', src='', user='', traced=None):
     clicks so it can be edited later. Typed-in distances replace a trace; a trace keeps the typed-in ones it replaces as 'pub'."""
     d = _load()
     if dims:
-        old = d.get(key) or {}
+        old = get(key) or {}
+        if not traced and old.get('trace') and all(abs(int(dims[k]) - int(old[k])) <= NUDGE for k in KEYS):
+            # the same or nearly the same numbers: keep the traced wall, corrected to them
+            traced = {'trace': nudge(old['trace'], old, dims), 'raw': old.get('raw'), 'method': old.get('method', 'trace')}
+            src = src or old.get('src', '')
         rec = {**{k: int(dims[k]) for k in KEYS}, 'name': ' '.join((name or '').split())[:60], 'src': (src or '')[:200],
                'by': user, 'at': datetime.date.today().isoformat()}
         if traced:

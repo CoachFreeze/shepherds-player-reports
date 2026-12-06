@@ -774,13 +774,39 @@ def spray_html(pitches, width=400, height=352, style='classic', park=None):
     for p in pitches:
         if p['outcome'] == 'inplay' and p['direction'] is not None and p['distance'] is not None:
             hp = hit_prob(p['ev'], p['la'])
-            pts.append({'direction': p['direction'], 'distance': p['distance'], 'ev': p['ev'], 'la': p['la'], 'type': p['hit_type'], 'xba': None if hp is None else f'{hp:.3f}'.lstrip('0')})
+            pts.append({'direction': p['direction'], 'distance': p['distance'], 'ev': p['ev'], 'la': p['la'], 'type': p['hit_type'], 'xba': None if hp is None else f'{hp:.3f}'.lstrip('0'),
+                        'res': p.get('result')})
     if not pts:
         return '<div class="empty">No tracked batted balls yet.</div>'
+    tagged = sum(1 for q in pts if q['res'])
+    by_res = tagged >= max(1, len(pts) // 2)        # color by result when most balls carry one, else by exit velocity
     import ballparks
     cap = (f'<div class="park-cap" style="text-align:center;font:500 12px Barlow,sans-serif;color:#6b7680;margin-top:4px;">Drawn on {ballparks.caption(park)}</div>'
            if park else '')
-    return sc.spray_chart_interactive_html(pts, svg_fn=lambda p: field_art.make_svg(p, width=width + 20, style=style, park=park)) + cap + sc.spray_chart_legend_html()
+    import random
+    uid = f'sr{random.randint(100000, 999999)}'
+    counts = {}
+    for q in pts:
+        k = {'FC': 'OUT', 'SAC': 'OUT'}.get(q['res'], q['res']) or ''
+        counts[k] = counts.get(k, 0) + 1
+    tally = ' &middot; '.join(f'{n} {lab}' for lab, n in ((lab, counts.get(k, 0)) for k, lab in (('1B', '1B'), ('2B', '2B'), ('3B', '3B'), ('HR', 'HR'), ('OUT', 'Out'), ('ERR', 'Error'))) if n)
+    res_legend = ''.join(f'<div style="display:flex;align-items:center;margin-right:14px;white-space:nowrap;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:{c};margin-right:5px;flex:none;{"border:1.3px solid #22303a;" if lab in field_art.HITS else ""}"></span>{lab}</div>'
+                         for lab, c in field_art.RESULT_LEGEND)
+    if tagged < len(pts):
+        res_legend += '<div style="display:flex;align-items:center;white-space:nowrap;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:#fff;border:1px solid #b7bec2;margin-right:5px;flex:none;"></span>No result</div>'
+    res_legend = f'<div style="display:flex;flex-wrap:wrap;justify-content:center;font:500 10px Arial,sans-serif;color:#555;margin-top:10px;">{res_legend}</div>'
+    btn = 'border:1px solid #d5dadd;background:#fff;color:#22303a;font:700 12px Barlow,sans-serif;padding:4px 12px;cursor:pointer;'
+    toggle = (f'<div style="display:flex;justify-content:center;gap:0;margin:0 0 8px;" role="group" aria-label="Color the dots by">'
+              f'<button type="button" data-m="res" style="{btn}border-radius:999px 0 0 999px;">Result</button>'
+              f'<button type="button" data-m="ev" style="{btn}border-radius:0 999px 999px 0;border-left:0;">Exit velo</button></div>')
+    script = f'''<script>(function(){{var w=document.getElementById("{uid}");if(!w)return;
+      function set(m){{w.querySelectorAll(".bb-dot").forEach(function(d){{d.setAttribute("fill",d.getAttribute(m==="res"?"data-rc":"data-evc"));}});
+        w.querySelector(".lg-res").style.display=m==="res"?"":"none";w.querySelector(".lg-ev").style.display=m==="res"?"none":"";
+        w.querySelectorAll("button[data-m]").forEach(function(b){{var on=b.getAttribute("data-m")===m;b.style.background=on?"#22303a":"#fff";b.style.color=on?"#fff":"#22303a";}});}}
+      w.querySelectorAll("button[data-m]").forEach(function(b){{b.addEventListener("click",function(){{set(b.getAttribute("data-m"));}});}});set("{'res' if by_res else 'ev'}");}})();</script>'''
+    chart = sc.spray_chart_interactive_html(pts, svg_fn=lambda p: field_art.make_svg(p, width=width + 20, style=style, park=park, result_mode=by_res))
+    tally_html = f'<div style="text-align:center;font:600 12px Barlow,sans-serif;color:#44525a;margin-top:6px;">{tally}</div>' if tally else ''
+    return (f'<div id="{uid}">{toggle}{chart}{cap}{tally_html}<div class="lg-res">{res_legend}</div><div class="lg-ev">{sc.spray_chart_legend_html()}</div>{script}</div>')
 
 
 # ------------------------------------------------------------------ 5. store

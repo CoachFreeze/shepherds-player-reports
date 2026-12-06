@@ -1486,7 +1486,9 @@ def _trace_page(key, label, back_url, save_url, query):
             ballparks.save(key, dims, js.get('name') or (park or {}).get('name', ''), src,
                            (current_coach() or {}).get('display_name') or session.get('coach') or '', traced=traced)
         msg = f'{label}: field saved ({ballparks.line(dims)}).'
-        return jsonify({'ok': True, 'msg': msg, 'next': back_url})
+        from urllib.parse import quote
+        nxt = back_url.split('#')[0] + ('&' if '?' in back_url else '?') + ('park_msg=' if '/scouting/' in back_url else 'msg=') + quote(msg + ' The spray charts use it now; nothing else to save.') + '#field'
+        return jsonify({'ok': True, 'msg': msg, 'next': nxt})
     pub = (park or {}).get('pub') or ({k: park[k] for k in ballparks.KEYS} if park and not park.get('trace') else None)
     return render_template('field_trace.html', label=label, back_url=back_url, save_url=save_url, query=query,
                            raw=(park or {}).get('raw'), pub=pub, name=(park or {}).get('name', ''))
@@ -2790,10 +2792,53 @@ def team_scouting_season(program, team):
     can_call = not (is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS)
     import umpire
     ump_series = umpire.series(program, team, R['upcoming']) if (R['upcoming'] and not is_player() and plans.allowed(program, 'games')) else None
-    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T, can_call=can_call,
+    try:
+        import boxspray
+        spray = {k for k, v in boxspray.by_hitter(team, R['year'], R['hitters'])[1].items() if len(v) >= 3}
+    except Exception:
+        app.logger.exception('spray chart keys')
+        spray = set()
+    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T, can_call=can_call, spray=spray,
                            ump_series=ump_series, ump_names=(umpire.names(program) if ump_series is not None else []), ump_msg=request.args.get('ump_msg'),
                            logo=_opp_logo_url(program, store.slugify(name) or team, name),
                            box_ok=plans.allowed(program, 'games') and _bx.has(program))
+
+
+@app.route('/team/<program>/scouting/season/<team>/spray')
+@login_required
+def team_scouting_spray(program, team):
+    """Spray zones for an opponent's hitters: share of balls in play by section of the field, from box-score play-by-play (boxspray.py)."""
+    blocked = _season_reports_ok(program)
+    if blocked:
+        return blocked
+    if team not in oppscout.scheduled(program):
+        abort(404)
+    R = oppscout.report(program, team)
+    if not R:
+        abort(404)
+    import ballparks
+    import boxspray
+    g.theme_program = program
+    years = [y for y in (R['year'], R['year'] - 1)]
+    try:
+        y = int(request.args.get('y') or R['year'])
+    except ValueError:
+        y = R['year']
+    if y not in years:
+        y = R['year']
+    S, B = boxspray.by_hitter(team, y, R['hitters'])
+    park = ballparks.for_opponent(R['label'])
+    rows = []
+    for x in sorted(R['hitters'], key=lambda x: (x['status'] not in ('back', 'likely back'), -(x.get('PA') or 0))):
+        balls = B.get(x['key']) or []
+        sm = boxspray.summary(balls, (x.get('bt') or '')[:1])
+        if not sm:
+            continue
+        rows.append({'x': x, 'n': len(balls), 'sm': sm, 'chart': boxspray.zone_svg(balls, park=park, width=360, uid='z-' + x['key']),
+                     'unplaced': len(balls) - sm['n']})
+    return render_template('scout_spray.html', program=program, team_label=store.program_label(program), R=R, rows=rows, S=S, y=y,
+                           years=years, park=park,
+                           logo=_opp_logo_url(program, store.slugify(R['label']) or team, R['label']))
 
 
 @app.route('/team/<program>/scouting/season/<team>/sheet')

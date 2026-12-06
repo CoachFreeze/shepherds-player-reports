@@ -57,6 +57,22 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   notches and odd corners show on the spray charts; typed-in distances it replaces are kept as 'pub' for comparison. "Try
   OpenStreetMap" loads a mapped leisure=pitch outline (Overpass; ODbL, credited) as a starting trace to check and adjust.
   Not Google Maps: its terms forbid copying or tracing its imagery.
+  Typed-in numbers within 15 ft of a traced field (`ballparks.NUDGE`) correct the trace instead of replacing it: the difference at
+  each of the five points is spread linearly between them. The first two live traces (Long Beach State, Biola) were overwritten by a
+  typed save of the same numbers seconds later; `data/ballparks_recovered.json` (read from the deployed code) restores them while the
+  saved field's numbers stay within 15 ft of them.
+- Box-score spray zones for opponents (Dec 2026, `boxspray.py`, `/team/<program>/scouting/season/<team>/spray`): each of an
+  opponent's hitters gets a field split into five infield sections, five outfield sections and the area in front of the plate,
+  each shaded and labeled with its share of his balls in play (tap a section for its count and results), plus left/center/right
+  and pull splits. Not dots: the owner asked for sections, since a box score names a zone or fielder, not a spot. The infield is
+  drawn larger than scale so its sections can be read. Balls come from the opponent's own box scores (`scrapers/opponents.py`
+  keeps each game's balls in play as codes on its 'usage' entry, 'b': [[batter, 'RES BB ZONE FLD DEPTH']]; never the play text)
+  and, for games its site didn't give, from the box scores of programs in the app that played it. Games stored before this are
+  re-read for their balls at most OPP_BALLS_REREAD (default 250) a run across all teams, so the first seasons fill in over a few
+  runs. About 96% of balls in play in our own box scores get a section; the rest (a bunt single, "homered" with no field named)
+  are counted as unplaced.
+- Spray chart results (Dec 2026): hitter spray charts color each ball by its result (out, 1B, 2B, 3B, HR, error) when at least half
+  the balls in play carry one, with a toggle back to exit velocity, a tally line and the result in the tap/hover tooltip.
 
 ## Stats methods
 - WAR: rebuilt from NW Baseball Stats' leaderboards. pWAR = IP/9 × [(repl FIP − FIP)/9.5 + 0.010 × GS/G]; oWAR =

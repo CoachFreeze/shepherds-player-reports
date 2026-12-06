@@ -147,7 +147,7 @@ var ZD = {{ h.zone_ev|tojson }};
 </script>{% endif %}
   </div>
   <div class="col">
-    <div class="card"><h2>Spray chart{{ info('spray') }}</h2><p class="hint">Every tracked ball in play. Color is exit velocity; tap a dot for the details.</p>
+    <div class="card"><h2>Spray chart{{ info('spray') }}</h2><p class="hint">Every tracked ball in play. Color it by the result (out, single, double, triple, home run) or by exit velocity; tap a dot for the details.</p>
       <div class="center">{{ h.spray|safe }}</div>
       {% if s.pull_pct is not none %}<div style="margin-top:14px;"><div class="splitl"><b>Pull {{ '%.1f' % s.pull_pct }}%</b><b>Center {{ '%.1f' % s.center_pct }}%</b><b>Oppo {{ '%.1f' % s.oppo_pct }}%</b></div>
         <div class="split"><span style="width:{{ s.pull_pct }}%;background:var(--accent,#5c97a8)"></span><span style="width:{{ s.center_pct }}%;background:#b7cfd6"></span><span style="width:{{ s.oppo_pct }}%;background:#22303a"></span></div></div>{% endif %}
