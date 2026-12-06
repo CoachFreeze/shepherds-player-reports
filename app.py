@@ -308,7 +308,7 @@ def staff_checks():
     return None
 
 
-_DEMO_BLOCKED = {'team_seasons', 'team_game_umpire_set', 'team_armcare', 'team_armcare_confirm', 'team_game_edit', 'team_game_reschedule', 'team_game_delete', 'team_sched_edit', 'team_sched_delete', 'team_coaches', 'team_appearance', 'roster_page', 'upload_log_page', 'intake_bulk', 'intake_bulk_run', 'edit_profile', 'account', 'change_password',
+_DEMO_BLOCKED = {'team_seasons', 'team_game_umpire_set', 'team_scouting_umpire', 'team_armcare', 'team_armcare_confirm', 'team_game_edit', 'team_game_reschedule', 'team_game_delete', 'team_sched_edit', 'team_sched_delete', 'team_coaches', 'team_appearance', 'roster_page', 'upload_log_page', 'intake_bulk', 'intake_bulk_run', 'edit_profile', 'account', 'change_password',
                  'admin_status', 'hitters_sort', 'team_customize'}
 
 
@@ -2560,7 +2560,8 @@ def team_game_umpire(program, gid):
     return render_template('game_umpire.html', program=program, team_label=tl, gid=gid, opp=gm['opp'], date_pretty=d.strftime('%A, %B %-d, %Y'), c=c, svg=umpire.zone_svg(calls),
                            name=name, hist=hist, game_lean=umpire.lean(1, c['calls'], c['net100']), names=umpire.names(program), msg=request.args.get('msg'),
                            can_edit=can_upload() and not is_player(), back_url=url_for('team_game_scorebook', program=program, gid=gid),
-                           scout_url=url_for('team_scouting', program=program) + '#umpires', min_calls=umpire.MIN_CALLS, min_games=umpire.MIN_GAMES)
+                           scout_url=url_for('team_scouting', program=program) + '#umpires', min_calls=umpire.MIN_CALLS, min_games=umpire.MIN_GAMES,
+                           edge_names=umpire.EDGE_NAMES, cv32=umpire.call_value(3, 2), cv00=umpire.call_value(0, 0))
 
 
 @app.route('/team/<program>/game/<gid>/umpire/set', methods=['POST'])
@@ -2686,7 +2687,10 @@ def team_scouting_season(program, team):
         T['extra_h'] = [x for x in T['hitters'] if id(x) not in seen]
         T['extra_p'] = [x for x in T['pitchers'] if id(x) not in seen]
     can_call = not (is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS)
+    import umpire
+    ump_series = umpire.series(program, team, R['upcoming']) if (R['upcoming'] and not is_player() and plans.allowed(program, 'games')) else None
     return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T, can_call=can_call,
+                           ump_series=ump_series, ump_names=(umpire.names(program) if ump_series is not None else []), ump_msg=request.args.get('ump_msg'),
                            logo=_opp_logo_url(program, store.slugify(name) or team, name),
                            box_ok=plans.allowed(program, 'games') and _bx.has(program))
 
@@ -2721,9 +2725,34 @@ def team_scouting_sheet(program, team):
     for x in hitters:
         x['plan'] = oppscout.attack(x)
     name = next((x['sched_name'] for x in oppscout.upcoming(program) if x['team'] == team), R['label'])
-    return render_template('scout_sheet.html', program=program, team_label=store.program_label(program), R=R, U=U,
+    import umpire
+    ump_series = [u for u in umpire.series(program, team, R['upcoming'][:4]) if u['name']] if (not is_player() and plans.allowed(program, 'games')) else []
+    return render_template('scout_sheet.html', ump_series=ump_series, program=program, team_label=store.program_label(program), R=R, U=U,
                            starters=starters, pen=pen, hitters=hitters, today=_dt_mod.date.today().strftime('%b %-d, %Y'),
                            logo=_opp_logo_url(program, store.slugify(name) or team, name))
+
+
+@app.route('/team/<program>/scouting/season/<team>/umpire', methods=['POST'])
+@login_required
+def team_scouting_umpire(program, team):
+    """Staff enter the plate umpire for an upcoming game with this opponent; his tendencies then show on the report and the sheet."""
+    blocked = _season_reports_ok(program)
+    if blocked:
+        return blocked
+    if not plans.allowed(program, 'games'):
+        return _upgrade('games')
+    if is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS or team not in oppscout.scheduled(program):
+        abort(403)
+    import umpire
+    date = request.form.get('date', '')
+    R = oppscout.report(program, team)
+    if not R or date not in {g['date'] for g in R['upcoming']}:
+        abort(400)
+    nm = umpire.clean(request.form.get('umpire', ''))
+    with github_sync.batch('Set a series plate umpire'):
+        umpire.series_set(program, team, date, nm)
+    pretty = _dt_mod.date.fromisoformat(date).strftime('%b %-d')
+    return redirect(url_for('team_scouting_season', program=program, team=team, ump_msg=(f'{pretty}: plate umpire set to {nm}.' if nm else f'{pretty}: umpire cleared.')) + '#umpires')
 
 
 @app.route('/team/<program>/scouting/season/<team>/status', methods=['POST'])

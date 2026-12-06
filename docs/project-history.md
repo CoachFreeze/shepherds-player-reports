@@ -53,6 +53,13 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   extra innings, 7-inning games. WPA credited to batter (+) and pitcher (−). Swings are shown as a gain for whichever team
   benefited, in that team's color.
 - Run environment: `runenv.py` from tracked games; box-score levels measured from every loaded game at that level.
+- Umpire run impact (Dec 2026, `umpire.py`): each missed call is worth the change in the batter's expected runs between the count
+  the right call would have made and the count the umpire made (ball four or strike three counts the most). Count values come from a
+  count-by-count Markov model fitted to every tracked college pitch in the app (ball / strike / foul / in play shares per count, pulled
+  toward the all-count mix; ball-in-play value from tagged results with linear weights). No MLB per-count tables. Count only, not bases
+  and outs. Each miss is also put on its nearest edge (high, low, inside or outside for that batter's side), and an umpire's edges become
+  plain tendencies ("gives the low strike") after 2+ games. Staff can enter the plate umpire for upcoming games on the season scouting
+  report (`data/series_umpires.json`); his record then shows there and on the printed sheet.
 
 ## Decisions to respect
 - Persistent disk (Dec 2026, Starter plan): the app's data is on a 1 GB Render disk at /var/data. `store.sync_data_dir` runs at every

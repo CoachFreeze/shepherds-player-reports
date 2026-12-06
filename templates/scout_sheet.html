@@ -68,8 +68,10 @@ td.nm b{font-weight:700;font-size:10.5px;} td.nm .pl{display:block;color:#2f5d6c
   {% else %}<p class="none">No returning hitters.</p>{% endif %}
   {% if R.new_faces %}<p style="margin:4px 0 0;"><b>New on the roster:</b> {% for x in R.new_faces[:10] %}{{ x.name }}{% if x.pos %} ({{ x.pos }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}{% if R.new_faces|length > 10 %} and {{ R.new_faces|length - 10 }} more{% endif %}</p>{% endif %}
 
+  {% if ump_series %}<h2>Plate umpires</h2>
+  {% for u in ump_series %}{% set h = u.hist %}<p style="margin:0 0 3px;"><b>{{ u.pretty }}: {{ u.name }}</b>{% if h %} &middot; {{ h.lean }}{% if h.tend %} &middot; {{ h.tend|map(attribute='txt')|join('; ') }}{% endif %} <span class="m">({{ h.games|length }} G with us, {{ '%.0f'|format(h.acc) }}% correct, {{ '%.2f'|format(h.runs_pg) }} runs/G from misses)</span>{% else %} <span class="m">no games on file</span>{% endif %}</p>{% endfor %}{% endif %}
   <h2>Notes</h2>
-  <div class="lines">{% for i in range(13) %}<div></div>{% endfor %}</div>
+  <div class="lines">{% for i in range(13 - (ump_series|length * 2 if ump_series else 0)) %}<div></div>{% endfor %}</div>
 </div>
 </div>
 <p class="ft"><img src="{{ url_for('static', filename='site/brand/logo_mono_nav.svg') }}" alt="Dugout Tracer" style="height:12px;vertical-align:middle;opacity:.6;float:right;margin-left:10px;">From {{ R.label }}&rsquo;s published stats, rosters and box scores. Only players {{ 'back' if R.mode == 'confirmed' else 'likely back' }} for {{ R.year + 1 }} are listed. Plan lines come from where a player ranks among {{ team_label }}&rsquo;s opponents. Starters&rsquo; &ldquo;Usual&rdquo; is the game of a weekend series he started most; NP is average pitches.</p>
