@@ -1,12 +1,13 @@
-"""Approximate spray charts from box-score play-by-play (Dec 2026).
+"""Spray zones from box-score play-by-play (Dec 2026).
 
 A scouted opponent's hitters have no tracked batted balls for most of their games, but every box score's play-by-play says where
 each ball in play went: "singled through the left side", "flied out to cf to left center", "doubled down the rf line",
-"grounded out to ss". This turns those words into a spot on the field, so a season report can show where each hitter hits the ball.
+"grounded out to ss". This counts each ball in a section of the field (five infield, five outfield, and the area in front of the
+plate), so a season report can show the share of each hitter's balls in play that went to each section.
 
-The spot is approximate: the direction comes from the zone or the fielder named, the distance from the result, the kind of batted
-ball and the fielder (an infield grounder is drawn at that fielder's depth, a fly out at outfield depth, a double in the gap), with a
-small fixed scatter so balls to the same zone don't sit on top of each other. Pages say so wherever these charts appear.
+The direction comes from the zone or the fielder named. Infield or outfield comes from the result, the kind of batted ball and the
+fielder: an infield grounder or pop up stays in the infield, as does a single through the hole (in the section it went through);
+a fly out or a hit to an outfield zone is in the outfield. A box score gives no exact spots, and the page says so.
 
 Sources, for team T and season Y:
   * T's own box scores (data/opponents/T.json 'usage' games, 'b': [[batter as written, code]] from scrapers/opponents.py), and
@@ -17,6 +18,7 @@ Only derived codes are stored (result, kind of ball, zone, fielder, depth word),
 import hashlib
 import html
 import json
+import math
 import os
 import re
 
@@ -103,13 +105,14 @@ def _jit(seed, n):
     return [(h[i] / 255.0) * 2 - 1 for i in range(n)]
 
 
-def place(c, seed=''):
-    """'RES BB ZONE FLD DEPTH' -> (spray angle, distance ft, chart result, bb) or None."""
+def place(c, seed='', jitter=True):
+    """'RES BB ZONE FLD DEPTH' -> (spray angle, distance ft, chart result, bb) or None. jitter=False: the zone's or fielder's own
+    spot, for counting balls by section."""
     res, bb, zone, fld, depth = (c.split() + ['-'] * 5)[:5]
     bb = None if bb == '-' else bb
     zone = None if zone == '-' else zone
     fld = None if fld == '-' else fld
-    ja, jd = _jit(seed + c, 2)
+    ja, jd = _jit(seed + c, 2) if jitter else (0.0, 0.0)
     if zone:
         ang = ZONE[zone] + ja * (3 if zone in ('lfl', 'rfl') else 6)
     elif fld:
@@ -262,33 +265,133 @@ def summary(balls, bats=''):
             'oppo': None if oppo is None else oppo / n, 'gb': gb / len(typed) if len(typed) >= 5 else None}
 
 
-def chart_html(balls, park=None, width=380):
-    pts = []
+# ------------------------------------------------------------------ the zone map: share of balls in play by section
+IF_R, PLATE_R = 160, 62          # ft: the edge of the infield grass, and the area in front of the plate (bunts, the pitcher, the catcher)
+IF_F, PL_F = 0.56, 0.17          # drawn as these shares of the fence distance: not to scale, so the infield's sections can be read
+SECTIONS = [  # id, name, infield?, from deg, to deg
+    ('i3b', 'Third-base side', True, -45, -27), ('iss', 'Shortstop side', True, -27, -9), ('imid', 'Up the middle', True, -9, 9),
+    ('i2b', 'Second-base side', True, 9, 27), ('i1b', 'First-base side', True, 27, 45),
+    ('olf', 'Left field', False, -45, -27), ('olc', 'Left-center', False, -27, -9), ('ocf', 'Center field', False, -9, 9),
+    ('orc', 'Right-center', False, 9, 27), ('orf', 'Right field', False, 27, 45)]
+SECTION_NAMES = {k: n for k, n, *_ in SECTIONS}
+SECTION_NAMES['plate'] = 'In front of the plate'
+
+
+def section(c):
+    """The section a ball's code puts it in (no scatter), or None."""
+    p = place(c, jitter=False)
+    if not p:
+        return None
+    ang, dist = max(-44.9, min(44.9, p[0])), p[1]
+    if dist < PLATE_R + 8:
+        return 'plate'
+    inf = dist < IF_R + 15
+    return next(k for k, _, i, a0, a1 in SECTIONS if i == inf and a0 <= ang < a1 + (0.01 if a1 == 45 else 0))
+
+
+def zones(balls):
+    """{'n': placed balls, 'by': {section: {'n', 'share', 'res': {chart result: n}}}, 'inf': infield share}."""
+    by = {}
     for b in balls:
-        p = place(b['c'], b['seed'])
-        if not p:
+        k = section(b['c'])
+        if not k:
             continue
-        ang, dist, res, bb = p
-        when = b['d'][5:].lstrip('0').replace('-0', '-').replace('-', '/')
-        pts.append({'direction': ang, 'distance': dist, 'ev': None, 'la': None, 'type': '', 'res': res,
-                    'tip': f"{describe(b['c'])}\n{when} vs {b['opp']}" if b.get('opp') else describe(b['c'])})
-    if not pts:
+        z = by.setdefault(k, {'n': 0, 'res': {}})
+        z['n'] += 1
+        r = CHART_RES.get(b['c'].split()[0], '')
+        r = {'FC': 'OUT', 'SAC': 'OUT'}.get(r, r)
+        z['res'][r] = z['res'].get(r, 0) + 1
+    n = sum(z['n'] for z in by.values())
+    for z in by.values():
+        z['share'] = z['n'] / n
+    inf = sum(z['n'] for k, z in by.items() if k == 'plate' or k.startswith('i')) / n if n else None
+    return {'n': n, 'by': by, 'inf': inf}
+
+
+LO_C, HI_C = (246, 236, 230), (140, 45, 34)        # one hue, light to dark: more balls, darker
+EMPTY_C = '#f2f3f1'
+
+
+def _shade(t):
+    t = max(0.0, min(1.0, t)) ** 0.8
+    return '#%02x%02x%02x' % tuple(round(a + (b - a) * t) for a, b in zip(LO_C, HI_C))
+
+
+def zone_svg(balls, park=None, width=360, uid='z'):
+    """The field split into sections, each shaded and labeled with its share of the hitter's balls in play."""
+    import ballparks
+    Z = zones(balls)
+    if not Z['n']:
         return '<div class="empty">No balls in play could be placed from the play-by-play.</div>'
-    import savant_components as sc
-    counts = {}
-    for q in pts:
-        k = {'FC': 'OUT', 'SAC': 'OUT'}.get(q['res'], q['res'])
-        counts[k] = counts.get(k, 0) + 1
-    tally = ' &middot; '.join(f'{n} {lab}' for lab, n in ((lab, counts.get(k, 0)) for k, lab in
-                              (('1B', '1B'), ('2B', '2B'), ('3B', '3B'), ('HR', 'HR'), ('OUT', 'Out'), ('ERR', 'Error'))) if n)
-    chart = sc.spray_chart_interactive_html(pts, svg_fn=lambda p: field_art.make_svg(p, width=width, park=park, result_mode=True))
-    cap = (f'<div class="park-cap">Drawn on {html.escape(__import__("ballparks").caption(park))}</div>' if park else '')
-    return f'{chart}{cap}<div class="tally">{tally}</div>'
+    fence = ballparks.fence(park) if park else field_art._std_fence
+    xmax = max(field_art._std_fence(45), max(fence(d) for d in (-45, 45))) * 0.7072
+    top = max(430, max(fence(d) * math.cos(math.radians(d)) for d in range(-45, 46, 5)) + 22)
+    pad = 30
+    k = (width - 2 * pad) / (2 * xmax)
+    H = int((top + 20) * k)
+    cx = width / 2
 
+    def P(d, deg):
+        r = math.radians(deg)
+        return cx + d * math.sin(r) * k, (top - d * math.cos(r)) * k
 
-def legend_html():
-    return ''.join(f'<span class="lg"><i style="background:{c};{"border:1.3px solid #22303a;" if lab in field_art.HITS else ""}"></i>{lab}</span>'
-                   for lab, c in field_art.RESULT_LEGEND)
+    def arc(r_of, a0, a1):
+        return [P(r_of(a), a) for a in [a0 + (a1 - a0) * i / 24 for i in range(25)]]
+
+    def poly(pts):
+        return ' '.join(f'{x:.1f},{y:.1f}' for x, y in pts)
+    mx = max(z['share'] for z in Z['by'].values())
+    out = [f'<svg viewBox="0 0 {width} {H}" width="{width}" height="{H}" xmlns="http://www.w3.org/2000/svg" role="img" '
+           f'aria-label="Share of balls in play by section of the field" style="display:block;max-width:100%;height:auto;margin:0 auto;" font-family="Barlow,Arial,sans-serif">']
+
+    def cell(key, pts, lx, ly, big):
+        z = Z['by'].get(key)
+        share = z['share'] if z else 0
+        t = share / mx if mx else 0
+        fill = _shade(t) if z else EMPTY_C
+        ink = '#fff' if z and t > 0.55 else '#22303a'
+        if z:
+            hits = sum(v for r, v in z['res'].items() if r in field_art.HITS)
+            parts = [f"{v} {field_art.RESULT_NAMES.get(r, r).lower() + ('s' if v != 1 else '') if r in field_art.HITS else ('out' + ('s' if v != 1 else '') if r == 'OUT' else 'error' + ('s' if v != 1 else ''))}"
+                     for r, v in sorted(z['res'].items(), key=lambda kv: ['HR', '3B', '2B', '1B', 'OUT', 'ERR'].index(kv[0]) if kv[0] in ('HR', '3B', '2B', '1B', 'OUT', 'ERR') else 9)]
+            tip = f"{SECTION_NAMES[key]}: {z['n']} of {Z['n']} ({share * 100:.0f}%) · " + ', '.join(parts)
+        else:
+            tip = f"{SECTION_NAMES[key]}: none of {Z['n']}"
+        out.append(f'<polygon class="zc" points="{poly(pts)}" fill="{fill}" stroke="#fff" stroke-width="2" stroke-linejoin="round" '
+                   f'data-tip="{html.escape(tip)}" style="cursor:pointer;"><title>{html.escape(tip)}</title></polygon>')
+        if z:
+            out.append(f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-weight="700" '
+                       f'font-size="{big}" fill="{ink}" pointer-events="none">{share * 100:.0f}%</text>')
+    for key, name, inf, a0, a1 in SECTIONS:
+        if inf:
+            pts = arc(lambda a: IF_F * fence(a), a0, a1) + arc(lambda a: PL_F * fence(a), a1, a0)
+            mid = (a0 + a1) / 2
+            lab = P((IF_F + PL_F) / 2 * fence(mid) + 4, mid)
+            cell(key, pts, lab[0], lab[1] + 5, 13)
+        else:
+            pts = arc(fence, a0, a1) + arc(lambda a: IF_F * fence(a), a1, a0)
+            mid = (a0 + a1) / 2
+            lab = P((1 + IF_F) / 2 * fence(mid), mid)
+            cell(key, pts, lab[0], lab[1] + 6, 17)
+    pl = [P(0, 0)] + arc(lambda a: PL_F * fence(a), -45, 45)
+    cell('plate', pl, P(PL_F * fence(0) * 0.55, 0)[0], P(PL_F * fence(0) * 0.55, 0)[1] + 4, 11)
+    out.append(f'<polyline points="{poly(arc(fence, -45, 45))}" fill="none" stroke="#22303a" stroke-width="2.4" stroke-linejoin="round"/>')
+    for d, deg in ((fence(-45), -45), (fence(45), 45)):
+        x, y = P(d, deg)
+        hx, hy = P(0, 0)
+        out.append(f'<line x1="{hx:.1f}" y1="{hy:.1f}" x2="{x:.1f}" y2="{y:.1f}" stroke="#22303a" stroke-width="1.4"/>')
+    for deg, kk in zip(ballparks.ANGLES, ballparks.KEYS):
+        x, y = P(fence(deg) + 12, deg)
+        anchor = 'middle' if deg == 0 else ('end' if deg < 0 else 'start')
+        dist = park[kk] if park else ballparks.STANDARD[kk]
+        out.append(f'<text x="{x:.1f}" y="{y + 3:.1f}" font-size="10" font-weight="700" fill="#6b7680" text-anchor="{anchor}">{dist}</text>')
+    out.append('</svg>')
+    script = (f'<script>(function(){{var w=document.getElementById("{uid}");if(!w)return;var c=w.querySelector(".zt");var d=c.textContent;'
+              f'w.querySelectorAll(".zc").forEach(function(p){{function on(){{c.textContent=p.getAttribute("data-tip");c.classList.add("on");}}'
+              f'p.addEventListener("mouseenter",on);p.addEventListener("click",function(e){{e.stopPropagation();on();}});'
+              f'p.addEventListener("mouseleave",function(){{c.textContent=d;c.classList.remove("on");}});}});}})();</script>')
+    return (f'<div id="{uid}">{"".join(out)}<div class="zt">Infield {Z["inf"] * 100:.0f}% &middot; outfield {(1 - Z["inf"]) * 100:.0f}%'
+            f' &middot; tap a section for its plays</div>{script}</div>')
 
 
 def _check():

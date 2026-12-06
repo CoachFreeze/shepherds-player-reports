@@ -2807,7 +2807,7 @@ def team_scouting_season(program, team):
 @app.route('/team/<program>/scouting/season/<team>/spray')
 @login_required
 def team_scouting_spray(program, team):
-    """Approximate spray charts for an opponent's hitters, placed from box-score play-by-play (boxspray.py)."""
+    """Spray zones for an opponent's hitters: share of balls in play by section of the field, from box-score play-by-play (boxspray.py)."""
     blocked = _season_reports_ok(program)
     if blocked:
         return blocked
@@ -2834,10 +2834,10 @@ def team_scouting_spray(program, team):
         sm = boxspray.summary(balls, (x.get('bt') or '')[:1])
         if not sm:
             continue
-        rows.append({'x': x, 'n': len(balls), 'sm': sm, 'chart': boxspray.chart_html(balls, park=park, width=360),
+        rows.append({'x': x, 'n': len(balls), 'sm': sm, 'chart': boxspray.zone_svg(balls, park=park, width=360, uid='z-' + x['key']),
                      'unplaced': len(balls) - sm['n']})
     return render_template('scout_spray.html', program=program, team_label=store.program_label(program), R=R, rows=rows, S=S, y=y,
-                           years=years, park=park, legend=boxspray.legend_html(),
+                           years=years, park=park,
                            logo=_opp_logo_url(program, store.slugify(R['label']) or team, R['label']))
 
 

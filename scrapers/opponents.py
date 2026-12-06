@@ -10,7 +10,7 @@ athletics site and store
   * every game's pitching lines from its box scores (who pitched, in order, with outs, pitches, earned runs and batters
     faced), for the starting rotation, rest and bullpen use                                           ('usage' in the same file)
   * every game's balls in play from its play-by-play, as codes (result, kind of ball, zone, fielder; boxspray.py), for the
-    approximate spray charts                                                                ('b' on each 'usage' game)
+    season reports' spray zones                                                            ('b' on each 'usage' game)
 
 oppscout.py turns these into the scouting reports. Usage (from the repo root):
     python -m scrapers.opponents                  # every opponent on any program's schedule
