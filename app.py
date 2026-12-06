@@ -1486,7 +1486,9 @@ def _trace_page(key, label, back_url, save_url, query):
             ballparks.save(key, dims, js.get('name') or (park or {}).get('name', ''), src,
                            (current_coach() or {}).get('display_name') or session.get('coach') or '', traced=traced)
         msg = f'{label}: field saved ({ballparks.line(dims)}).'
-        return jsonify({'ok': True, 'msg': msg, 'next': back_url})
+        from urllib.parse import quote
+        nxt = back_url.split('#')[0] + ('&' if '?' in back_url else '?') + ('park_msg=' if '/scouting/' in back_url else 'msg=') + quote(msg + ' The spray charts use it now; nothing else to save.') + '#field'
+        return jsonify({'ok': True, 'msg': msg, 'next': nxt})
     pub = (park or {}).get('pub') or ({k: park[k] for k in ballparks.KEYS} if park and not park.get('trace') else None)
     return render_template('field_trace.html', label=label, back_url=back_url, save_url=save_url, query=query,
                            raw=(park or {}).get('raw'), pub=pub, name=(park or {}).get('name', ''))

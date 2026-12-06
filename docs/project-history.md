@@ -57,6 +57,12 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   notches and odd corners show on the spray charts; typed-in distances it replaces are kept as 'pub' for comparison. "Try
   OpenStreetMap" loads a mapped leisure=pitch outline (Overpass; ODbL, credited) as a starting trace to check and adjust.
   Not Google Maps: its terms forbid copying or tracing its imagery.
+  Typed-in numbers within 15 ft of a traced field (`ballparks.NUDGE`) correct the trace instead of replacing it: the difference at
+  each of the five points is spread linearly between them. The first two live traces (Long Beach State, Biola) were overwritten by a
+  typed save of the same numbers seconds later; `data/ballparks_recovered.json` (read from the deployed code) restores them while the
+  saved field's numbers stay within 15 ft of them.
+- Spray chart results (Dec 2026): hitter spray charts color each ball by its result (out, 1B, 2B, 3B, HR, error) when at least half
+  the balls in play carry one, with a toggle back to exit velocity, a tally line and the result in the tap/hover tooltip.
 
 ## Stats methods
 - WAR: rebuilt from NW Baseball Stats' leaderboards. pWAR = IP/9 × [(repl FIP − FIP)/9.5 + 0.010 × GS/G]; oWAR =

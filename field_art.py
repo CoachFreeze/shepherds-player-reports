@@ -16,6 +16,13 @@ def fence_r(deg):
 
 _std_fence = fence_r
 
+# ball-in-play results (hitting._play_result): colors for "color by result", names for the tooltip
+HITS = ('1B', '2B', '3B', 'HR')
+RESULT_COLORS = {'OUT': '#9aa4aa', 'FC': '#9aa4aa', 'SAC': '#9aa4aa', 'ERR': '#5d6b73', '1B': '#2f80c9', '2B': '#2a9d5c', '3B': '#f0a020', 'HR': '#d0342c', '': '#ffffff'}
+RESULT_NAMES = {'OUT': 'Out', 'FC': "Fielder's choice", 'SAC': 'Sacrifice', 'ERR': 'Reached on error', '1B': 'Single', '2B': 'Double',
+                '3B': 'Triple', 'HR': 'Home run', '': 'No result tagged'}
+RESULT_LEGEND = [('Out', '#9aa4aa'), ('Error', '#5d6b73'), ('1B', '#2f80c9'), ('2B', '#2a9d5c'), ('3B', '#f0a020'), ('HR', '#d0342c')]
+
 BASE = 63.64            # first base is 90 ft from home along the 45 degree line
 MOUND = 60.5
 THEMES = {
@@ -26,7 +33,7 @@ THEMES = {
 }
 
 
-def make_svg(points, width=420, style='classic', fielders=None, park=None):
+def make_svg(points, width=420, style='classic', fielders=None, park=None, result_mode=False):
     """`fielders` (optional): [{'x', 'y' (feet), 'label', 'home_x', 'home_y'}] drawn over the field as a defensive alignment; the batted balls then become small quiet dots.
     `park` (optional, ballparks.py): a team's home field ({'lf','lcf','cf','rcf','rf'} in feet); the fence follows it instead of the standard field."""
     th = THEMES.get(style, THEMES['classic'])
@@ -122,9 +129,13 @@ def make_svg(points, width=420, style='classic', fielders=None, park=None):
         ev_txt = f'{ev:.1f} mph' if ev is not None else '—'
         dist_txt = f'{pt["distance"]:.0f} ft'
         la = '' if pt.get('la') is None else format(pt['la'], '.0f') + '°'
-        s.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.6" fill="{_ev_bucket_color(ev)}" fill-opacity="0.92" stroke="#fff" stroke-width="1"/>')
+        res = pt.get('res')
+        evc, rc = _ev_bucket_color(ev), RESULT_COLORS.get(res or '', RESULT_COLORS[''])
+        fill = rc if result_mode else evc
+        s.append(f'<circle class="bb-dot" cx="{x:.1f}" cy="{y:.1f}" r="{5.2 if res in HITS else 4.6}" fill="{fill}" data-evc="{evc}" data-rc="{rc}" '
+                 f'fill-opacity="0.92" stroke="{"#22303a" if res in HITS else "#fff"}" stroke-width="{1.3 if res in HITS else 1}" data-hit="{1 if res in HITS else 0}"/>')
         s.append(f'<circle class="bb-hit" cx="{x:.1f}" cy="{y:.1f}" r="9" fill="transparent" style="cursor:pointer;" data-ev="{ev_txt}" data-dist="{dist_txt}" '
-                 f'data-la="{la}" data-type="{pt.get("type") or ""}" data-xba="{pt.get("xba") or ""}"/>')
+                 f'data-la="{la}" data-type="{pt.get("type") or ""}" data-xba="{pt.get("xba") or ""}" data-res="{RESULT_NAMES.get(res or "", "") if "res" in pt else ""}"/>')
     for fd in fielders or []:
         gx, gy = P(fd['home_x'], fd['home_y'])
         x, y = P(fd['x'], fd['y'])

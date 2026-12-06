@@ -551,7 +551,7 @@ def spray_chart_interactive_html(points, width=380, height=340, svg_fn=None):
         tip.style.left = x + "px";
         tip.style.top = Math.max(0, y - 12) + "px";
         var la = dot.getAttribute("data-la"), ty = dot.getAttribute("data-type"), xb = dot.getAttribute("data-xba");
-        tip.innerHTML = "EV: <b>" + dot.getAttribute("data-ev") + "</b><br>Dist: <b>" + dot.getAttribute("data-dist") + "</b>" + (la ? "<br>LA: <b>" + la + "</b>" : "") + (ty ? " <b>" + ty + "</b>" : "") + (xb ? "<br>xBA: <b>" + xb + "</b>" : "");
+        tip.innerHTML = "EV: <b>" + dot.getAttribute("data-ev") + "</b><br>Dist: <b>" + dot.getAttribute("data-dist") + "</b>" + (la ? "<br>LA: <b>" + la + "</b>" : "") + (ty ? " <b>" + ty + "</b>" : "") + (xb ? "<br>xBA: <b>" + xb + "</b>" : "") + (dot.getAttribute("data-res") ? "<br>Result: <b>" + dot.getAttribute("data-res") + "</b>" : "");
         tip.style.display = "block";
       }}
       function hide() {{ if (!pinned) tip.style.display = "none"; }}
