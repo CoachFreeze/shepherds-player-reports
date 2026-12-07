@@ -2472,6 +2472,24 @@ def team_armcare_confirm(program):
 
 
 
+@app.route('/team/<program>/identity')
+@login_required
+def team_identity(program):
+    """Preview (Dec 2026): the program's season graded against the opponents' team-seasons we hold (identity.py)."""
+    _team_ok(program)
+    import identity
+    g.theme_program = program
+    try:
+        y = int(request.args.get('y') or 0)
+    except ValueError:
+        abort(404)
+    yr = _dt_mod.date.today().year                     # the spring in progress, else the last one played
+    I = identity.build(program, y) if y else (identity.build(program, yr) or identity.build(program, yr - 1))
+    if not I:
+        abort(404)
+    return render_template('team_identity.html', program=program, team_label=store.program_label(program), I=I)
+
+
 @app.route('/team/<program>/catchers')
 @login_required
 def team_catchers(program):

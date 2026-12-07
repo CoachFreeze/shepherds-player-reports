@@ -195,6 +195,11 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   (`_catcher_calling.html`, worded through `_opp_calling.html`): fastball/breaking/offspeed share by count band against every other
   opponent the program has tracked, leans tagged at 90% with at least 30 pitches. Shown on the tracked scouting dashboard, the season
   report's Pitching tab and, from 20 tagged pitches, each pitcher's pop-up profile. Built on each request, nothing stored.
+- **Team identity preview (Dec 2026).** `identity.py` grades a program's spring season in ten categories (offense, power, contact,
+  discipline, run game, run prevention, strikeouts, strike throwing, staff depth, defense) by percentile against the same-level
+  team-seasons in `data/opponents/`, with a label, strength and concern chips, returning production (seniors and grad students
+  count as leaving until the next roster is posted) and short written reads. Own wording and layout, inspired by NWBB Stats' team
+  identity tab. Preview page `/team/<program>/identity`, not linked from any page yet.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
