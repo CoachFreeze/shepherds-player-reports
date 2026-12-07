@@ -254,12 +254,16 @@ def usage(key, cfg, years, old, log=print):
         except Exception as e:
             log(f'  {y} box scores: not available ({e})')
             continue
-        have = {g['id']: g for g in out.get(str(y)) or []}
-        games, new = [], 0
+        have = {}
+        for g in out.get(str(y)) or []:            # a game stored twice (a site listing its box score twice) keeps the copy with balls
+            if g['id'] not in have or ('b' in g and 'b' not in have[g['id']]):
+                have[g['id']] = g
+        games, new, seen = [], 0, set()
         for link in L:
             bid = sidearm.box_id(link)
-            if not bid:
+            if not bid or bid in seen:
                 continue
+            seen.add(bid)
             g = have.get(bid)
             if g and g['d'] < recent and ('b' in g or REREAD['left'] <= 0 or time.time() > DEADLINE):   # games stored before balls in play were kept
                 games.append(g)                                                  # are read once more, REREAD a run
