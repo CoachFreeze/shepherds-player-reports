@@ -2756,10 +2756,17 @@ def team_scouting(program):
                            season_opps=season_opps)
 
 
+SEASON_TABS = [('overview', 'Overview'), ('pitching', 'Pitching'), ('hitting', 'Hitting'), ('roster', 'Roster'),
+               ('defense', 'Defense & positioning')]
+
+
 @app.route('/team/<program>/scouting/season/<team>')
+@app.route('/team/<program>/scouting/season/<team>/<any(pitching, hitting, roster, defense):tab>')
 @login_required
-def team_scouting_season(program, team):
-    """Season scouting report for an upcoming opponent, from that school's own published stats and rosters."""
+def team_scouting_season(program, team, tab='overview'):
+    """Season scouting report for an upcoming opponent, from that school's own published stats and rosters, in five tabs:
+    overview, pitching, hitting, roster (returners, newcomers, who's gone) and defense & positioning (their fielding and catchers,
+    and where their hitters hit the ball: boxspray.py)."""
     blocked = _season_reports_ok(program)
     if blocked:
         return blocked
@@ -2790,55 +2797,54 @@ def team_scouting_season(program, team):
         T['extra_h'] = [x for x in T['hitters'] if id(x) not in seen]
         T['extra_p'] = [x for x in T['pitchers'] if id(x) not in seen]
     can_call = not (is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS)
-    import umpire
-    ump_series = umpire.series(program, team, R['upcoming']) if (R['upcoming'] and not is_player() and plans.allowed(program, 'games')) else None
+    ctx = {}
+    if tab == 'overview':
+        import umpire
+        ump_series = umpire.series(program, team, R['upcoming']) if (R['upcoming'] and not is_player() and plans.allowed(program, 'games')) else None
+        ctx.update(ump_series=ump_series, ump_names=(umpire.names(program) if ump_series is not None else []), ump_msg=request.args.get('ump_msg'))
+    import boxspray
+    years = [R['year'], R['year'] - 1]
     try:
-        import boxspray
-        spray = {k for k, v in boxspray.by_hitter(team, R['year'], R['hitters'])[1].items() if len(v) >= 3}
+        y = int(request.args.get('y') or R['year']) if tab == 'defense' else R['year']
+    except ValueError:
+        y = R['year']
+    if y not in years:
+        y = R['year']
+    try:
+        S, B = boxspray.by_hitter(team, y, R['hitters'])
     except Exception:
-        app.logger.exception('spray chart keys')
-        spray = set()
-    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T, can_call=can_call, spray=spray,
-                           ump_series=ump_series, ump_names=(umpire.names(program) if ump_series is not None else []), ump_msg=request.args.get('ump_msg'),
-                           logo=_opp_logo_url(program, store.slugify(name) or team, name),
-                           box_ok=plans.allowed(program, 'games') and _bx.has(program))
+        app.logger.exception('spray zones')
+        S, B = {'games': 0, 'own': 0, 'ours': 0, 'balls': []}, {}
+    spray = {k for k, v in B.items() if len(v) >= 3} if y == R['year'] else set()
+    if tab == 'hitting':
+        ctx['A'] = oppscout.approach(R)
+    if tab == 'defense':
+        import ballparks
+        park = ballparks.for_opponent(R['label'])
+        rows = []
+        for x in sorted(R['hitters'], key=lambda x: (x['status'] not in ('back', 'likely back'), -(x.get('PA') or 0))):
+            balls = B.get(x['key']) or []
+            sm = boxspray.summary(balls, (x.get('bt') or '')[:1])
+            if not sm:
+                continue
+            rows.append({'x': x, 'n': len(balls), 'sm': sm, 'chart': boxspray.zone_svg(balls, park=park, width=360, uid='z-' + x['key']),
+                         'unplaced': len(balls) - sm['n']})
+        back_balls = [b for x in R['hitters'] if x['status'] in ('back', 'likely back') for b in (B.get(x['key']) or [])]
+        team_sm = boxspray.summary(back_balls)
+        ctx.update(rows=rows, S=S, y=y, years=years, park=park, team_sm=team_sm,
+                   team_zone=boxspray.zone_svg(back_balls, park=park, width=420, uid='z-team') if team_sm else '',
+                   D=oppscout.defense(team, R))
+    return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T, can_call=can_call,
+                           spray=spray, tab=tab, tabs=SEASON_TABS, logo=_opp_logo_url(program, store.slugify(name) or team, name),
+                           box_ok=plans.allowed(program, 'games') and _bx.has(program), **ctx)
 
 
 @app.route('/team/<program>/scouting/season/<team>/spray')
 @login_required
 def team_scouting_spray(program, team):
-    """Spray zones for an opponent's hitters: share of balls in play by section of the field, from box-score play-by-play (boxspray.py)."""
-    blocked = _season_reports_ok(program)
-    if blocked:
-        return blocked
-    if team not in oppscout.scheduled(program):
-        abort(404)
-    R = oppscout.report(program, team)
-    if not R:
-        abort(404)
-    import ballparks
-    import boxspray
-    g.theme_program = program
-    years = [y for y in (R['year'], R['year'] - 1)]
-    try:
-        y = int(request.args.get('y') or R['year'])
-    except ValueError:
-        y = R['year']
-    if y not in years:
-        y = R['year']
-    S, B = boxspray.by_hitter(team, y, R['hitters'])
-    park = ballparks.for_opponent(R['label'])
-    rows = []
-    for x in sorted(R['hitters'], key=lambda x: (x['status'] not in ('back', 'likely back'), -(x.get('PA') or 0))):
-        balls = B.get(x['key']) or []
-        sm = boxspray.summary(balls, (x.get('bt') or '')[:1])
-        if not sm:
-            continue
-        rows.append({'x': x, 'n': len(balls), 'sm': sm, 'chart': boxspray.zone_svg(balls, park=park, width=360, uid='z-' + x['key']),
-                     'unplaced': len(balls) - sm['n']})
-    return render_template('scout_spray.html', program=program, team_label=store.program_label(program), R=R, rows=rows, S=S, y=y,
-                           years=years, park=park,
-                           logo=_opp_logo_url(program, store.slugify(R['label']) or team, R['label']))
+    """Old address of the spray zones, now the season report's Defense & positioning tab."""
+    q = {'y': request.args['y']} if request.args.get('y') else {}
+    return redirect(url_for('team_scouting_season', program=program, team=team, tab='defense', **q))
 
 
 @app.route('/team/<program>/scouting/season/<team>/sheet')
@@ -2922,7 +2928,8 @@ def team_scouting_status(program, team):
                      (current_coach() or {}).get('display_name') or session.get('coach') or '')
     st = request.form.get('st', '')
     kind = 'q' if request.form.get('kind') == 'q' else 'h'
-    return redirect(url_for('team_scouting_season', program=program, team=team) + '#' + ('g' if st == 'gone' else kind) + '-' + key)
+    back_tab = 'roster' if st == 'gone' else ('hitting' if kind == 'h' else 'pitching')
+    return redirect(url_for('team_scouting_season', program=program, team=team, tab=back_tab) + '#' + ('g' if st == 'gone' else kind) + '-' + key)
 
 
 def _tracked_by_team(program):

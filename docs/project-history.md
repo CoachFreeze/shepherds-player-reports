@@ -61,7 +61,17 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   each of the five points is spread linearly between them. The first two live traces (Long Beach State, Biola) were overwritten by a
   typed save of the same numbers seconds later; `data/ballparks_recovered.json` (read from the deployed code) restores them while the
   saved field's numbers stay within 15 ft of them.
-- Box-score spray zones for opponents (Dec 2026, `boxspray.py`, `/team/<program>/scouting/season/<team>/spray`): each of an
+- Season report tabs (Dec 2026): the opponent season report was one long page. It is now five tabs at their own addresses
+  (`/team/<program>/scouting/season/<team>[/pitching|/hitting|/roster|/defense]`, `app.SEASON_TABS`), with a sticky tab bar:
+  Overview (record and team numbers, an at-a-glance card of likely starters, best returning bats and turnover, games, umpires,
+  what stands out, tracked pitches), Pitching (staff by role, usage, who's been pitching lately, times through the order,
+  returning pitchers), Hitting (offensive approach: `oppscout.approach` reads from where their running, bunting, power, walk,
+  strikeout and HBP rates rank, only in the top or bottom third, plus which returners run and bunt; hot and cold bats; returning
+  hitters), Roster (returners at a glance, handedness, newcomers, who's gone) and Defense & positioning (`oppscout.defense`:
+  fielding ranks, each catcher's steals allowed, caught stealing and passed balls, who made the errors; then the spray zones,
+  all returning hitters together and one card per hitter, departed hitters folded away). The old `/spray` address redirects to the
+  Defense tab, and a staff "Your call" returns to the tab the player is on.
+- Box-score spray zones for opponents (Dec 2026, `boxspray.py`, the season report's Defense & positioning tab): each of an
   opponent's hitters gets a field split into five infield sections, five outfield sections and the area in front of the plate,
   each shaded and labeled with its share of his balls in play (tap a section for its count and results), plus left/center/right
   and pull splits. Not dots: the owner asked for sections, since a box score names a zone or fielder, not a spot. The infield is
