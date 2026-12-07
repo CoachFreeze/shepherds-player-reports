@@ -1350,3 +1350,75 @@ def upcoming(program, today=None):
 def returning_share(program, team):
     r = report(program, team)
     return r['ret'] if r else None
+
+
+def defense(team, R):
+    """Their defense for the season report's Defense & positioning tab: team fielding rates (with ranks), each catcher's running
+    game (steals allowed, caught stealing, passed balls) and who made the errors, from the school's season fielding stats."""
+    d = _load_all().get(team) or {}
+    S = (d.get('seasons') or {}).get(str(R['year'])) or {}
+    idx = _Index([dict(x, name=x.get('raw') or x['name']) for x in R['hitters'] + R['pitchers']])
+
+    def who(r):
+        x = idx.get(r.get('name'), r.get('link')) or {}
+        return {'name': pretty(r.get('name')), 'num': r.get('num') or '', 'pos': x.get('pos') or '', 'status': x.get('status') or ''}
+    catchers, errors = [], []
+    for r in S.get('fld') or []:
+        sba, cs, pb = _n(r, 'SBA'), _n(r, 'CSB'), _n(r, 'PB')
+        if sba + cs >= 8 or pb >= 3:
+            catchers.append(dict(who(r), g=_n(r, 'GP'), sb=sba, cs=cs, att=sba + cs, pct=cs / (sba + cs) if sba + cs else None, pb=pb))
+        if _n(r, 'E') >= 3:
+            errors.append(dict(who(r), e=_n(r, 'E'), ch=_n(r, 'C'), fld=r.get('FLD%')))
+    catchers.sort(key=lambda c: -c['att'])
+    errors.sort(key=lambda e: (-e['e'], e['fld'] or 1))
+    rates = [R['team_rates'][k] for k in ('fld', 'e_g', 'cs_pct', 'sba_g') if R['team_rates'].get(k)]
+    return {'rates': rates, 'catchers': catchers[:4], 'errors': errors[:8]}
+
+
+def _ord(n):
+    return f'{n}{"th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")}'
+
+
+def approach(R):
+    """How they try to score, for the Hitting tab: plain reads from where their team rates rank among the program's opponents
+    (only the top or bottom third says anything), and the returning hitters who run and who bunt."""
+    T = R['team_rates']
+    reads = []
+
+    def rank(k):
+        x = T.get(k)
+        if not x or not x.get('of'):
+            return None, None
+        third = max(1, x['of'] // 3)
+        return x, ('high' if x['pos'] <= third else ('low' if x['pos'] > x['of'] - third else None))
+    x, r = rank('sb_att_g')
+    if r == 'high':
+        sp = T.get('sb_pct')
+        reads.append(('They run', f"{x['txt']} steal attempts a game, {x['where']} of {x['of']}" + (f", safe {sp['txt']} of the time" if sp else '') +
+                      '. Vary your looks and times to the plate; your catcher will be tested.'))
+    elif r == 'low':
+        reads.append(('Station to station', f"{x['txt']} steal attempts a game, {x['where']} of {x['of']}. Pitch from the stretch without worrying much about the run game."))
+    x, r = rank('sh_g')
+    if r == 'high':
+        reads.append(('They bunt', f"{x['txt']} sacrifice bunts a game, {x['where']} of {x['of']}. Expect the bunt with a runner on and less than two outs; have the corners ready."))
+    x, r = rank('hr_g')
+    if r == 'high':
+        reads.append(('Power', f"{x['txt']} home runs a game, {x['where']} of {x['of']}. Damage comes in one swing: limit free passes ahead of the big bats."))
+    elif r == 'low':
+        reads.append(('Little power', f"{x['txt']} home runs a game, {x['where']} of {x['of']}. They have to string hits together: attack the zone."))
+    x, r = rank('bb_pct')
+    if r == 'high':
+        reads.append(('Patient', f"Walk in {x['txt']} of plate appearances, {x['where']} of {x['of']}. Get ahead early: free passes add up against them."))
+    x, r = rank('k_pct')
+    if r == 'high':
+        reads.append(('Swing and miss', f"Strike out in {x['txt']} of plate appearances, {x['where']} of {x['of']}. Put-away pitches play."))
+    elif r == 'low':
+        reads.append(('Put it in play', f"Strike out in only {x['txt']} of plate appearances, {x['where']} of {x['of']}. Expect contact: the defense will be busy."))
+    x, r = rank('hbp_g')
+    if r == 'high':
+        reads.append(('Wear pitches', f"{x['txt']} hit by pitches a game, {x['where']} of {x['of']}. Expect hitters close to the plate who take the inside pitch."))
+    back = [h for h in R['hitters'] if h['status'] in ('back', 'likely back')]
+    runners = sorted([h for h in back if (h.get('ATT') or 0) >= 5], key=lambda h: -h['ATT'])[:5]
+    bunters = sorted([h for h in back if (h.get('SH') or 0) >= 3], key=lambda h: -h['SH'])[:5]
+    rows = [T[k] for k in ('sb_att_g', 'sb_pct', 'sh_g', 'hr_g', 'bb_pct', 'k_pct', 'hbp_g') if T.get(k)]
+    return {'reads': reads, 'rows': rows, 'runners': runners, 'bunters': bunters}
