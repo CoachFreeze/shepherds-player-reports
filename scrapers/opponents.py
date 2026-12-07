@@ -179,7 +179,7 @@ def snapshot(old, seasons, today=None):
 # ------------------------------------------------------------------ pitcher usage: each game's pitching lines from its box score
 MAX_NEW_BOX = 120          # box scores read per team per run at most; a first run fills in over a few runs
 # box scores are read only until this many minutes into the run, so the run always gets to save (the job has 40 minutes)
-DEADLINE = time.time() + 60 * float(os.environ.get('OPP_BOX_MINUTES') or 22)
+DEADLINE = time.time() + 60 * float(os.environ.get('OPP_BOX_MINUTES') or 18)
 REREAD = {'left': int(os.environ.get('OPP_BALLS_REREAD') or 250)}   # stored games read again for their balls in play, per run (all teams)
 BOX_REFRESH_DAYS = 3       # a recent game is re-read (sites fix box scores for a day or two)
 
