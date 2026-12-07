@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sys
+import time
 import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -177,6 +178,8 @@ def snapshot(old, seasons, today=None):
 
 # ------------------------------------------------------------------ pitcher usage: each game's pitching lines from its box score
 MAX_NEW_BOX = 120          # box scores read per team per run at most; a first run fills in over a few runs
+# box scores are read only until this many minutes into the run, so the run always gets to save (the job has 40 minutes)
+DEADLINE = time.time() + 60 * float(os.environ.get('OPP_BOX_MINUTES') or 22)
 REREAD = {'left': int(os.environ.get('OPP_BALLS_REREAD') or 250)}   # stored games read again for their balls in play, per run (all teams)
 BOX_REFRESH_DAYS = 3       # a recent game is re-read (sites fix box scores for a day or two)
 
@@ -258,12 +261,12 @@ def usage(key, cfg, years, old, log=print):
             if not bid:
                 continue
             g = have.get(bid)
-            if g and g['d'] < recent and ('b' in g or REREAD['left'] <= 0):   # games stored before balls in play were kept
+            if g and g['d'] < recent and ('b' in g or REREAD['left'] <= 0 or time.time() > DEADLINE):   # games stored before balls in play were kept
                 games.append(g)                                                  # are read once more, REREAD a run
                 continue
             if g and g['d'] < recent:
                 REREAD['left'] -= 1
-            if budget <= 0:
+            if budget <= 0 or time.time() > DEADLINE:
                 if g:
                     games.append(g)
                 continue
@@ -337,6 +340,17 @@ def update(key, cfg, years, log=print, box=True):
     return True
 
 
+def _box_filled(key):
+    """(games with balls in play stored, key): sorts the teams with the least box-score data first, so a run that hits the time
+    budget fills different teams each time."""
+    try:
+        with open(os.path.join(OUT_DIR, key + '.json')) as f:
+            u = json.load(f).get('usage') or {}
+        return sum(1 for v in u.values() for g in v if 'b' in g), key
+    except (OSError, ValueError):
+        return 0, key
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--team', action='append', help='only this team key from data/opponent_sites.json (repeatable)')
@@ -344,7 +358,7 @@ def main(argv=None):
     ap.add_argument('--no-box', action='store_true', help="skip reading box scores for pitcher usage")
     a = ap.parse_args(argv)
     S = sites()
-    keys = a.team or sorted(scheduled_teams())
+    keys = a.team or sorted(scheduled_teams(), key=_box_filled)       # the teams with the fewest games read go first
     years = a.years or stat_years()
     ok = True
     for k in keys:
