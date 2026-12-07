@@ -29,6 +29,8 @@ width, and check the server log for tracebacks.
 - `scrapers/` read each program's official athletics site (`data/sources.json`); run by `.github/workflows/scrape.yml`.
   `scrapers/opponents.py` reads scheduled opponents (`data/opponent_sites.json`) for the Scouting tab's season reports (`oppscout.py`).
   Its box-score pass also keeps each game's balls in play as codes, for the season reports' spray zones (`boxspray.py`).
+  Each returning player on a season report has a pop-up profile (`scoutprofile.py`) merging his box-score lines and spray zones
+  with the pitches tracked against him in our games and scrimmages; it is built from the sources each time, nothing stored.
   Run by hand: `pip install -r scrapers/requirements.txt && python -m scrapers.run --program biola_university`.
 - `onramp.py` sets up a new program from its athletics site (roster, schedule, last four springs, scheduled opponents); requests in
   `data/onramp/requests/`, progress in `data/onramp/<program>.json`, run by `.github/workflows/onramp.yml` (or a local thread without GitHub sync).

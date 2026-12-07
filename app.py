@@ -2782,20 +2782,7 @@ def team_scouting_season(program, team, tab='overview'):
         gm['pretty'] = d.strftime('%a %b %-d')
     for gm in R['vs_games']:
         gm['pretty'] = _dt_mod.date.fromisoformat(gm['date']).strftime('%b %-d')
-    T = _tracked_for(program, team)
-    if T:
-        hi, pi = oppscout._Index(T['hitters']), oppscout._Index(T['pitchers'])
-        seen = set()
-        for x in R['hitters']:
-            x['trk'] = hi.get(x['name'])
-            if x['trk']:
-                seen.add(id(x['trk']))
-        for x in R['pitchers']:
-            x['trk'] = pi.get(x['name'])
-            if x['trk']:
-                seen.add(id(x['trk']))
-        T['extra_h'] = [x for x in T['hitters'] if id(x) not in seen]
-        T['extra_p'] = [x for x in T['pitchers'] if id(x) not in seen]
+    T = _season_trk(program, team, R)
     can_call = not (is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS)
     ctx = {}
     if tab == 'overview':
@@ -2837,6 +2824,131 @@ def team_scouting_season(program, team, tab='overview'):
     return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T, can_call=can_call,
                            spray=spray, tab=tab, tabs=SEASON_TABS, logo=_opp_logo_url(program, store.slugify(name) or team, name),
                            box_ok=plans.allowed(program, 'games') and _bx.has(program), **ctx)
+
+
+def _season_trk(program, team, R):
+    """The tracked hitters and pitchers against this team (or None), each one linked to his line on the season report
+    (x['trk']) or, when he isn't on their stat sheet, left in T['extra_h'] / T['extra_p'] with the new-roster entry he
+    matches (t['nf']), so newcomers seen in a scrimmage still get a profile."""
+    T = _tracked_for(program, team)
+    if not T:
+        return None
+    hi, pi = oppscout._Index(T['hitters']), oppscout._Index(T['pitchers'])
+    seen = set()
+    for side, ix in (('hitters', hi), ('pitchers', pi)):
+        for x in R[side]:
+            x['trk'] = ix.get(x['name'])
+            if x['trk']:
+                seen.add(id(x['trk']))
+    nf = oppscout._Index(R.get('new_faces') or [])
+    T['extra_h'] = [x for x in T['hitters'] if id(x) not in seen]
+    T['extra_p'] = [x for x in T['pitchers'] if id(x) not in seen]
+    for x in T['extra_h'] + T['extra_p']:
+        x['nf'] = nf.get(x['name'])
+    return T
+
+
+def _trk_pitcher_bits(slug, opp=None):
+    """(name, TrackMan arsenal summary, scoutplan.pitcher_report, dates) for one tracked opposing pitcher, or None."""
+    if not slug.startswith(cleanup.OPP_PREFIX):
+        return None
+    data = outings_mod.load(slug, real_only=True)
+    rows = [r for o in data.get('outings') or [] for r in o['rows'] if not opp or (store.slugify(r.get('Opponent') or '') or 'unlabeled') == opp]
+    if not rows:
+        return None
+    nm = scouting._flip(rows[0].get('Pitcher'))
+    rows = [dict(r, Pitcher=nm) for r in rows]
+    meta, tm = e_mod.pitcher_trackman_summary(rows, nm)
+    for t_ in tm:
+        t_['color'] = e_mod.MINI_PITCH_COLORS.get(t_['type'], '#555')
+    rep = scoutplan.pitcher_report(scoutplan.prep_pitcher(rows))
+    return nm, tm, rep, sorted({(r.get('Date') or '')[:10] for r in rows if r.get('Date')}), (meta.get('throws') or '')[:1].upper()
+
+
+def _trk_hitter_bits(program, key):
+    """(scoutplan.hitter_report, dates, bats) for one tracked opposing hitter, or None."""
+    raw = hitting.collect_scouting(program).get(key)
+    if not raw or not raw.get('pitches'):
+        return None
+    import stats as stats_mod
+    ps = [dict(p, label=(stats_mod._pt_label(p['pitch_type']) if p.get('pitch_type') else 'Unknown')) for p in raw['pitches']]
+    bats = next((p['side'] for p in ps if p.get('side') in ('L', 'R')), None)
+    sides = {p.get('side') for p in ps if p.get('side') in ('L', 'R')}
+    if len(sides) > 1:
+        bats = 'S'
+    return scoutplan.hitter_report(ps, bats=bats if bats in ('L', 'R') else None), sorted({p['date'] for p in ps if p.get('date')}), bats
+
+
+GONE = ('gone', 'likely gone')
+
+
+@app.route('/team/<program>/scouting/season/<team>/player/<any(h, p):kind>/<pid>')
+@login_required
+def team_scouting_profile(program, team, kind, pid):
+    """The pop-up profile for one opposing player: his box-score lines, spray zones and tags merged with the pitches tracked
+    when he faced us (scoutprofile.py). Players who are gone or likely gone have none. pid is his key on the season report,
+    or 't-' + his tracked key for a tracked player who isn't on their stat sheet."""
+    blocked = _season_reports_ok(program)
+    if blocked:
+        return blocked
+    if team not in oppscout.scheduled(program):
+        abort(404)
+    R = oppscout.report(program, team)
+    if not R:
+        abort(404)
+    import scoutprofile
+    T = _season_trk(program, team, R)
+    side = R['hitters'] if kind == 'h' else R['pitchers']
+    if pid.startswith('t-'):
+        tk = pid[2:]
+        t = next((x for x in ((T or {}).get('extra_h' if kind == 'h' else 'extra_p') or []) if (x['key'] if kind == 'h' else x['slug']) == tk), None)
+        if not t:
+            abort(404)
+        x, head = None, dict(t['nf'] or {}, name=(t['nf'] or {}).get('name') or t['name'], status='new' if t['nf'] else None)
+    else:
+        x = next((y for y in side if y['key'] == pid), None)
+        if not x or x['status'] in GONE:
+            abort(404)
+        t, head = x.get('trk'), x
+    park = None
+    if kind == 'h':
+        trk = None
+        if t:
+            b = _trk_hitter_bits(program, t['key'])
+            if b:
+                trk = {'rep': b[0], 'dates': b[1], 'url': url_for('beta_hitter', key=t['key'])}
+                if not head.get('bt') and b[2]:
+                    head = dict(head, bats=b[2])
+        balls, zone = [], ''
+        if x:
+            import boxspray
+            import ballparks
+            try:
+                _S, B = boxspray.by_hitter(team, R['year'], R['hitters'])
+                balls = B.get(x['key']) or []
+                if len(balls) < 15:
+                    _S0, B0 = boxspray.by_hitter(team, R['year'] - 1, R['hitters'])
+                    balls = balls + (B0.get(x['key']) or [])
+            except Exception:
+                app.logger.exception('profile spray')
+            if balls:
+                park = ballparks.for_opponent(R['label'])
+                zone = boxspray.zone_svg(balls, park=park, width=300, uid='zp-' + x['key'])
+        P = scoutprofile.hitter(x, R['year'], trk=trk, balls=balls, zone_html=zone, vs=oppscout.vs_career(program, team, head['name'], 'h', R['year']))
+    else:
+        trk = None
+        if t:
+            b = _trk_pitcher_bits(t['slug'], t.get('opp'))
+            if b:
+                trk = {'tm': b[1], 'rep': b[2], 'dates': b[3], 'url': url_for('scouting_pitcher', slug=t['slug'], opp=t.get('opp'))}
+                if not head.get('throws') and b[4]:
+                    head = dict(head, throws=b[4])
+        P = scoutprofile.pitcher(x, R['year'], trk=trk, vs=oppscout.vs_career(program, team, head['name'], 'p', R['year']))
+    if not P['lines'] and not P['trk']:
+        abort(404)
+    return render_template('_scout_profile.html', P=P, x=head, R=R, us=store.program_label(program), program=program,
+                           row_url=(url_for('team_scouting_season', program=program, team=team, tab='hitting' if kind == 'h' else 'pitching')
+                                    + ('#h-' if kind == 'h' else '#q-') + x['key']) if x else None)
 
 
 @app.route('/team/<program>/scouting/season/<team>/spray')
@@ -2985,8 +3097,11 @@ def team_scouting_opp(program, opp):
         d = D[side]
         halves.append({'side': side, 'D': d, 'tiles': [d['tiles'][i] for i in ids if i in d['tiles']]})
     sessions = sorted(set(D['pitching']['sessions']) | set(D['hitting']['sessions']))
+    st = oppscout.team_for(o['label'])
+    season_url = (url_for('team_scouting_season', program=program, team=st)
+                  if st and plans.allowed(program, 'season_reports') and st in oppscout.scheduled(program) else None)
     return render_template('scout_team.html', program=program, team_label=store.program_label(program), opp=o, halves=halves,
-                           last_session=sessions[-1] if sessions else None,
+                           last_session=sessions[-1] if sessions else None, season_url=season_url,
                            roster_rec=scoutroster.get(program, opp), roster_msg=request.args.get('roster'), roster_n=request.args.get('n'),
                            defense=scouting.defense_data(program, opp) if is_admin() else [],   # Defensive Positioning is admin-only while in beta
                            **_opp_park_ctx(program, opp, o))

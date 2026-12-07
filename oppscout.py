@@ -65,14 +65,28 @@ def _norm(s):
     return re.sub(r'[^a-z0-9]+', '', (s or '').lower())
 
 
+_FILLER = re.compile(r'\b(the|university|univ|college|of|at)\b\.?')
+
+
+def _loose(s):
+    """A school name without filler words: 'University of San Diego', 'San Diego Univ.' -> 'sandiego'. 'San Diego State' stays apart."""
+    return _norm(_FILLER.sub(' ', (s or '').lower()))
+
+
 def team_for(name):
+    """The opponent_sites key for a school name as anyone typed it (a schedule, a box score, an upload's Opponent column):
+    one of its listed names, or the same name once filler words (University, College, of, the) are dropped."""
     n = _norm(name)
     if not n:
         return None
     for k, v in _sites().items():
         if n in {_norm(x) for x in v.get('names', []) + [v['label']]}:
             return k
-    return None
+    ln = _loose(name)
+    if not ln:
+        return None
+    hit = {k for k, v in _sites().items() if ln in {_loose(x) for x in v.get('names', []) + [v['label']]}}
+    return hit.pop() if len(hit) == 1 else None
 
 
 # ------------------------------------------------------------------ names
@@ -471,6 +485,21 @@ def _vs_us(program, team, year):
             for k2 in ('IP', 'H', 'ER', 'BB', 'SO'):
                 x[k2] += q.get(k2, 0)
     return sorted(games, key=lambda x: x['date']), H, P
+
+
+def vs_career(program, team, name, kind, year):
+    """One player's line against the program over every spring of its box scores we hold (up to four back, plus the next),
+    with the seasons it covers, or None. kind 'h' or 'p'. Games played this spring land here as their box scores come in."""
+    tot, years = {}, []
+    for y in range(year - 3, year + 2):
+        _g, H, P = _vs_us(program, team, y)
+        line = _vs_line(H if kind == 'h' else P, name)
+        if not line:
+            continue
+        years.append(y)
+        for k, v in line.items():
+            tot[k] = tot.get(k, 0) + v
+    return dict(tot, years=years) if years else None
 
 
 def _bx_key(name):

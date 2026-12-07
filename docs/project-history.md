@@ -71,6 +71,20 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   fielding ranks, each catcher's steals allowed, caught stealing and passed balls, who made the errors; then the spray zones,
   all returning hitters together and one card per hitter, departed hitters folded away). The old `/spray` address redirects to the
   Defense tab, and a staff "Your call" returns to the tab the player is on.
+- Player profiles on the season report (Dec 2026, `scoutprofile.py`, `templates/_scout_profile.html`, route
+  `/team/<program>/scouting/season/<team>/player/<h|p>/<key>`): tapping any returning player's name (Pitching, Hitting, Roster,
+  Defense tabs, the overview's starters and best bats) opens a pop-up that merges everything we hold on him: his school's stat
+  lines (this spring and last), recent form, his line against us over every spring of our box scores (`oppscout.vs_career`), his
+  box-score spray zones, and the pitches our TrackMan caught when he faced us in a game or scrimmage (`scoutplan` hitter and
+  pitcher reports: exit velocity, swing decisions, arsenal and velocity, count tendencies). Reads are sorted into Strengths (what
+  makes him dangerous to us), How to attack him / How to hit him, and Tendencies, each marked Box or Tracked; tracked tiles show
+  their sample size. The owner asked for the tracked data and the box scores to read as one picture of the same players, and for
+  no profiles of players who are gone: gone and likely-gone players get none (404). Tracked players not on their stat sheet
+  (fall newcomers) get a tracked-only profile, matched to the new roster when it's posted. Nothing is stored for a profile: each
+  source is read as it stands, so a new upload, a game against them or a scraped box score shows up the next time it opens and
+  carries into later seasons. School names typed in uploads now also match with filler words dropped ("San Diego Univ." ->
+  San Diego, `oppscout.team_for`), so tracked games reach the right team without an exact name. The tracked dashboard links back
+  to the season report.
 - Box-score spray zones for opponents (Dec 2026, `boxspray.py`, the season report's Defense & positioning tab): each of an
   opponent's hitters gets a field split into five infield sections, five outfield sections and the area in front of the plate,
   each shaded and labeled with its share of his balls in play (tap a section for its count and results), plus left/center/right
