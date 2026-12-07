@@ -179,7 +179,7 @@ def snapshot(old, seasons, today=None):
 # ------------------------------------------------------------------ pitcher usage: each game's pitching lines from its box score
 MAX_NEW_BOX = 120          # box scores read per team per run at most; a first run fills in over a few runs
 # box scores are read only until this many minutes into the run, so the run always gets to save (the job has 40 minutes)
-DEADLINE = time.time() + 60 * float(os.environ.get('OPP_BOX_MINUTES') or 22)
+DEADLINE = time.time() + 60 * float(os.environ.get('OPP_BOX_MINUTES') or 18)
 REREAD = {'left': int(os.environ.get('OPP_BALLS_REREAD') or 250)}   # stored games read again for their balls in play, per run (all teams)
 BOX_REFRESH_DAYS = 3       # a recent game is re-read (sites fix box scores for a day or two)
 
@@ -254,12 +254,16 @@ def usage(key, cfg, years, old, log=print):
         except Exception as e:
             log(f'  {y} box scores: not available ({e})')
             continue
-        have = {g['id']: g for g in out.get(str(y)) or []}
-        games, new = [], 0
+        have = {}
+        for g in out.get(str(y)) or []:            # a game stored twice (a site listing its box score twice) keeps the copy with balls
+            if g['id'] not in have or ('b' in g and 'b' not in have[g['id']]):
+                have[g['id']] = g
+        games, new, seen = [], 0, set()
         for link in L:
             bid = sidearm.box_id(link)
-            if not bid:
+            if not bid or bid in seen:
                 continue
+            seen.add(bid)
             g = have.get(bid)
             if g and g['d'] < recent and ('b' in g or REREAD['left'] <= 0 or time.time() > DEADLINE):   # games stored before balls in play were kept
                 games.append(g)                                                  # are read once more, REREAD a run

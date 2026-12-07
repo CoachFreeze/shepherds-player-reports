@@ -73,7 +73,7 @@ jobs:
 
       - name: Read upcoming opponents' stats and rosters (scouting reports)
         if: always()
-        timeout-minutes: 28           # box scores stop at 22 minutes (OPP_BOX_MINUTES); this keeps time for the commit below
+        timeout-minutes: 28           # box scores stop at 18 minutes (OPP_BOX_MINUTES), leaving time for every team's stats and rosters
         run: python -m scrapers.opponents
 
       - name: MLB draft results (which opponents' players signed and won't be back)
