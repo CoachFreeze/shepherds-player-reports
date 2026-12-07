@@ -2805,6 +2805,8 @@ def team_scouting_season(program, team, tab='overview'):
     spray = {k for k, v in B.items() if len(v) >= 3} if y == R['year'] else set()
     if tab == 'hitting':
         ctx['A'] = oppscout.approach(R)
+    if tab == 'pitching' and T:
+        ctx['OC'] = scouting.calling(program, set(T['slugs']))
     if tab == 'defense':
         import ballparks
         park = ballparks.for_opponent(R['label'])
@@ -2940,7 +2942,8 @@ def team_scouting_profile(program, team, kind, pid):
         if t:
             b = _trk_pitcher_bits(t['slug'], t.get('opp'))
             if b:
-                trk = {'tm': b[1], 'rep': b[2], 'dates': b[3], 'url': url_for('scouting_pitcher', slug=t['slug'], opp=t.get('opp'))}
+                trk = {'tm': b[1], 'rep': b[2], 'dates': b[3], 'url': url_for('scouting_pitcher', slug=t['slug'], opp=t.get('opp')),
+                       'calling': scouting.calling(program, set(T['slugs']), t['slug'])}
                 if not head.get('throws') and b[4]:
                     head = dict(head, throws=b[4])
         P = scoutprofile.pitcher(x, R['year'], trk=trk, vs=oppscout.vs_career(program, team, head['name'], 'p', R['year']))
@@ -3101,7 +3104,7 @@ def team_scouting_opp(program, opp):
     season_url = (url_for('team_scouting_season', program=program, team=st)
                   if st and plans.allowed(program, 'season_reports') and st in oppscout.scheduled(program) else None)
     return render_template('scout_team.html', program=program, team_label=store.program_label(program), opp=o, halves=halves,
-                           last_session=sessions[-1] if sessions else None, season_url=season_url,
+                           last_session=sessions[-1] if sessions else None, season_url=season_url, OC=scouting.calling(program, {opp}),
                            roster_rec=scoutroster.get(program, opp), roster_msg=request.args.get('roster'), roster_n=request.args.get('n'),
                            defense=scouting.defense_data(program, opp) if is_admin() else [],   # Defensive Positioning is admin-only while in beta
                            **_opp_park_ctx(program, opp, o))

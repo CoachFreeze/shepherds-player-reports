@@ -162,6 +162,8 @@ dialog#prof{border:0;border-radius:16px;padding:0;width:min(860px,calc(100vw - 2
   {% if R.pen %}<div class="rot">{% for x in R.pen %}<div class="rp pr">{{ av(x) }}<div><b>{{ pn(x, 'p', ('#' ~ x.num ~ ' ' if x.num else '') ~ x.name) }}</b><div class="m">{{ {'R': 'RHP', 'L': 'LHP'}.get(x.throws, 'P') }}{% if x.cls %} &middot; {{ x.cls }}{% endif %} &middot; {{ x.APP }} games{% if x.SV %}, {{ x.SV }} saves{% endif %}, {{ x.IPs }} IP<br>{{ f2(x.ERA) }} ERA &middot; {{ f2(x.FIP) }} FIP &middot; {{ pct(x['K%']) }} K &middot; {{ pct(x['BB%']) }} BB</div>{% if x.tags %}<div style="margin-top:6px;">{{ tags(x.tags) }}</div>{% endif %}</div></div>{% endfor %}</div>
   {% else %}<p class="none">No returning pitcher worked 6+ games in relief in {{ Y }}.</p>{% endif %}
 </div>
+{% if OC %}<h2>Pitch calling by count<span>what their staff threw you in each count, from your tagged games and scrimmages</span></h2>
+<div class="card">{% include '_opp_calling.html' %}</div>{% endif %}
 {% set U = R.usage %}{% if U %}<h2>How they use their arms<span>{{ U.year }} box scores &middot; {{ U.games }} spring games, {{ U.first[5:].replace('-', '/') }}&ndash;{{ U.last[5:].replace('-', '/') }}</span></h2>
 <div class="card us">
   {% if U.last_wk %}{% set LW = U.last_wk %}<h4 class="uh">Their last weekend &middot; vs {{ LW.opp }}, {{ LW.first[5:].replace('-', '/') }}{% if LW.last != LW.first %}&ndash;{{ LW.last[5:].replace('-', '/') }}{% endif %}</h4>

@@ -1,0 +1,10 @@
+{# An opponent's pitch calling by count (scouting.calling), drawn with the catcher report's pitch-calling layout. Needs OC and us;
+   OC_one true for one pitcher (the profile pop-up), else the whole staff. #}
+{% set c = OC %}{% set cc_compact = OC_one %}
+{% if OC_one %}{% set cc_rest, cc_with, cc_lg = "the other opposing pitchers you've tracked", 'from him', "Other opposing pitchers you've tracked" %}
+{% else %}{% set cc_rest, cc_with, cc_lg = "the other " ~ (OC.teams ~ ' ' if OC.teams else '') ~ "opponents you've tracked", 'against ' ~ us, "Other opponents you've tracked" %}{% endif %}
+{% set cc_none = "No other opponent has tagged pitches yet, so there's nothing to compare with." %}
+<p class="oc-n">{{ OC.n }} tagged pitch{{ 'es' if OC.n != 1 }}{% if not OC_one %} from {{ OC.arms }} pitcher{{ 's' if OC.arms != 1 }}{% endif %} against {{ us }}{% if OC.dates %}, {{ OC.dates|length }} date{{ 's' if OC.dates|length != 1 }} ({{ OC.dates[0][5:].replace('-', '/') }}/{{ OC.dates[0][2:4] }}{% if OC.dates|length > 1 %}&ndash;{{ OC.dates[-1][5:].replace('-', '/') }}/{{ OC.dates[-1][2:4] }}{% endif %}){% endif %}. Fastball includes cutters and sinkers; breaking is curves, sliders and sweepers; offspeed is changeups and splitters.</p>
+{% include '_catcher_calling.html' %}
+{% if OC_one %}<p class="oc-n" style="margin-top:6px;">The thin bar is every other opposing pitcher you&rsquo;ve tracked in that count. Under 30 pitches in a count is too few to call a lean.</p>{% endif %}
+<style>.oc-n{font-size:12.5px;color:#6b7680;line-height:1.5;margin:0 0 10px;}</style>

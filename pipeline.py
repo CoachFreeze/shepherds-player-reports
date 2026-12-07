@@ -351,6 +351,8 @@ def _pitch_log_rows(log):
         if r['result'] == 'Ball' and r.get('balls') is not None and r['balls'] >= 3:
             r['result'] = 'BB'
         r['play_label'], r['play_kind'] = _play_label(r)
+        b_, s_ = r.get('balls'), r.get('strikes')
+        r['count'] = f'{int(b_)}-{int(s_)}' if b_ is not None and s_ is not None and 0 <= b_ <= 3 and 0 <= s_ <= 2 else None
         rows.append(r)
     # Inning breaks: a header row where the inning (or half) changes, with the pitches thrown in it
     key = lambda x: (x.get('date'), x.get('inning'), x.get('half'))

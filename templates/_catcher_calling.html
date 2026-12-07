@@ -1,5 +1,7 @@
 {# Pitch calling: his mix in each count group as a stacked bar, the rest of the program's catchers as a thin bar under it, and a tag per family
-   (above / average / below the rest of the program). Needs c (a catcher from catcher.build) and c.call_cmp (None when no one else has caught). #}
+   (above / average / below the rest of the program). Needs c (a catcher from catcher.build) and c.call_cmp (None when no one else has caught).
+   The scouting reports reuse it for an opponent's staff: they set cc_rest (the comparison, e.g. "the other opponents you've tracked"),
+   cc_with (whose pitches, e.g. "against you"), cc_lg (the legend for the thin bar) and cc_none (the footnote when there's nothing to compare). #}
 <style>
 .cc-lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#6b7680;margin:0 0 10px;}
 .cc-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;}
@@ -21,16 +23,16 @@
 @media (max-width:700px){.cc-row{grid-template-columns:90px minmax(0,1fr);} .cc-tags{grid-column:1 / -1;}}
 </style>
 {% set fams = [('Fastball', 'FB', '#c8553d'), ('Breaking', 'BRK', '#3f7fbf'), ('Offspeed', 'OFF', '#2f9e6b')] %}
-{% set cmp = c.call_cmp %}
+{% set cmp = c.call_cmp %}{% set _rest = cc_rest or "the rest of the program's catchers" %}{% set _with = cc_with or 'with him' %}
 {% macro bar(mix, rest=false) %}<div class="cc-bar{{ ' rest' if rest }}">{% for f, ab, col in fams %}{% set v = mix[f] %}{% if v %}<span style="flex:{{ v }};background:{{ col }}" title="{{ f }} {{ v }}%">{% if not rest and v >= 9 %}{{ v|round|int }}%{% endif %}</span>{% endif %}{% endfor %}</div>{% endmacro %}
-<div class="cc-lg">{% for f, ab, col in fams %}<span><i style="background:{{ col }}"></i>{{ f }}</span>{% endfor %}{% if cmp %}<span><i class="rest"></i>Rest of the program's catchers</span>{% endif %}</div>
+<div class="cc-lg">{% for f, ab, col in fams %}<span><i style="background:{{ col }}"></i>{{ f }}</span>{% endfor %}{% if cmp %}<span><i class="rest"></i>{{ cc_lg or "Rest of the program's catchers" }}</span>{% endif %}</div>
 {% if cmp and cmp.notes %}<div class="cc-notes"><b>What stands out</b><ul>{% for t in cmp.notes %}<li>{{ t }}</li>{% endfor %}</ul></div>
-{% elif cmp and not cmp.enough %}<div class="cc-notes"><b>What stands out</b>Too early to say: every count has under 30 pitches with him so far.</div>
-{% elif cmp %}<div class="cc-notes"><b>What stands out</b>Nothing yet: in every count with enough pitches, his mix is in line with the rest of the program's catchers.</div>{% endif %}
+{% elif cmp and not cmp.enough %}<div class="cc-notes"><b>What stands out</b>Too early to say: every count has under 30 pitches {{ _with }} so far.</div>
+{% elif cmp %}<div class="cc-notes"><b>What stands out</b>Nothing yet: in every count with enough pitches, the mix {{ _with }} is in line with {{ _rest }}.</div>{% endif %}
 {% for b in c.call.bands %}{% set x = cmp.bands[loop.index0] if cmp else none %}
 <div class="cc-row{{ ' dim' if b.n < 30 }}"><div class="cc-lab">{{ b.name }}<small>{{ b.n }} pitch{{ 'es' if b.n != 1 }}</small></div>
   <div>{% if b.n %}{{ bar(b) }}{% else %}<div class="cc-bar" style="background:#f1f3f4"></div>{% endif %}{% if x and x.rest_n %}{{ bar(x.rest, true) }}{% endif %}</div>
-  <div class="cc-tags">{% if x %}{% for f, ab, col in fams %}{% set t = x.tags[f] %}{% set d = x.diff[f] %}<span class="cc-t {{ t }}" title="{{ f }}: {{ x.mine[f] if x.mine[f] is not none else '–' }}% with him, {{ x.rest[f] if x.rest[f] is not none else '–' }}% for the rest of the program"><i style="background:{{ col }}"></i>{{ ab }} {{ {'above': '▲ Above', 'below': '▼ Below', 'avg': 'Avg', 'small': 'Few'}[t] }}</span>{% endfor %}{% endif %}</div></div>
+  <div class="cc-tags">{% if x %}{% for f, ab, col in fams %}{% set t = x.tags[f] %}{% set d = x.diff[f] %}<span class="cc-t {{ t }}" title="{{ f }}: {{ x.mine[f] if x.mine[f] is not none else '–' }}% {{ _with }}, {{ x.rest[f] if x.rest[f] is not none else '–' }}% for {{ _rest }}"><i style="background:{{ col }}"></i>{{ ab }} {{ {'above': '▲ Above', 'below': '▼ Below', 'avg': 'Avg', 'small': 'Few'}[t] }}</span>{% endfor %}{% endif %}</div></div>
 {% endfor %}
 {% if not cc_compact %}<div class="cc-row all"><div class="cc-lab">All pitches<small>{{ c.call.n }} pitches</small></div><div>{{ bar(c.call.overall) }}</div><div></div></div>
-<p class="n" style="margin-top:8px;">{% if cmp %}The thin bar is what the rest of the program's catchers get in that count ({{ cmp.rest_n }} pitches). Above and Below mean the gap is big enough that it's unlikely to be chance (90% confidence); Avg means it isn't; Few means under 30 pitches in that count, too few to say.{% else %}No other catcher has pitches yet, so there's nothing to compare his mix with.{% endif %}</p>{% endif %}
+<p class="n" style="margin-top:8px;">{% if cmp %}The thin bar is what {{ _rest }} {{ 'get' if not cc_rest else 'threw' }} in that count ({{ cmp.rest_n }} pitches). Above and Below mean the gap is big enough that it's unlikely to be chance (90% confidence); Avg means it isn't; Few means under 30 pitches in that count, too few to say.{% else %}{{ cc_none or "No other catcher has pitches yet, so there's nothing to compare his mix with." }}{% endif %}</p>{% endif %}

@@ -35,6 +35,8 @@
 {% if P.kind == 'p' and P.trk.arsenal %}<div class="tw"><table class="pf-a"><thead><tr><th class="l">Pitch</th><th>Usage</th><th>Velo</th><th>Top</th><th>Whiff</th><th>Zone</th></tr></thead><tbody>
 {% for a in P.trk.arsenal %}<tr><td class="l"><i style="background:{{ a.color }}"></i>{{ a.type }}</td><td>{{ '%.0f%%'|format(a.usage) if a.usage is not none else '–' }}</td><td>{{ '%.1f'|format(a.velo) if a.velo else '–' }}</td><td>{{ '%.1f'|format(a.top) if a.top else '–' }}</td><td>{{ '%.0f%%'|format(a.whiff) if a.whiff is not none else '–' }}</td><td>{{ '%.0f%%'|format(a.zone) if a.zone is not none else '–' }}</td></tr>{% endfor %}
 </tbody></table></div>{% endif %}
+{% if P.kind == 'p' and P.trk.calling %}<h5>Pitch calling by count <span>tagged pitches against {{ us }}</span></h5>
+{% set OC, OC_one = P.trk.calling, true %}{% include '_opp_calling.html' %}{% endif %}
 {% endif %}
 
 <div class="pf-f">{% if P.trk and P.trk.url %}<a href="{{ P.trk.url }}">Full tracked report &rarr;</a>{% endif %}{% if row_url %}<a href="{{ row_url }}" data-close>His row on the {{ 'Hitting' if P.kind == 'h' else 'Pitching' }} tab</a>{% endif %}</div>
