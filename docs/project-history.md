@@ -78,7 +78,7 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   drawn larger than scale so its sections can be read. Balls come from the opponent's own box scores (`scrapers/opponents.py`
   keeps each game's balls in play as codes on its 'usage' entry, 'b': [[batter, 'RES BB ZONE FLD DEPTH']]; never the play text)
   and, for games its site didn't give, from the box scores of programs in the app that played it. Games stored before this are
-  re-read for their balls at most OPP_BALLS_REREAD (default 250) a run across all teams, so the first seasons fill in over a few
+  re-read for their balls at most OPP_BALLS_REREAD (default 250) a run across all teams, and box scores stop being read OPP_BOX_MINUTES (default 22) into the run, teams with the least data first, so the scrape always reaches its commit inside the job's 40 minutes; the first seasons fill in over a few
   runs. About 96% of balls in play in our own box scores get a section; the rest (a bunt single, "homered" with no field named)
   are counted as unplaced.
 - Spray chart results (Dec 2026): hitter spray charts color each ball by its result (out, 1B, 2B, 3B, HR, error) when at least half
