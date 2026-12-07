@@ -32,7 +32,7 @@
 .school-badge{ width:112px; height:112px; border-radius:50%; margin:46px auto 0; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,.18); }
 .school-badge img{ height:70%; width:auto; display:block; }
 .school-badge + .identity{ padding-top:16px; }
-.pitch-log{ font-size:11px; } .pitch-log th{ font-size:10px; padding:5px 3px; } .pitch-log td{ padding:5px 3px; white-space:nowrap; }
+.pitch-log{ font-size:11px; } .pitch-log th{ font-size:10px; padding:5px 3px; } .pitch-log td{ padding:5px 3px; white-space:nowrap; } .pitch-log td.cnt{ font-variant-numeric:tabular-nums; color:#55626b; } .pitch-log td.cnt.two{ font-weight:700; color:#22303a; }
 .log-row{ cursor:pointer; } .log-row:hover{ background:#eef4f7; } .log-row.pin{ background:#dbe9f0; box-shadow:inset 3px 0 0 var(--accent-teal); }
 .pl-ring{ pointer-events:none; } .log-inn td{ background:#f3f5f6; color:#55626b; font:700 10px/1 var(--f-heading); text-transform:uppercase; letter-spacing:.06em; text-align:left!important; padding:5px 8px!important; border-top:1px solid #d9e0e3; } .log-inn td span{ font-weight:600; opacity:.7; } .play-hit{ color:#c0392b; font-weight:700; } .play-out{ color:#2f8a5f; font-weight:700; } .play-bb{ color:#b57f1b; font-weight:700; }
 .log-day td{ background:#e8f1f4; color:var(--accent-teal); font:700 10px/1 var(--f-heading); text-transform:uppercase; letter-spacing:.06em; text-align:left!important; padding:6px!important; }
@@ -122,14 +122,15 @@
       <div class="chart-title chart-title-center">Pitch Log</div>
       <div style="overflow-x:auto;">
       <table class="tracking-table pitch-log">
-        <tr><th>#</th><th style="text-align:left;">Batter</th><th>Bats</th><th style="text-align:left;">Pitch Type</th><th>Velo</th><th>IVB</th><th>HB</th><th>Spin Rate</th><th>Spin Dir.</th><th>Ext.</th><th>VAA</th><th>Exit Velo</th><th style="text-align:left;">Result</th></tr>
+        <tr><th>#</th><th style="text-align:left;">Batter</th><th>Bats</th><th title="Balls-strikes before the pitch">Count</th><th style="text-align:left;">Pitch Type</th><th>Velo</th><th>IVB</th><th>HB</th><th>Spin Rate</th><th>Spin Dir.</th><th>Ext.</th><th>VAA</th><th>Exit Velo</th><th style="text-align:left;">Result</th></tr>
         {% for r in p.log %}
-        {% if r.new_day %}<tr class="log-day"><td colspan="13">{{ r.new_day }}</td></tr>{% endif %}
-        {% if r.new_inning %}<tr class="log-inn"><td colspan="13">{{ r.new_inning }} <span>&middot; {{ r.inning_pitches }} pitch{{ '' if r.inning_pitches == 1 else 'es' }}</span></td></tr>{% endif %}
+        {% if r.new_day %}<tr class="log-day"><td colspan="14">{{ r.new_day }}</td></tr>{% endif %}
+        {% if r.new_inning %}<tr class="log-inn"><td colspan="14">{{ r.new_inning }} <span>&middot; {{ r.inning_pitches }} pitch{{ '' if r.inning_pitches == 1 else 'es' }}</span></td></tr>{% endif %}
         <tr class="log-row" data-pn="{{ r.n }}" title="Hover or click to find this pitch in Pitch Location">
           <td>{{ r.pno }}</td>
           <td style="text-align:left;">{{ r.batter or '—' }}</td>
           <td>{{ r.bats or '—' }}</td>
+          <td class="cnt{{ ' two' if r.count and r.count[-1] == '2' else '' }}">{{ r.count or '—' }}</td>
           <td class="type-cell" style="color:{{ r.color }};">{{ r.type }}</td>
           <td>{{ '%.1f'|format(r.velo) if r.velo is not none else '—' }}</td>
           <td>{{ ('%.1f'|format(r.ivb) ~ '″') if r.ivb is not none else '—' }}</td>
@@ -145,7 +146,7 @@
       </table>
       </div>
       <div style="font:400 10.5px/1.4 var(--f-heading);color:var(--muted);margin-top:8px;">
-        Every tracked pitch of the outing, in order. Hover or click a row to see where that pitch landed in Pitch Location (click again to release). IVB/HB in inches; Ext. = release extension (feet); Spin Dir. = clock-face spin axis; VAA = vertical approach angle. Bats = batter handedness. Exit Velo in mph: 🔥 = 95+, ❄️ = 75 or less.
+        Every tracked pitch of the outing, in order. Count is balls-strikes before the pitch (two-strike counts in bold). Hover or click a row to see where that pitch landed in Pitch Location (click again to release). IVB/HB in inches; Ext. = release extension (feet); Spin Dir. = clock-face spin axis; VAA = vertical approach angle. Bats = batter handedness. Exit Velo in mph: 🔥 = 95+, ❄️ = 75 or less.
       </div>
     </div>
     {% endif %}

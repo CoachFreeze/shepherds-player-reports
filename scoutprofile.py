@@ -177,7 +177,9 @@ def pitcher(x, year, trk=None, vs=None):
                 st.append(('Velocity', f"{fb['type']} sits {fb['velo']:.0f}, tops {fb['top_velo']:.0f} mph.", 'trk'))
             elif fb['velo'] <= 84:
                 wk.append(('Below-average velocity', f"{fb['type']} sits {fb['velo']:.0f} mph.", 'trk'))
+        oc = trk.get('calling')
         T = {'n': rep['n'], 'dates': trk['dates'], 'url': trk.get('url'), 'arsenal': _arsenal(tm, rep), 'small': rep['small'],
+             'calling': oc if oc and oc['n'] >= 20 else None,
              'tiles': [(lab, v, sub) for lab, v, sub in (('First-pitch strike', _pc(rep['fps'], False) if rep['fps'] is not None else None, 'first pitches'),
                                                           ('In the zone', _pc(rep['zone_pct'], False) if rep['zone_pct'] is not None else None, f"{rep['n']} pitches"),
                                                           ('Whiff', _pc(rep['whiff'], False) if rep['whiff'] is not None else None, 'of swings'),

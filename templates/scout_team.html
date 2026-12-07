@@ -114,6 +114,11 @@
 {% endfor %}
 </div>
 
+{% if OC %}<section class="half" id="calling" style="margin-top:44px;">
+  <div class="half-head"><h2>Pitch calling by count</h2></div>
+  <div class="card" style="margin-top:10px;padding:14px 16px;">{% set us, OC_one = team_label, false %}{% include '_opp_calling.html' %}</div>
+</section>{% endif %}
+
 {% if defense %}{% set starters = defense[:9] %}{% set rest = defense[9:] %}
 <section class="half" id="defense" style="margin-top:44px;">
   <div class="half-head"><h2>Defensive Positioning<span class="beta">BETA</span></h2></div>

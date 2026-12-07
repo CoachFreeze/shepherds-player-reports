@@ -148,3 +148,49 @@ def defense_data(program, opp_slug):
                     'bats': 'S' if len(sides) > 1 else (next(iter(sides)) if sides else ''), 'aligns': defense.alignment(h['pitches'])})
     out.sort(key=lambda x: (-x['pa'], -x['bip'], x['name'].split()[-1].lower()))
     return out
+
+
+# ---------------------------------------------------------------- pitch calling: what an opponent throws in each count
+def _tagged(r):
+    import catcher
+    import re
+    return catcher._FAM.get(re.sub(r'[^a-z0-9]', '', str(r.get('TaggedPitchType') or '').lower())) is not None
+
+
+def _opp_rows(program, opp_slugs=None):
+    """{opp_slug: {pitcher_slug: [rows]}}: every tagged pitch an opposing pitcher threw against this program (games and
+    scrimmages uploaded with that opponent), all seasons. opp_slugs narrows it to those opponents."""
+    out = {}
+    for slug in _opp_pitcher_files(program):
+        data = outings.load(slug, real_only=True)
+        if data.get('program') != program:          # each program sees only its own uploads
+            continue
+        for o in data.get('outings') or []:
+            for r in o['rows']:
+                k = store.slugify(r.get('Opponent') or '') or 'unlabeled'
+                if (opp_slugs is None or k in opp_slugs) and _tagged(r):
+                    out.setdefault(k, {}).setdefault(slug, []).append(r)
+    return out
+
+
+def calling(program, opp_slugs, pitcher_slug=None):
+    """An opponent's pitch calling by count, in the catcher report's format (catcher.calling / compare_calling): their mix of
+    fastballs, breaking balls and offspeed pitches on the first pitch, ahead, even, behind and with two strikes, next to every
+    other opponent this program has tracked (or, with pitcher_slug, one pitcher next to every other opposing pitcher).
+    Only pitches with a tagged pitch type count. None when there are none."""
+    import catcher
+    allr = _opp_rows(program)
+    mine, rest, arms = [], [], set()
+    for k, by in allr.items():
+        for ps, rows in by.items():
+            if k in opp_slugs and (pitcher_slug is None or ps == pitcher_slug):
+                mine += rows
+                arms.add(ps)
+            else:
+                rest += rows
+    if not mine:
+        return None
+    c = catcher.calling(mine)
+    return {'call': c, 'call_cmp': catcher.compare_calling(c, catcher.calling(rest)), 'n': len(mine), 'arms': len(arms),
+            'dates': sorted({str(r.get('Date') or '')[:10] for r in mine if r.get('Date')}),
+            'teams': len({k for k in allr if k not in opp_slugs}) if not pitcher_slug else None}

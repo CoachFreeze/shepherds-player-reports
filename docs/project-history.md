@@ -189,6 +189,12 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   scouting (`scouting`), season reports, the sheet and roster calls (`season_reports`), catchers (`catching`), Team Home's bullpen board
   (`gameday`, applied after the Team Home cache), WAR/WPA columns and coach insights (`advanced`). Self-signup trials last 14 days.
   Payment (card and invoice) is planned through Stripe once the company is formed; see `docs/pricing-research.md`.
+- **Pitch counts and opponents' pitch calling (Dec 2026).** Each outing report's Pitch Log shows the count (balls-strikes before
+  the pitch; two-strike counts in bold), from the CSV's Balls and Strikes columns. From tagged opposing pitches (the `opp-*` outing
+  files of the viewing program only), `scouting.calling` builds the opponent's pitch calling by count in the catcher page's format
+  (`_catcher_calling.html`, worded through `_opp_calling.html`): fastball/breaking/offspeed share by count band against every other
+  opponent the program has tracked, leans tagged at 90% with at least 30 pitches. Shown on the tracked scouting dashboard, the season
+  report's Pitching tab and, from 20 tagged pitches, each pitcher's pop-up profile. Built on each request, nothing stored.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

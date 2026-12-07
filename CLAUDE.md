@@ -31,6 +31,7 @@ width, and check the server log for tracebacks.
   Its box-score pass also keeps each game's balls in play as codes, for the season reports' spray zones (`boxspray.py`).
   Each returning player on a season report has a pop-up profile (`scoutprofile.py`) merging his box-score lines and spray zones
   with the pitches tracked against him in our games and scrimmages; it is built from the sources each time, nothing stored.
+  Opponents' pitch calling by count (`scouting.calling`, catcher-page format) comes from tagged pitches in our `opp-*` outings.
   Run by hand: `pip install -r scrapers/requirements.txt && python -m scrapers.run --program biola_university`.
 - `onramp.py` sets up a new program from its athletics site (roster, schedule, last four springs, scheduled opponents); requests in
   `data/onramp/requests/`, progress in `data/onramp/<program>.json`, run by `.github/workflows/onramp.yml` (or a local thread without GitHub sync).
