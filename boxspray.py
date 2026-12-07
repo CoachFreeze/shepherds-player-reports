@@ -181,16 +181,30 @@ def _norm(s):
     return re.sub(r'[^a-z]', '', (s or '').lower())
 
 
-def name_key(name):
-    """'Contreras,Paul' / 'P. Contreras' / 'Paul Contreras' -> 'contreras:p' (as oppscout._bx_key)."""
-    import oppscout
-    n = (name or '').strip()
+_SUFFIX = re.compile(r'^(jr|sr|ii|iii|iv|v)\.?$', re.I)
+
+
+def _name_parts(name):
+    """'Contreras,Paul' / 'P. Contreras' / 'Paul Contreras' / 'FarmerIV,Tommy' / 'Ortega II, Efren' -> (['contreras'], 'p'):
+    the surname's words without a suffix (Jr., II, IV, even when glued on), and the first initial."""
+    n = re.sub(r'\s+', ' ', (name or '').strip())
     if ',' in n:
-        return oppscout._bx_key(n)
-    parts = n.replace('.', '. ').split()
-    if len(parts) > 1 and not parts[0].endswith('.') and len(parts[0]) > 1:
-        return _norm(parts[-1]) + ':' + _norm(parts[0])[:1]
-    return oppscout._bx_key(n)
+        last, _, first = n.partition(',')
+    else:
+        parts = n.replace('.', '. ').split()
+        parts = [w for w in parts if not _SUFFIX.match(w)]
+        first, last = (parts[0], ' '.join(parts[1:])) if len(parts) > 1 else ('', n)
+    last = re.sub(r'(?<=[a-z])(?:IV|III|II|Jr\.?|Sr\.?)$', '', last.strip())
+    words = [_norm(w) for w in last.split() if not _SUFFIX.match(w) and _norm(w)]
+    first = [w for w in first.split() if not _SUFFIX.match(w)]
+    return words or [_norm(last)], _norm(first[0] if first else '')[:1]
+
+
+def name_keys(name):
+    """Ways to find a player, most exact first: full surname + initial, its last word + initial, full surname, its last word."""
+    words, fi = _name_parts(name)
+    full, tail = ''.join(words), words[-1]
+    return [f'f:{full}:{fi}', f't:{tail}:{fi}', f'F:{full}', f'T:{tail}']
 
 
 def season_balls(team, year):
@@ -227,21 +241,21 @@ def season_balls(team, year):
 
 
 def by_hitter(team, year, hitters):
-    """{hitter key: [ball]} for a report's hitter rows (each with 'raw' name and 'key'); unmatched balls are dropped."""
+    """{hitter key: [ball]} for a report's hitter rows (each with 'raw' name and 'key'); a ball goes to the one hitter its name
+    finds (Jr., II and IV ignored, 'J. Maggio' finds Di Maggio, Jesse); unmatched or ambiguous balls are dropped."""
     S = season_balls(team, year)
     idx = {}
     for x in hitters:
-        k = name_key(x.get('raw') or x.get('name'))
-        idx.setdefault(k, []).append(x)
-        idx.setdefault('last:' + k.split(':')[0], []).append(x)
+        for k in name_keys(x.get('raw') or x.get('name')):
+            if x not in idx.setdefault(k, []):
+                idx[k].append(x)
     out = {}
     for b in S['balls']:
-        k = name_key(b['who'])
-        hit = idx.get(k) or []
-        if len(hit) != 1:
-            hit = idx.get('last:' + k.split(':')[0]) or []
-        if len(hit) == 1:
-            out.setdefault(hit[0]['key'], []).append(b)
+        for k in name_keys(b['who']):
+            hit = idx.get(k) or []
+            if len(hit) == 1:
+                out.setdefault(hit[0]['key'], []).append(b)
+                break
     return S, out
 
 
