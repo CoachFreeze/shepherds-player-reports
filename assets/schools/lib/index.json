@@ -55,6 +55,10 @@
 "opp_csu_los_angeles.png",
 "#FFFFFF"
 ],
+"cal state san bernardino": [
+"opp_cal_state_san_bernardino.png",
+"#FFFFFF"
+],
 "cal state san marcos": [
 "opp_cal_state_san_marcos.png",
 "#FFFFFF"
@@ -69,6 +73,10 @@
 ],
 "california state university at fullerton": [
 "opp_california_state_university_at_fullerton.png",
+"#FFFFFF"
+],
+"cedarville": [
+"opp_cedarville.png",
 "#FFFFFF"
 ],
 "chaminade": [
@@ -227,8 +235,24 @@
 "opp_milwaukee.png",
 "#FFFFFF"
 ],
+"montana state university billings": [
+"opp_montana_state_university_billings.png",
+"#FFFFFF"
+],
 "msu denver": [
 "opp_metro_state_denver.png",
+"#FFFFFF"
+],
+"ncaa division ii baseball finals": [
+"opp_ncaa_division_ii_baseball_super_regional.png",
+"#FFFFFF"
+],
+"ncaa division ii baseball regionals": [
+"opp_ncaa_division_ii_baseball_super_regional.png",
+"#FFFFFF"
+],
+"ncaa division ii baseball super regionals": [
+"opp_ncaa_division_ii_baseball_super_regional.png",
 "#FFFFFF"
 ],
 "nevada": [
@@ -271,6 +295,10 @@
 "opp_oregon_state_university.png",
 "#FFFFFF"
 ],
+"pacwest baseball championship": [
+"opp_pacwest_baseball_championship.png",
+"#FFFFFF"
+],
 "palomar college": [
 "opp_palomar_college.png",
 "#22303A"
@@ -297,6 +325,10 @@
 ],
 "regis": [
 "opp_regis.png",
+"#FFFFFF"
+],
+"riverside city college": [
+"opp_riverside_city_college.png",
 "#FFFFFF"
 ],
 "sacramento state": [
