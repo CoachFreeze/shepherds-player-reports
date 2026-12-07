@@ -1,0 +1,42 @@
+{# The pop-up profile for one opposing player (team_scouting_profile): box scores and tracked pitches in one place. #}
+{% set Y = R.year %}{% set nm = x.name.split() %}
+<div class="pf">
+<div class="pf-h">
+  <span class="av">{{ (nm[0][:1] ~ nm[-1][:1])|upper }}{% if x.photo %}<img src="{{ x.photo }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}</span>
+  <div class="pf-id"><div class="pf-n">{% if x.num %}<small>#{{ x.num }}</small>{% endif %}{{ x.name }}</div>
+    <div class="pf-m">{{ [x.pos if P.kind == 'h' else ({'R': 'RHP', 'L': 'LHP'}.get(x.throws, x.pos or 'P')), P.role, x.cls, ('B/T ' ~ x.bt) if x.bt else (('Bats ' ~ {'R': 'right', 'L': 'left', 'S': 'both'}[x.bats]) if x.bats else '')]|select|join(' · ') }}</div>
+    <div class="pf-src">{% if x.status %}<span class="st {{ {'back': 'back', 'likely back': 'lback', 'new': 'back'}.get(x.status, '') }}">{{ {'back': 'Back', 'likely back': 'Likely back', 'new': 'New this year'}.get(x.status, x.status) }}</span>{% endif %}
+      {% if P.lines %}<span class="sb box">Box scores &middot; {{ P.lines|map(attribute='year')|join(', ') }}</span>{% endif %}
+      {% if P.trk %}<span class="sb trk">Tracked &middot; {{ P.trk.n }} pitch{{ 'es' if P.trk.n != 1 }}{% if P.trk.dates %}, {{ P.trk.dates|length }} date{{ 's' if P.trk.dates|length != 1 }}{% endif %}</span>{% endif %}</div>
+  </div>
+  <button type="button" class="pf-x" data-close aria-label="Close">&times;</button>
+</div>
+{% if P.summary %}<p class="pf-sum">{{ P.summary }}</p>{% endif %}
+
+<div class="pf-3">
+  {% for key, cls, head, empty in [('strengths', 'g', 'Strengths', 'No standout threat: around average for these opponents.' if P.lines else 'Nothing that stands out yet.'), ('weaknesses', 'b', 'How to attack him' if P.kind == 'h' else 'How to hit him', 'No clear hole: around average for these opponents.' if P.lines else 'No clear hole yet.'), ('tendencies', 's', 'Tendencies', 'No habits that stand out yet.')] %}
+  <div class="pf-c"><h4 class="{{ cls }}">{{ head }}</h4>
+    {% for lab, txt, src in P[key] %}<div class="pf-r"><b>{{ lab }}</b> <span class="sx {{ src }}" title="{{ 'From the box scores' if src == 'box' else 'From pitches tracked against you' }}">{{ 'Box' if src == 'box' else 'Tracked' }}</span><div>{{ txt }}</div></div>{% else %}<p class="none">{{ empty }}</p>{% endfor %}</div>
+  {% endfor %}
+</div>
+
+{% if P.lines %}<h5>Season lines <span>his school&rsquo;s stat sheet</span></h5>
+<div class="pf-l">{% for l in P.lines %}<div><b>{{ l.year }}</b><span class="v">{{ l.slash }}</span><small>{{ l.bits|join(' · ') }}</small></div>{% endfor %}
+{% if P.rec and (P.rec.PA or P.rec.outs) %}<div><b>Lately</b><span class="v">{% if P.kind == 'h' %}{{ ('%.3f'|format(P.rec.AVG)).replace('0.', '.', 1) if P.rec.AVG is not none }}/{{ ('%.3f'|format(P.rec.OBP)).replace('0.', '.', 1) if P.rec.OBP is not none }}/{{ ('%.3f'|format(P.rec.SLG)).replace('0.', '.', 1) if P.rec.SLG is not none }}{% else %}{{ P.rec.IPs }} IP, {{ P.rec.ER }} ER{% endif %}</span><small>{% if P.kind == 'h' %}{{ P.rec.PA }} PA in the last {{ R.trend.days if R.trend else '' }} days{% else %}his last two outings{% endif %}{% if P.form %} &middot; {{ P.form }}{% endif %}</small></div>{% endif %}
+{% if P.vs %}<div><b>vs {{ us }} &middot; {{ P.vs.years[0] }}{% if P.vs.years|length > 1 %}&ndash;{{ P.vs.years[-1] }}{% endif %}</b><span class="v">{% if P.kind == 'h' %}{{ P.vs.H }}-for-{{ P.vs.AB }}{% else %}{{ (P.vs.IP // 3) ~ '.' ~ (P.vs.IP % 3) }} IP, {{ P.vs.ER }} ER{% endif %}</span><small>{{ P.vs.G }} game{{ 's' if P.vs.G != 1 }}{% if P.kind == 'p' and P.vs.GS %} ({{ P.vs.GS }} start{{ 's' if P.vs.GS != 1 }}){% endif %}{% for v in ([(P.vs.HR ~ ' HR') if P.vs.HR else '', (P.vs.BB ~ ' BB') if P.vs.BB else '', (P.vs.SO ~ ' K') if P.vs.SO else ''] if P.kind == 'h' else [(P.vs.H ~ ' H') if P.vs.H else '', (P.vs.SO ~ ' K') if P.vs.SO else '', (P.vs.BB ~ ' BB') if P.vs.BB else ''])|select %} &middot; {{ v }}{% endfor %}</small></div>{% endif %}
+</div>{% endif %}
+
+{% if P.kind == 'h' and P.spray %}<h5>Where he hits it <span>box-score play-by-play</span></h5>
+<div class="pf-z"><div class="pf-zc">{{ P.zone|safe }}</div><p>{{ P.spray }}</p></div>{% endif %}
+
+{% if P.trk %}<h5>Tracked against {{ us }} <span>{% if P.trk.dates %}{{ P.trk.dates[0][5:].replace('-', '/') }}{% if P.trk.dates|length > 1 %}&ndash;{{ P.trk.dates[-1][5:].replace('-', '/') }}/{{ P.trk.dates[-1][2:4] }}{% else %}/{{ P.trk.dates[0][2:4] }}{% endif %}{% endif %}{% if P.trk.small %} &middot; small sample{% endif %}</span></h5>
+{% if P.trk.tiles %}<div class="pf-t">{% for lab, v, sub in P.trk.tiles %}<div><small>{{ lab }}</small><b>{{ v }}</b><i>{{ sub }}</i></div>{% endfor %}</div>{% endif %}
+{% if P.kind == 'h' and P.trk.line %}<p class="pf-note">{{ P.trk.line }} in the tracked games.</p>{% endif %}
+{% if P.kind == 'p' and P.trk.arsenal %}<div class="tw"><table class="pf-a"><thead><tr><th class="l">Pitch</th><th>Usage</th><th>Velo</th><th>Top</th><th>Whiff</th><th>Zone</th></tr></thead><tbody>
+{% for a in P.trk.arsenal %}<tr><td class="l"><i style="background:{{ a.color }}"></i>{{ a.type }}</td><td>{{ '%.0f%%'|format(a.usage) if a.usage is not none else '–' }}</td><td>{{ '%.1f'|format(a.velo) if a.velo else '–' }}</td><td>{{ '%.1f'|format(a.top) if a.top else '–' }}</td><td>{{ '%.0f%%'|format(a.whiff) if a.whiff is not none else '–' }}</td><td>{{ '%.0f%%'|format(a.zone) if a.zone is not none else '–' }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endif %}
+
+<div class="pf-f">{% if P.trk and P.trk.url %}<a href="{{ P.trk.url }}">Full tracked report &rarr;</a>{% endif %}{% if row_url %}<a href="{{ row_url }}" data-close>His row on the {{ 'Hitting' if P.kind == 'h' else 'Pitching' }} tab</a>{% endif %}</div>
+<p class="pf-note">Strengths are what make him dangerous to {{ us }}; the middle column is what {{ us }} can use. <span class="sx box">Box</span> reads come from {{ R.label }}&rsquo;s box scores and stat sheets, <span class="sx trk">Tracked</span> from pitches your TrackMan caught when he faced {{ us }}{% if P.trk and P.trk.small %}: under 40 pitches, so treat those as a first look{% endif %}. Every game you play against him adds to both.</p>
+</div>
