@@ -2,7 +2,8 @@
 stat sheets, plus the program's own box scores). Letter grades from percentiles, a one-line label, strength and concern chips,
 returning production and short written reads. Built from the sources each time; nothing stored.
 
-Preview (Dec 2026): rendered at /team/<program>/identity for a program with box scores in data/sources.json."""
+Shown at the top of Season Stats (the program's own season, from its box scores: `build`) and on an opponent's season report
+Overview tab (from the school's stat sheet: `for_opponent`, written as how to beat them)."""
 import boxscores
 import oppscout
 
@@ -62,21 +63,29 @@ def _own_totals(games):
     return {'bat': {'team': us, 'opp': opp}, 'pit': {'team': pit}, 'fld': {'team': {'PO': us['PO'], 'A': us['A'], 'E': e}}}
 
 
+def _opp_rates(d, y):
+    """Rates for one opponent season from its stat sheet, or None without team totals."""
+    S = (d.get('seasons') or {}).get(str(y)) or {}
+    T = S.get('totals') or {}
+    if not ((T.get('bat') or {}).get('team') and (T.get('pit') or {}).get('team')):
+        return None
+    g = oppscout._n(T['bat']['team'], 'GP') or len(S.get('games') or []) or 1
+    depth = sum(1 for r in S.get('pit') or [] if oppscout._outs(r.get('IP')) >= 60 and 'total' not in (r.get('name') or '').lower())
+    return _rates({'bat': T['bat'], 'pit': T['pit'], 'fld': T.get('fld') or {'team': {}}}, oppscout.env(int(y)), depth, g)
+
+
 def _pool(level, skip=None):
-    """[(team, year, rates)] for every opponent season at this level."""
+    """[(team, year, rates)] for every opponent season at this level, leaving out `skip` (team, year): the season being graded."""
     out = []
     for k, d in oppscout._load_all().items():
-        if d.get('level') != level or k == skip:
+        if d.get('level') != level:
             continue
-        for y, S in (d.get('seasons') or {}).items():
-            T = S.get('totals') or {}
-            if not ((T.get('bat') or {}).get('team') and (T.get('pit') or {}).get('team')):
+        for y in d.get('seasons') or {}:
+            if (k, int(y)) == skip:
                 continue
-            E = oppscout.env(int(y))
-            g = oppscout._n(T['bat']['team'], 'GP') or len(S.get('games') or []) or 1
-            depth = sum(1 for r in S.get('pit') or [] if oppscout._outs(r.get('IP')) >= 60 and 'total' not in (r.get('name') or '').lower())
-            T = {'bat': T['bat'], 'pit': T['pit'], 'fld': T.get('fld') or {'team': {}}}
-            out.append((k, int(y), _rates(T, E, depth, g)))
+            r = _opp_rates(d, y)
+            if r:
+                out.append((k, int(y), r))
     return out
 
 
@@ -89,20 +98,38 @@ def _pct(v, arr, sign):
     return 100 * (below + .5 * same) / len(arr)
 
 
-def _join(names):
-    return ', '.join(names[:-1]) + ' and ' + names[-1] if len(names) > 1 else (names[0] if names else '')
+# What each category says, three ways: our own season (worked / focus / next step) and an opponent's (dangerous / attack them)
+WORKED = {'ops': 'The lineup scored: a {txt} OPS, better than most {level} teams we hold.', 'iso': 'Real extra-base damage up and down the order.',
+          'k': 'Hitters put the ball in play and made defenses work.', 'bb': 'At-bats were disciplined: walks kept innings alive.',
+          'sb_g': 'The run game was a weapon, taking bases on the way to runs.', 'era': 'The staff kept games close and gave the lineup a chance most nights.',
+          'pk': 'The staff missed bats and finished hitters.', 'pbb': 'Pitchers threw strikes and rarely gave away free bases.',
+          'depth': 'Innings were spread across a deep group of arms.', 'fld': 'The defense was clean and made the routine plays.'}
+FOCUS = {'ops': 'Run scoring sat near the bottom of the group: the lineup needs more traffic and more damage.',
+         'iso': 'Little extra-base power, so innings needed three or four hits to score.',
+         'k': 'Too many strikeouts: at-bats ended without putting pressure on the defense.', 'bb': 'Few walks: the lineup let pitchers work ahead.',
+         'sb_g': 'Little pressure on the bases.', 'era': 'Runs came too easily against the staff.',
+         'pk': 'The staff pitched to contact without the stuff to miss bats.', 'pbb': 'Walks gave opponents free baserunners.',
+         'depth': 'Too few arms carried real innings.', 'fld': 'Errors gave away extra outs.'}
+NEXT = {'ops': 'Build a lineup that creates traffic: on-base first, then damage.', 'iso': 'Add a bat or two who can change a game with one swing.',
+        'k': 'Make contact a priority in two-strike at-bats and in the lineup you pick.', 'bb': 'Work counts: make pitchers come into the zone.',
+        'sb_g': 'Add speed and use it: steals and first-to-third turn singles into runs.', 'era': 'Settle the weekend rotation first, then the late innings.',
+        'pk': 'Find a putaway pitch for the top arms.', 'pbb': 'Get ahead: first-pitch strikes and fewer three-ball counts.',
+        'depth': 'Develop two or three more arms who can carry innings.', 'fld': 'Tighten the infield: routine plays decide close games.'}
+DANGER = {'ops': 'A lineup that scores: a {txt} OPS, near the top of the {level} teams we hold.', 'iso': 'Power through the order: mistakes in the zone leave the yard.',
+          'k': 'Hard to strike out: they put the ball in play and make your defense work.', 'bb': 'Patient hitters: fall behind and they take the walk.',
+          'sb_g': 'They run: expect steal attempts and first-to-third pressure.', 'era': 'A staff that keeps games low: runs will be scarce.',
+          'pk': 'Arms that miss bats: expect strikeouts, so value contact.', 'pbb': "Strike throwers: they won't walk you into innings.",
+          'depth': 'A deep staff with plenty of arms to cover a weekend.', 'fld': 'A clean defense that makes the routine plays.'}
+ATTACK = {'ops': "The lineup doesn't score much: pitch to contact and trust your defense.", 'iso': "Little power: attack the zone; singles alone won't beat you.",
+          'k': 'They strike out: expand the zone with two strikes.', 'bb': 'They rarely walk: get ahead and make them chase.',
+          'sb_g': "They don't run much: focus on the hitter, not the runner.", 'era': 'Runs come against this staff: be aggressive early in counts.',
+          'pk': "The staff doesn't miss bats: put the ball in play.", 'pbb': 'They walk hitters: take pitches and make them throw strikes.',
+          'depth': 'A thin staff: work counts early to get into the bullpen.', 'fld': 'An error-prone defense: put the ball in play and run hard.'}
 
 
-def build(program, year):
-    src = boxscores.PROGRAMS.get(program) or {}
-    level = src.get('level') or 'D1'
-    games = _spring(program, year)
-    if not games:
-        return None
-    L = boxscores.season_lines(program, year) or {'bat': [], 'pit': []}
-    depth = sum(1 for x in L['pit'] if (x.get('IP') or 0) >= 60)
-    me = _rates(_own_totals(games), oppscout.env(year), depth, len(games))
-    pool = _pool(level)
+def _grade(me, level, skip=None):
+    """Percentiles, grades, the label and the stat chips for one season's rates against the level's pool."""
+    pool = _pool(level, skip)
     cats = []
     for lab, key, sign, f, what in CATS:
         arr = [r[key] for _, _, r in pool if r[key] is not None]
@@ -115,87 +142,82 @@ def build(program, year):
     side = lambda xs: sum(c['pct'] for c in xs) / len(xs) if xs else None
     oh, op = side(hit), side(pit)
     overall = (oh + op) / 2 if oh is not None and op is not None else None
-
     bh, bp = max(hit, key=lambda c: c['pct'], default=None), max(pit, key=lambda c: c['pct'], default=None)
     parts = [NAMES[c['key']] for c in (bh, bp) if c and c['pct'] >= 60]
-    if len(parts) == 2:
-        label = f"{parts[0]}, {parts[1]}"
-    elif parts:
-        label = parts[0][:1].upper() + parts[0][1:]
-    else:
-        label = 'Searching for an identity'
-
-    # who is likely back: no 2027 roster yet, so everyone but seniors and grad students (the next roster replaces this guess)
-    cls = {}
-    for r in oppscout._load_all().get(program, {}).get('current_roster', {}).get('players') or []:
-        cls[boxscores.player_id(r['name'])] = r.get('cls') or ''
-    roster = boxscores.roster(program)
-    for pid, v in (roster or {}).items():
-        c = (v.get('years') or {}).get(str(year), {}).get('cls')
-        if c:
-            cls.setdefault(pid, c)
-    gone = lambda pid: (cls.get(pid) or '').lower().lstrip('r-').rstrip('.').startswith(GONE_CLS)
-    pa = sum(x['PA'] for x in L['bat']) or 1
-    ip = sum(x['IP'] for x in L['pit']) or 1
-    back_b = sorted((x for x in L['bat'] if not gone(x['id'])), key=lambda x: -x['PA'])
-    back_p = sorted((x for x in L['pit'] if not gone(x['id'])), key=lambda x: -x['IP'])
-    gone_b = sorted((x for x in L['bat'] if gone(x['id'])), key=lambda x: -x['PA'])
-    gone_p = sorted((x for x in L['pit'] if gone(x['id'])), key=lambda x: -x['IP'])
-    ret = {'pa': sum(x['PA'] for x in back_b) / pa, 'ip': sum(x['IP'] for x in back_p) / ip,
-           'hr': sum(x.get('HR') or 0 for x in back_b), 'hr_all': sum(x.get('HR') or 0 for x in L['bat']),
-           'bats': [x['name'] for x in back_b[:3]], 'arms': [x['name'] for x in back_p[:3]],
-           'lost_b': [x['name'] for x in gone_b[:3]], 'lost_p': [x['name'] for x in gone_p[:3]], 'known': bool(cls)}
-
+    label = f'{parts[0]}, {parts[1]}' if len(parts) == 2 else (parts[0][:1].upper() + parts[0][1:] if parts else 'No clear strength yet')
     chips = [(c['label'], 'up') for c in sorted(C.values(), key=lambda c: -c['pct']) if c['pct'] >= 75][:4]
     chips += [(c['label'], 'dn') for c in sorted(C.values(), key=lambda c: c['pct']) if c['pct'] <= 25][:3]
-    if ret['pa'] < .5:
-        chips.append(('Lineup spots open', 'dn'))
-    if ret['ip'] < .5:
-        chips.append(('Innings to replace', 'dn'))
+    g_ = lambda v: grade(v) if v is not None else '–'
+    return {'level': level, 'n_pool': len(pool), 'n_teams': len({k for k, _, _ in pool}), 'years': sorted({y for _, y, _ in pool}),
+            'cats': cats, 'C': C, 'overall': overall, 'grade': g_(overall), 'off_g': g_(oh), 'pit_g': g_(op), 'label_txt': label, 'chips': chips}
 
-    worked, focus, nxt = [], [], []
-    team = src.get('label') or program
-    W_ = {'ops': f"The lineup scored: a {C['ops']['txt'] if 'ops' in C else ''} OPS, better than most {level} teams we track.",
-          'iso': 'Real extra-base damage up and down the order.', 'k': 'Hitters put the ball in play and made defenses work.',
-          'bb': 'At-bats were disciplined: walks kept innings alive.', 'sb_g': 'The run game was a weapon, taking bases on the way to runs.',
-          'era': 'The staff kept games close and gave the lineup a chance most nights.', 'pk': 'The staff missed bats and finished hitters.',
-          'pbb': 'Pitchers threw strikes and rarely gave away free bases.', 'depth': 'Innings were spread across a deep group of arms.',
-          'fld': 'The defense was clean and made the routine plays.'}
-    F_ = {'ops': 'Run scoring sat near the bottom of the group: the lineup needs more traffic and more damage.',
-          'iso': 'Little extra-base power, so innings needed three or four hits to score.',
-          'k': 'Too many strikeouts: at-bats ended without putting pressure on the defense.',
-          'bb': 'Few walks: the lineup let pitchers work ahead.', 'sb_g': 'Little pressure on the bases.',
-          'era': 'Runs came too easily against the staff.', 'pk': 'The staff pitched to contact without the stuff to miss bats.',
-          'pbb': 'Walks gave opponents free baserunners.', 'depth': 'Too few arms carried real innings.',
-          'fld': 'Errors gave away extra outs.'}
-    N_ = {'ops': 'Build a lineup that creates traffic: on-base first, then damage.', 'iso': 'Add a bat or two who can change a game with one swing.',
-          'k': 'Make contact a priority in two-strike at-bats and in the lineup you pick.', 'bb': 'Work counts: make pitchers come into the zone.',
-          'sb_g': 'Add speed and use it: steals and first-to-third turn singles into runs.',
-          'era': 'Settle the weekend rotation first, then the late innings.', 'pk': 'Find a putaway pitch for the top arms.',
-          'pbb': 'Get ahead: first-pitch strikes and fewer three-ball counts.', 'depth': 'Develop two or three more arms who can carry innings.',
-          'fld': 'Tighten the infield: routine plays decide close games.'}
-    for c in sorted(C.values(), key=lambda c: -c['pct']):
-        if c['pct'] >= 60 and len(worked) < 4:
-            worked.append(W_[c['key']])
-    for c in sorted(C.values(), key=lambda c: c['pct']):
-        if c['pct'] <= 35 and len(focus) < 4:
-            focus.append(F_[c['key']])
-            if len(nxt) < 3:
-                nxt.append(N_[c['key']])
-    if ret['pa'] < .6:
-        focus.append(f"{100 * ret['pa']:.0f}% of last spring's plate appearances are likely back, so lineup spots are open.")
-    if ret['ip'] < .6:
-        focus.append(f"{100 * ret['ip']:.0f}% of last spring's innings are likely back: the mound has the most to replace.")
 
-    rs, ra, g = me['rs'], me['ra'], me['g']
-    p = oppscout._pythag(rs, ra, g)
-    w = sum(1 for gm in games if gm['us'] > gm['them'])
-    l = sum(1 for gm in games if gm['us'] < gm['them'])
-    return {'program': program, 'label': team, 'year': year, 'level': level, 'n_pool': len(pool),
-            'n_teams': len({k for k, _, _ in pool}), 'years': sorted({y for _, y, _ in pool}),
-            'overall': overall, 'grade': grade(overall) if overall is not None else '–', 'off': oh, 'off_g': grade(oh) if oh is not None else '–',
-            'pit': op, 'pit_g': grade(op) if op is not None else '–', 'label_txt': label, 'chips': chips, 'cats': cats,
-            'ret': ret, 'worked': worked, 'focus': focus, 'next': nxt,
-            'rec': (w, l), 'rd': rs - ra, 'rs': rs, 'ra': ra, 'xw': round(p * (w + l)) if p else None, 'g': g, 'me': me,
-            'snap': [('OPS', C['ops']['txt'] if 'ops' in C else '–'), ('AVG/OBP/SLG', '/'.join(oppscout._fmt(me[k], 'f3') for k in ('avg', 'obp', 'slg'))),
-                     ('HR', me['hr']), ('SB', me['sb']), ('ERA', C['era']['txt'] if 'era' in C else '–'), ('WHIP', oppscout._fmt(me['whip'], 'f2'))]}
+def _reads(I, good, n_good=4, n_bad=4):
+    C = I['C']
+    fmt = lambda t, c: t.format(txt=c['txt'], level=I['level'])
+    hi = [fmt(good[c['key']], c) for c in sorted(C.values(), key=lambda c: -c['pct']) if c['pct'] >= 60][:n_good]
+    lo = [c for c in sorted(C.values(), key=lambda c: c['pct']) if c['pct'] <= 35][:n_bad]
+    return hi, lo
+
+
+MIN_GAMES = 10
+
+
+def build(program, year, today=None):
+    """The program's own season from its box scores, or None before it has MIN_GAMES spring games."""
+    import datetime
+    level = (boxscores.PROGRAMS.get(program) or {}).get('level') or 'D1'
+    games = _spring(program, year)
+    if len(games) < MIN_GAMES:
+        return None
+    L = boxscores.season_lines(program, year) or {'bat': [], 'pit': []}
+    me = _rates(_own_totals(games), oppscout.env(year), sum(1 for x in L['pit'] if (x.get('IP') or 0) >= 60), len(games))
+    I = _grade(me, level)
+    I.update(mode='own', year=year, g=len(games))
+    hi, lo = _reads(I, WORKED)
+    I['worked'], I['focus'], I['next'] = hi, [FOCUS[c['key']] for c in lo], [NEXT[c['key']] for c in lo[:3]]
+
+    # returning production once the spring is over: no next roster yet, so seniors and grad students count as leaving
+    I['ret'] = None
+    if (today or datetime.date.today()).isoformat() > f'{year}-06-30':
+        cls = {pid: ((v.get('years') or {}).get(str(year)) or {}).get('cls') or '' for pid, v in (boxscores.roster(program) or {}).items()}
+        gone = lambda pid: cls.get(pid, '').lower().replace('r-', '').startswith(GONE_CLS)
+        I['ret'] = _ret([(x['name'], x['PA'], x.get('HR') or 0, gone(x['id'])) for x in L['bat']],
+                        [(x['name'], x['IP'], 0, gone(x['id'])) for x in L['pit']])
+        I['ret']['note'] = (f"The {year + 1} roster isn't posted yet, so seniors and graduate students count as leaving and everyone else "
+                            "as back. Transfers and draft picks change this once the new roster is up.")
+        if I['ret']['pa'] < .6:
+            I['focus'].append(f"{100 * I['ret']['pa']:.0f}% of last spring's plate appearances are likely back, so lineup spots are open.")
+        if I['ret']['ip'] < .6:
+            I['focus'].append(f"{100 * I['ret']['ip']:.0f}% of last spring's innings are likely back: the mound has the most to replace.")
+    return I
+
+
+def _ret(bat, pit):
+    """bat / pit: [(name, PA or outs, HR, leaving)] -> shares back, top names back and leaving."""
+    pa, ip = sum(x[1] for x in bat) or 1, sum(x[1] for x in pit) or 1
+    top = lambda xs, gone: [x[0] for x in sorted(xs, key=lambda x: -x[1]) if x[3] == gone][:3]
+    return {'pa': sum(x[1] for x in bat if not x[3]) / pa, 'ip': sum(x[1] for x in pit if not x[3]) / ip,
+            'hr': sum(x[2] for x in bat if not x[3]), 'hr_all': sum(x[2] for x in bat),
+            'bats': top(bat, False), 'arms': top(pit, False), 'lost_b': top(bat, True), 'lost_p': top(pit, True)}
+
+
+def for_opponent(R):
+    """An opponent's season (the season report's year) from its stat sheet, written as how to beat them."""
+    d = oppscout._load_all().get(R['team']) or {}
+    me = _opp_rates(d, R['year'])
+    if not me or me['g'] < MIN_GAMES:
+        return None
+    I = _grade(me, R.get('level') or d.get('level') or 'D1', skip=(R['team'], R['year']))
+    I.update(mode='opp', year=R['year'], g=me['g'])
+    hi, lo = _reads(I, DANGER)
+    I['worked'], I['focus'], I['next'] = hi, [ATTACK[c['key']] for c in lo], []
+    out = lambda x: x.get('status') in ('gone', 'likely gone')
+    I['ret'] = _ret([(x['name'], x.get('PA') or 0, x.get('HR') or 0, out(x)) for x in R['hitters']],
+                    [(x['name'], x.get('outs') or 0, 0, out(x)) for x in R['pitchers']])
+    I['ret']['note'] = 'Back and leaving follow the Roster tab.'
+    if I['ret']['pa'] < .5:
+        I['chips'].append(('Lineup turned over', 'dn'))
+    if I['ret']['ip'] < .5:
+        I['chips'].append(('New arms on the mound', 'dn'))
+    return I

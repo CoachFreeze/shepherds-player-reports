@@ -2140,8 +2140,14 @@ def team_box_stats(program):
         minpa = max(1, int(request.args.get('min') or 0))
     except ValueError:
         minpa = 1
+    import identity
+    try:
+        I = identity.build(program, year)
+    except Exception:
+        app.logger.exception('team identity')
+        I = None
     return render_template('box_stats.html', program=program, team_label=store.program_label(program), year=year, years=ys, view=view, L=L,
-                           games=games, rd=rd, level=_bx.level(program), minpa=minpa, bio=_bx.bio)
+                           games=games, rd=rd, level=_bx.level(program), minpa=minpa, bio=_bx.bio, I=I)
 
 
 @app.route('/team/<program>/stats/player/<pid>')
@@ -2472,24 +2478,6 @@ def team_armcare_confirm(program):
 
 
 
-@app.route('/team/<program>/identity')
-@login_required
-def team_identity(program):
-    """Preview (Dec 2026): the program's season graded against the opponents' team-seasons we hold (identity.py)."""
-    _team_ok(program)
-    import identity
-    g.theme_program = program
-    try:
-        y = int(request.args.get('y') or 0)
-    except ValueError:
-        abort(404)
-    yr = _dt_mod.date.today().year                     # the spring in progress, else the last one played
-    I = identity.build(program, y) if y else (identity.build(program, yr) or identity.build(program, yr - 1))
-    if not I:
-        abort(404)
-    return render_template('team_identity.html', program=program, team_label=store.program_label(program), I=I)
-
-
 @app.route('/team/<program>/catchers')
 @login_required
 def team_catchers(program):
@@ -2804,6 +2792,11 @@ def team_scouting_season(program, team, tab='overview'):
     can_call = not (is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS)
     ctx = {}
     if tab == 'overview':
+        import identity
+        try:
+            ctx['I'] = identity.for_opponent(R)
+        except Exception:
+            app.logger.exception('team identity')
         import umpire
         ump_series = umpire.series(program, team, R['upcoming']) if (R['upcoming'] and not is_player() and plans.allowed(program, 'games')) else None
         ctx.update(ump_series=ump_series, ump_names=(umpire.names(program) if ump_series is not None else []), ump_msg=request.args.get('ump_msg'))
