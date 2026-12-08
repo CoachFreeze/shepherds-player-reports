@@ -1394,7 +1394,7 @@ h1{margin:0 0 6px;font-size:22px}p{color:#5b6b75;margin:6px 0 14px}.r{display:fl
 button{background:var(--accent,#5c97a8);color:var(--on-accent,#fff);border:0;border-radius:999px;padding:9px 18px;font:700 14px 'Barlow',sans-serif;cursor:pointer}.ok{background:#e6f4ea;border-radius:8px;padding:8px 12px}@media (max-width:700px){.c{margin:16px}}</style></head><body>
 {% set hero_title, hero_sub, hero_w = 'Seasons', 'Where one season ends and the next begins.', '1000px' %}{% include '_page_hero.html' %}<div style="max-width:1000px;margin:0 auto;padding:0 16px"><div class="c">
 {% if msg %}<div class="ok">{{ msg }}</div>{% endif %}
-<p>Each start date begins a new season. Team pages (Team Home, Schedule, Hitters, Pitchers, Scouting) show the current season; everything before it is archived, still one click away in the season picker. Player profiles always keep every season together and can be switched year to year. Leave a row blank to remove it. Nothing is deleted or moved.</p>
+<p>Each start date begins a new season. Team pages (Team Home, Schedule, Hitters, Pitchers, Scouting) show the current season; everything before it is archived, still one click away in the season picker. Player profiles open on the current season, with each earlier season (such as fall) one click away in their date bar. Leave a row blank to remove it. Nothing is deleted or moved.</p>
 <p><b>Starts before the first date:</b> {{ first }}</p>
 <form method="post">{% for b in rows %}<div class="r"><input type="date" name="start" value="{{ b.start }}"><input type="text" name="label" value="{{ b.label }}" maxlength="40" placeholder="Label"></div>{% endfor %}
 {% for i in range(2) %}<div class="r"><input type="date" name="start"><input type="text" name="label" maxlength="40" placeholder="Label (e.g. Fall 2027)"></div>{% endfor %}
@@ -1623,8 +1623,12 @@ def brand_logo(fname):
     return send_file(path, mimetype='image/png', max_age=86400)
 
 
-def _date_range(dates, extra=None, empty=False, program=None):
-    """Model for templates/_daterange.html from ?frm= / ?to= (ISO dates) and the list of dates the player has data for."""
+def _date_range(dates, extra=None, empty=False, program=None, season_default=True):
+    """Model for templates/_daterange.html from ?frm= / ?to= (ISO dates) and the list of dates the player has data for.
+    Once a program has a second season, the bar offers one preset per season the player has data in (no 'All': programs care
+    about spring, and fall stays one click away), and with no range asked for, the page opens on the season picked in the team
+    season picker (default: the current one) or, if he has no data there, his latest season. season_default=False keeps
+    everything together (opponents' tracked profiles: scouting history across seasons)."""
     import datetime as _dt
     from urllib.parse import urlencode
     def _iso(v):
@@ -1648,7 +1652,12 @@ def _date_range(dates, extra=None, empty=False, program=None):
     presets = [('All', None, None), ('Last 7 days', (today - _dt.timedelta(days=7)).isoformat(), None), ('Last 30 days', (today - _dt.timedelta(days=30)).isoformat(), None)]
     import season as _season
     sp = _season.presets_for(program, ds) if program else []
-    if sp:
+    if sp and season_default:
+        presets = sp + presets[1:]     # one preset per season the player has data in, then the last 7 / 30 days
+        if not (request.args.get('frm') or request.args.get('to')):
+            sel = _season.selected(program)
+            _lab, frm, to = next((x for x in sp if x[1] == sel['start']), sp[-1])
+    elif sp:
         presets += sp           # one preset per season the player has data in, so growth can be compared year to year
     elif ds:
         yr = ds[-1][:4]
@@ -1768,6 +1777,7 @@ def public_share(token):
         h = hitting.hitter_profile(s['ref'], include_demo=False, vs=request.args.get('vs', 'all'), frm=_d['frm'], to=_d['to'])
         if not h or h['demo'] or h.get('opp_slug'):
             abort(404)
+        h = _hitter_season_default(h, s['ref'], include_demo=False, vs=request.args.get('vs', 'all'))
         resp = make_response(_hitter_render(s['ref'], h, public=True, token=token))
     resp.headers['X-Robots-Tag'] = 'noindex, nofollow, noarchive'
     resp.headers['Cache-Control'] = 'private, no-store'
@@ -3511,7 +3521,18 @@ def beta_hitter(key):
     g.theme_program = h['program']
     if h.get('opp_slug'):
         return _scout_hitter_page(key, h)
+    h = _hitter_season_default(h, key, side=request.args.get('side', 'all'), vs=request.args.get('vs', 'all'))
     return _hitter_render(key, h)
+
+
+def _hitter_season_default(h, key, **kw):
+    """With no date range asked for, rebuild one of our hitters' profiles on his default season (see _date_range)."""
+    if request.args.get('frm') or request.args.get('to'):
+        return h
+    d = _date_range(h['dates'], program=h['program'])
+    if not (d['frm'] or d['to']):
+        return h
+    return hitting.hitter_profile(key, frm=d['frm'], to=d['to'], **kw) or h
 
 
 def _spring_war(program, side, key):

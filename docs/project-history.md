@@ -204,6 +204,11 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   the season report's Overview tab for an opponent (`for_opponent`, from its stat sheet; what makes them dangerous, where to attack
   them; returning production from the Roster tab's statuses). `boxscores.save_season` now keeps only the season's own spring
   games (January through June; fall never counts) and skips a season with none: Long Beach State's 2027 page had served five May 2026 games.
+- **Profiles default to the season (Dec 2026).** Once a program has a second season (`season.py`; default start every January 1), a
+  pitcher or hitter profile with no date range asked for opens on the season picked in the team season picker (default: the current
+  one), or the player's latest season if he has no data there. The date bar offers one button per season he has data in, then the
+  last 7 / 30 days; "All" is gone, because programs care about spring and fall stays one click away. Opponents' tracked profiles
+  keep every season together.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
