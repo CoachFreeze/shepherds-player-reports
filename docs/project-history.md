@@ -202,8 +202,8 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   Top of Season Stats for the program's own season (`build`, from its box scores, 10+ spring games; what worked, focus areas, next
   step; returning production once the spring is over, seniors and grad students counted as leaving until the next roster is up) and
   the season report's Overview tab for an opponent (`for_opponent`, from its stat sheet; what makes them dangerous, where to attack
-  them; returning production from the Roster tab's statuses). `boxscores.save_season` now keeps only games inside the season
-  (July of the year before through June) and skips a season with none: Long Beach State's 2027 page had served five May 2026 games.
+  them; returning production from the Roster tab's statuses). `boxscores.save_season` now keeps only the season's own spring
+  games (January through June; fall never counts) and skips a season with none: Long Beach State's 2027 page had served five May 2026 games.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
