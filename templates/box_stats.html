@@ -55,6 +55,7 @@ h2{font:700 13px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase
 {% if view in ('bat', 'pit', 'games') %}
 <div class="bar"><div class="seg yr">{% for y in years %}<a href="{{ url_for('team_box_stats', program=program, year=y, view=view) }}" class="{{ 'on' if y == year }}">{{ y }}</a>{% endfor %}</div>
   <div class="seg">{% for k, lab in [('bat', 'Hitting'), ('pit', 'Pitching'), ('games', 'Games')] %}<a href="{{ url_for('team_box_stats', program=program, year=year, view=k) }}" class="{{ 'on' if view == k }}">{{ lab }}</a>{% endfor %}</div></div>
+{% if I %}{% include '_identity.html' %}{% endif %}
 <div class="sum">
   <div class="sc2"><div class="k">{{ year }} record</div><div class="v">{{ L.record[0] }}&ndash;{{ L.record[1] }}{% if L.record[2] %}&ndash;{{ L.record[2] }}{% endif %}</div><div class="ft">{{ L.games|length }} games &middot; {{ level }}{% if L.updated %} &middot; <span title="Box scores read from {{ L.source }}">updated {{ L.updated[5:].replace('-', '/') }}</span>{% endif %}</div></div>
   <div class="sc2"><div class="k">Run differential</div><div class="v" style="color:{{ '#2e7d4f' if L.rs > L.ra else ('#b23b2e' if L.rs < L.ra else 'inherit') }}">{{ '%+d'|format(L.rs - L.ra) }}</div><div class="ft">{{ L.rs }} scored &middot; {{ L.ra }} allowed</div></div>

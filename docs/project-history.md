@@ -195,6 +195,15 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   (`_catcher_calling.html`, worded through `_opp_calling.html`): fastball/breaking/offspeed share by count band against every other
   opponent the program has tracked, leans tagged at 90% with at least 30 pitches. Shown on the tracked scouting dashboard, the season
   report's Pitching tab and, from 20 tagged pitches, each pitcher's pop-up profile. Built on each request, nothing stored.
+- **Team identity (Dec 2026).** `identity.py` grades a season in ten categories (offense, power, contact, discipline, run game,
+  run prevention, strikeouts, strike throwing, staff depth, defense) by percentile against the same-level team-seasons in
+  `data/opponents/` (leaving out the season being graded), with a label from the best hitting and pitching categories, strength and
+  concern chips, returning production and short written reads. Own wording and layout, inspired by NWBB Stats' team identity tab.
+  Top of Season Stats for the program's own season (`build`, from its box scores, 10+ spring games; what worked, focus areas, next
+  step; returning production once the spring is over, seniors and grad students counted as leaving until the next roster is up) and
+  the season report's Overview tab for an opponent (`for_opponent`, from its stat sheet; what makes them dangerous, where to attack
+  them; returning production from the Roster tab's statuses). `boxscores.save_season` now keeps only games inside the season
+  (July of the year before through June) and skips a season with none: Long Beach State's 2027 page had served five May 2026 games.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

@@ -1,0 +1,79 @@
+{# Team identity (identity.py): the season graded against the level's team-seasons we hold. Set I before including.
+   I.mode 'own' (Season Stats: what worked, focus areas, next step) or 'opp' (season report: what makes them dangerous, where to attack). #}
+{% macro idg(x, cls='') %}<span class="idn-g idn-g{{ x[:1] }} {{ cls }}">{{ x }}</span>{% endmacro %}
+{% macro idord(n) %}{{ n }}{{ 'th' if 10 < n % 100 < 14 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th') }}{% endmacro %}
+<style>
+.idn{--idl:#dde2e5;--idm:#6b7680;--ids:0 1px 3px rgba(26,31,36,.08),0 6px 18px rgba(26,31,36,.06);font-family:'Barlow',sans-serif;color:#22303a;margin:0 0 22px;}
+.idn .idn-c{background:#fff;border-radius:14px;box-shadow:var(--ids);padding:18px 20px;margin-bottom:16px;}
+.idn h3.idn-h{font:600 15px 'Oswald',sans-serif;letter-spacing:.12em;text-transform:uppercase;margin:0 0 12px;}
+.idn h3.idn-h span{font:500 13px 'Barlow',sans-serif;letter-spacing:0;text-transform:none;color:var(--idm);margin-left:8px;}
+.idn-g{display:inline-flex;align-items:center;justify-content:center;font:700 17px 'Oswald',sans-serif;border-radius:9px;min-width:40px;height:34px;padding:0 6px;}
+.idn-gA{background:#e3f3e8;color:#1d6b3a;} .idn-gB{background:#e2f0f3;color:#1f5f70;} .idn-gC{background:#fbf0d9;color:#8a5a00;} .idn-gD,.idn-gF,.idn-g–{background:#fbe4e1;color:#a2342a;}
+.idn-top{display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center;border-top:5px solid var(--accent,#5c97a8);}
+.idn-top .idn-big{font-size:38px;min-width:82px;height:82px;border-radius:16px;}
+.idn-ey{font:600 12px 'Oswald',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--idm);}
+.idn-lab{font:700 28px/1.15 'Oswald',sans-serif;margin:2px 0 4px;}
+.idn-sub{color:var(--idm);font-size:14px;margin:0 0 10px;}
+.idn-chip{display:inline-block;font:600 13px 'Barlow',sans-serif;border-radius:999px;padding:4px 11px;margin:0 6px 6px 0;}
+.idn-chip.up{background:#e3f3e8;color:#1d6b3a;} .idn-chip.dn{background:#fdf0dc;color:#8a5a00;}
+.idn-nums{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px;}
+.idn-nums small{display:block;font:600 11px 'Oswald',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--idm);}
+.idn-nums b{font:700 28px 'Oswald',sans-serif;}
+.idn-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;} .idn-2>.idn-c{margin-bottom:0;} .idn-row{margin-bottom:16px;}
+.idn-sh{font:600 13px 'Oswald',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--idm);margin:2px 0 6px;}
+.idn-cat{display:grid;grid-template-columns:46px 1fr 150px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid #eef1f2;}
+.idn-cat b{display:block;font-weight:700;font-size:15px;} .idn-cat small{color:var(--idm);font-size:13px;}
+.idn-bar{position:relative;height:9px;background:#eef1f2;border-radius:6px;} .idn-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--brand,#22303a);}
+.idn-bar i.bA{background:#3d9a5d;} .idn-bar i.bB{background:#3f8fa3;} .idn-bar i.bC{background:#d99a2b;} .idn-bar i.bD,.idn-bar i.bF{background:#c9503f;}
+.idn-cat .idn-bar:after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#9aa5ad;}
+.idn-pc{font-size:12px;color:var(--idm);text-align:right;margin-top:4px;}
+.idn ul.idn-rd{list-style:none;margin:0;padding:0;} .idn ul.idn-rd li{position:relative;padding:5px 0 5px 24px;line-height:1.45;font-size:15px;}
+.idn ul.idn-rd li:before{position:absolute;left:0;top:5px;font-weight:700;}
+.idn-ok{border-top:5px solid #3d9a5d;} .idn-ok li:before{content:'✓';color:#3d9a5d;}
+.idn-fo{border-top:5px solid #d99a2b;} .idn-fo li:before{content:'△';color:#d99a2b;font-size:13px;top:7px !important;}
+.idn-nx{border-top:5px solid var(--brand,#22303a);} .idn-nx li:before{content:'→';color:var(--brand,#22303a);}
+.idn-rp{display:grid;grid-template-columns:1fr 1fr;gap:26px;}
+.idn-rp .idn-rh{display:flex;justify-content:space-between;align-items:baseline;font:600 12px 'Oswald',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--idm);}
+.idn-rp .idn-rh b{font:700 23px 'Oswald',sans-serif;color:#22303a;letter-spacing:0;}
+.idn-rp .idn-bar{height:11px;margin:6px 0 10px;}
+.idn-rp p{margin:3px 0;font-size:14px;} .idn-rp p span{color:var(--idm);}
+.idn-note{color:var(--idm);font-size:13px;margin:10px 0 0;}
+@media (max-width:860px){.idn-top{grid-template-columns:auto 1fr;} .idn-nums{grid-column:1/-1;} .idn-2,.idn-rp{grid-template-columns:1fr;}}
+@media (max-width:520px){.idn-top{gap:14px;} .idn-top .idn-big{font-size:30px;min-width:64px;height:64px;} .idn-lab{font-size:23px;} .idn-nums{grid-template-columns:repeat(3,auto);} .idn-cat{grid-template-columns:42px 1fr 92px;}}
+</style>
+{% set own = I.mode == 'own' %}{% set who = I.who or 'they' %}
+<section class="idn" id="identity">
+<div class="idn-c idn-top">
+  {{ idg(I.grade, 'idn-big') }}
+  <div><div class="idn-ey">{{ I.year }} team identity</div><div class="idn-lab">{{ I.label_txt }}</div>
+    <p class="idn-sub">Graded against {{ I.n_pool }} {{ I.level }} team-seasons we hold ({{ I.n_teams }} teams, {{ I.years|join('–') }}){% if not own %} &middot; from their stat sheet{% endif %}</p>
+    {% for lab, t in I.chips %}<span class="idn-chip {{ t }}">{{ '✓' if t == 'up' else '△' }} {{ lab }}</span>{% endfor %}</div>
+  <div class="idn-nums">
+    <div><small>Overall</small><b>{{ I.grade }}</b></div><div><small>Offense</small><b>{{ I.off_g }}</b></div><div><small>Pitching</small><b>{{ I.pit_g }}</b></div>
+  </div>
+</div>
+
+<div class="idn-c"><h3 class="idn-h">Report card<span>each grade is the percentile among those team-seasons; the line marks the middle</span></h3>
+<div class="idn-2" style="gap:28px">{% for side, head in [(true, 'Hitting'), (false, 'Pitching & defense')] %}<div><div class="idn-sh">{{ head }}</div>
+{% for c in I.cats if c.hit == side %}<div class="idn-cat">{{ idg(c.grade) }}<div><b>{{ c.label }}</b><small>{{ c.txt }} {{ c.what }}</small></div>
+<div>{% if c.pct is not none %}<div class="idn-bar"><i class="b{{ c.grade[:1] }}" style="width:{{ [c.pct|round|int, 3]|max }}%"></i></div><div class="idn-pc">{{ idord(c.pct|round|int) }} percentile</div>{% else %}<div class="idn-pc">no data</div>{% endif %}</div></div>{% endfor %}</div>{% endfor %}</div>
+</div>
+
+<div class="idn-2 idn-row">
+<div class="idn-c idn-ok"><h3 class="idn-h">{{ 'What worked' if own else 'What makes them dangerous' }}</h3><ul class="idn-rd">{% for t in I.worked %}<li>{{ t }}</li>{% else %}<li>{{ 'Nothing graded in the top 40% of the group.' if own else 'Nothing grades in the top 40% of the group.' }}</li>{% endfor %}</ul></div>
+<div class="idn-c idn-fo"><h3 class="idn-h">{{ 'Focus areas' if own else 'Where to attack them' }}</h3><ul class="idn-rd">{% for t in I.focus %}<li>{{ t }}</li>{% else %}<li>{{ 'Nothing graded in the bottom third of the group.' if own else 'No clear soft spot: nothing grades in the bottom third.' }}</li>{% endfor %}</ul></div>
+</div>
+
+{% if I.ret %}<div class="idn-c"><h3 class="idn-h">Returning production<span>{{ 'last spring&rsquo;s'|safe if own else 'their ' ~ I.year }} share that is {{ 'likely ' if own }}back</span></h3>
+<div class="idn-rp">
+  <div><div class="idn-rh">Plate appearances<b>{{ (100 * I.ret.pa)|round|int }}%</b></div><div class="idn-bar"><i style="width:{{ (100 * I.ret.pa)|round|int }}%"></i></div>
+    <p><span>Back:</span> {{ I.ret.bats|join(', ') or 'none' }}</p><p><span>Leaving:</span> {{ I.ret.lost_b|join(', ') or 'none of note' }}</p>
+    <p><span>Home runs back:</span> {{ I.ret.hr }} of {{ I.ret.hr_all }}</p></div>
+  <div><div class="idn-rh">Innings<b>{{ (100 * I.ret.ip)|round|int }}%</b></div><div class="idn-bar"><i style="width:{{ (100 * I.ret.ip)|round|int }}%"></i></div>
+    <p><span>Back:</span> {{ I.ret.arms|join(', ') or 'none' }}</p><p><span>Leaving:</span> {{ I.ret.lost_p|join(', ') or 'none of note' }}</p></div>
+</div>
+{% if I.ret.note %}<p class="idn-note">{{ I.ret.note }}</p>{% endif %}
+</div>{% endif %}
+
+{% if own and I.next %}<div class="idn-c idn-nx"><h3 class="idn-h">Next step</h3><ul class="idn-rd">{% for t in I.next %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
+</section>

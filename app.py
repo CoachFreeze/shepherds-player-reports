@@ -2140,8 +2140,14 @@ def team_box_stats(program):
         minpa = max(1, int(request.args.get('min') or 0))
     except ValueError:
         minpa = 1
+    import identity
+    try:
+        I = identity.build(program, year)
+    except Exception:
+        app.logger.exception('team identity')
+        I = None
     return render_template('box_stats.html', program=program, team_label=store.program_label(program), year=year, years=ys, view=view, L=L,
-                           games=games, rd=rd, level=_bx.level(program), minpa=minpa, bio=_bx.bio)
+                           games=games, rd=rd, level=_bx.level(program), minpa=minpa, bio=_bx.bio, I=I)
 
 
 @app.route('/team/<program>/stats/player/<pid>')
@@ -2786,6 +2792,11 @@ def team_scouting_season(program, team, tab='overview'):
     can_call = not (is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS)
     ctx = {}
     if tab == 'overview':
+        import identity
+        try:
+            ctx['I'] = identity.for_opponent(R)
+        except Exception:
+            app.logger.exception('team identity')
         import umpire
         ump_series = umpire.series(program, team, R['upcoming']) if (R['upcoming'] and not is_player() and plans.allowed(program, 'games')) else None
         ctx.update(ump_series=ump_series, ump_names=(umpire.names(program) if ump_series is not None else []), ump_msg=request.args.get('ump_msg'))
