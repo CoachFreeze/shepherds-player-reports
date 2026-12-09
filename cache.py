@@ -2,12 +2,13 @@
 
 Results are kept per worker process and thrown away the moment any stored data file changes (an upload, a retag, a roster or
 bio edit...), detected from file modification times, so a page can never show numbers older than the data on disk.
-Set SHEPSAVANT_CACHE=off to switch it off entirely (every call computes fresh, exactly as before).
+Set DUGOUT_TRACER_CACHE=off to switch it off entirely (every call computes fresh, exactly as before).
 """
 import functools
 import os
 import threading
 
+import settings
 import store
 
 _LOCK = threading.Lock()
@@ -18,7 +19,7 @@ _DIRS = ('', 'outings', 'rosters', 'team', 'scouting', 'schedules')
 
 
 def enabled():
-    return (os.environ.get('SHEPSAVANT_CACHE') or '').lower() not in ('off', '0', 'false', 'no')
+    return not settings.off('CACHE')
 
 
 def data_version():

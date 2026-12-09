@@ -18,7 +18,7 @@
 </style></head><body>
 <div class="top"><a class="back" href="{{ home_url }}">&larr; Back to {{ home_label }}</a>{% include '_usermenu.html' %}</div>
 <div class="wrap"><h1>Team Roster</h1>
-  <p class="lead">Upload your roster once and keep it current. It fills in bio details for your players and tells ShepSavant which hitters are yours, since tracking files don't say what team a batter is on. Works with a PDF printed from your athletics site, an Excel file, or a CSV.</p>
+  <p class="lead">Upload your roster once and keep it current. It fills in bio details for your players and tells Dugout Tracer which hitters are yours, since tracking files don't say what team a batter is on. Works with a PDF printed from your athletics site, an Excel file, or a CSV.</p>
   {% if saved %}{% set sv = saved.split(':') %}<div class="banner ok"><b>Roster saved.</b> {{ sv[0] }} players on the roster{% if sv[1] and sv[1] != '0' %}; bio details filled in for {{ sv[1] }} already on the dashboard{% endif %}.</div>{% endif %}
   {% if error %}<div class="banner err">{{ error }}</div>{% endif %}
 
@@ -27,7 +27,7 @@
     <p class="lead">Read from <b>{{ source }}</b>: {{ preview|length }} players for <b>{{ prog_label }}</b>. Uncheck anyone who shouldn't be on it. Nothing is saved until you confirm.</p>
     <form method="post" action="{{ url_for('roster_save') }}">
       <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="program" value="{{ prog }}">
-      <div class="scroll"><table><tr><th></th><th>#</th><th>Name</th><th>Position</th><th>B/T</th><th>Ht</th><th>Wt</th><th>Class</th><th>Hometown</th><th>In ShepSavant</th></tr>
+      <div class="scroll"><table><tr><th></th><th>#</th><th>Name</th><th>Position</th><th>B/T</th><th>Ht</th><th>Wt</th><th>Class</th><th>Hometown</th><th>In Dugout Tracer</th></tr>
       {% for r in preview %}{% set p = r.p %}<tr><td><input type="checkbox" name="inc_{{ loop.index0 }}" value="1" checked></td>
         <td class="n">{{ p.number or '–' }}</td><td><b>{{ p.name }}</b></td><td>{{ p.pos_raw or '–' }}{% if p.position %}<span class="sub">{{ p.position }}</span>{% endif %}</td>
         <td class="n">{{ (p.bats or '?') ~ '/' ~ (p.throws or '?') }}</td><td class="n">{{ ("%d'%d\"" % (p.height_in // 12, p.height_in % 12)) if p.height_in else '–' }}</td><td class="n">{{ p.weight_lbs or '–' }}</td>
@@ -52,7 +52,7 @@
   {% if current %}
   <div class="card"><h2>Current roster · {{ prog_label }}</h2>
     <p class="lead">{{ current.n }} players · from {{ current.source or 'upload' }} · updated {{ current.updated }}</p>
-    <div class="scroll"><table><tr><th>#</th><th>Name</th><th>Position</th><th>B/T</th><th>Ht</th><th>Wt</th><th>Class</th><th>In ShepSavant</th></tr>
+    <div class="scroll"><table><tr><th>#</th><th>Name</th><th>Position</th><th>B/T</th><th>Ht</th><th>Wt</th><th>Class</th><th>In Dugout Tracer</th></tr>
       {% for r in current.rows %}{% set p = r.p %}<tr><td class="n">{{ p.number or '–' }}</td><td><b>{{ p.name }}</b></td><td>{{ p.pos_raw or '–' }}</td><td class="n">{{ (p.bats or '?') ~ '/' ~ (p.throws or '?') }}</td>
         <td class="n">{{ ("%d'%d\"" % (p.height_in // 12, p.height_in % 12)) if p.height_in else '–' }}</td><td class="n">{{ p.weight_lbs or '–' }}</td><td>{{ grad_label(p.class_year, school_year(current.updated)) or p.class_year or '–' }}</td>
         <td>{% if r.status == 'player' %}<span class="chip c-player">On dashboard</span>{% elif r.status == 'hitter' %}<span class="chip c-hitter">Hitter in your data</span>{% else %}<span class="chip c-new">Waiting for data</span>{% endif %}</td></tr>{% endfor %}

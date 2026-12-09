@@ -20,8 +20,8 @@
 <div class="wrap"><h1>Plans &amp; Usage</h1>
   <p class="lead">Who is using the dashboard and which plan each program is on. Usage covers the last 30 days.</p>
   {% if msg %}<div class="banner ok">{{ msg }}</div>{% endif %}
-  {% if enforcing %}<div class="banner on"><b>Plan limits are ON.</b> Programs are held to their plan. To switch off, remove the SHEPSAVANT_ENFORCE_PLANS setting in Render.</div>
-  {% else %}<div class="banner off"><b>Plan limits are OFF.</b> Every program has full access whatever plan is shown here, so nothing changes for coaches yet. To start enforcing, add the Render environment variable SHEPSAVANT_ENFORCE_PLANS = on.</div>{% endif %}
+  {% if enforcing %}<div class="banner on"><b>Plan limits are ON.</b> Programs are held to their plan. To switch off, remove the DUGOUT_TRACER_ENFORCE_PLANS setting in Render.</div>
+  {% else %}<div class="banner off"><b>Plan limits are OFF.</b> Every program has full access whatever plan is shown here, so nothing changes for coaches yet. To start enforcing, add the Render environment variable DUGOUT_TRACER_ENFORCE_PLANS = on.</div>{% endif %}
 
   <div class="card"><h2>Programs</h2><div class="scroll"><table>
     <tr><th>Program</th><th class="n">Coaches</th><th class="n">Players</th><th>Last login</th><th class="n">Active users</th><th class="n">Logins</th><th class="n">Uploads</th><th class="n">Profile views</th><th class="n">Downloads</th><th class="n">Stat edits</th></tr>

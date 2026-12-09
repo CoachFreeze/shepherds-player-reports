@@ -13,12 +13,13 @@ import re
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import github_sync
+import settings
 
 BUILD_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_DATA_DIR = os.path.join(BUILD_DIR, 'data')
-# Persistent disk: set SHEPSAVANT_DATA_DIR (e.g. /var/data) on a paid Render instance with a disk attached.
+# Persistent disk: set DUGOUT_TRACER_DATA_DIR (e.g. /var/data) on a paid Render instance with a disk attached.
 # Unset = original behaviour (data lives in the repo folder and is backed up through GitHub only).
-DATA_DIR = os.environ.get('SHEPSAVANT_DATA_DIR') or REPO_DATA_DIR
+DATA_DIR = settings.get('DATA_DIR') or REPO_DATA_DIR
 # Read from the deployed code, never from the disk: the scheduled jobs write these, and they reach the app with each deploy.
 BUILD_OWNED = {'boxscores', 'opponents', 'draft', 'onramp', 'sources.json', 'opponent_sites.json', 'backups', 'mlb_arsenals_2026.csv',
                'mlb_arsenals_history.csv', 'mlb_id_cache.json', 'mlb_reference.json', 'location_run_values.json', 'pitch_videos.json'}
@@ -52,7 +53,7 @@ def _repo_files():
 
 
 def sync_data_dir(log=print):
-    """With a persistent disk (SHEPSAVANT_DATA_DIR), brings the repo's data onto it at every start, without ever overwriting a save.
+    """With a persistent disk (DUGOUT_TRACER_DATA_DIR), brings the repo's data onto it at every start, without ever overwriting a save.
     For each file the disk remembers the last version both sides agreed on (data/.repo_sync.json on the disk):
       - missing on the disk -> copied (the first boot copies everything)
       - changed in the repo, unchanged on the disk -> the repo's version (a scheduled job's update, e.g. postseason games, or a data

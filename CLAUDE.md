@@ -1,6 +1,6 @@
-# ShepSavant: notes for Claude Code
+# Dugout Tracer: notes for Claude Code
 
-Flask + Jinja app (Baseball Savant-style player and team pages for college programs), deployed on Render from `main`, at https://dugouttracer.shepherdsbaseball.org (DEPLOY.md section 5).
+Dugout Tracer: Flask + Jinja app (player and team pages for college programs), deployed on Render from `main`, at https://dugouttracer.shepherdsbaseball.org (DEPLOY.md section 5).
 Render auto-deploys every push to `main`, so **never push straight to main**: work on a branch, push it, and let the owner merge.
 
 **Before making changes, read `docs/project-history.md` and `docs/data-sources-and-licensing.md`.**
@@ -18,7 +18,7 @@ width, and check the server log for tracebacks.
 ## Layout
 - `app.py` routes; `templates/` pages (shared hero `_page_hero.html`, top menu `_topnav.html`).
 - Data lives as files under `data/` (players, coaches, uploads) and is backed up to GitHub by `github_sync.py`.
-  On Render the app's data lives on a persistent disk (`SHEPSAVANT_DATA_DIR=/var/data`, Dec 2026). At every start
+  On Render the app's data lives on a persistent disk (`DUGOUT_TRACER_DATA_DIR=/var/data`, Dec 2026; settings are `DUGOUT_TRACER_*`, settings.py). At every start
   `store.sync_data_dir` takes a file from the repo only if the disk's copy hasn't changed since the last start, so a data fix
   committed here reaches the app unless a coach saved that same file meanwhile. Scraped data (`data/boxscores`, `data/opponents`,
   `data/onramp`, `sources.json`, `opponent_sites.json`) is read from the deployed code, never the disk. Saves still commit to
@@ -48,4 +48,5 @@ width, and check the server log for tracebacks.
 - No player photo files are stored for scraped programs: roster data is number, position, class, height, weight, B/T and the
   address of the school's own roster headshot, which pages load straight from the school's site (Dec 2026).
 - Fall games (July–December) never count toward a season record, run differential or spring stats.
+- The product is called Dugout Tracer, everywhere (owner, Dec 2026): never use its old name in the app, docs or code.
 - Keep the design consistent with the existing pages (cards, Oswald/Barlow type, team theme colors).

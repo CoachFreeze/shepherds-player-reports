@@ -29,6 +29,11 @@ point at the repo, and set:
 - **Environment variable:** `SECRET_KEY` = any long random string (Render
   can generate one for you)
 
+The app's own settings are environment variables named `DUGOUT_TRACER_<NAME>` (settings.py): `DATA_DIR`, `GITHUB_TOKEN`,
+`GITHUB_REPO`, `GITHUB_BRANCH`, `GITHUB_BACKUP`, `SITE_PUBLIC`, `CANONICAL_HOST`, `ENFORCE_PLANS`, `CACHE`, `AUTO_BACKUP` and
+`BACKUP_BRANCH`. Until Dec 2026 they had the product's old prefix; settings.py still reads that as a fallback, so rename each one in
+the service's Environment (same value, new name), then delete `LEGACY_PREFIX` from settings.py.
+
 Either way, the free plan means the app may take 30-60 seconds to "wake up"
 the first time it's opened after a period of no traffic — normal for a free
 host, not a bug.
@@ -85,7 +90,7 @@ The app lives at **https://dugouttracer.shepherdsbaseball.org** (Dec 2026), a su
   service's `....onrender.com` address. Leave the Squarespace default records alone (they run the ministry site and email).
 - The ministry site's menu links to the subdomain.
 - A visit to the old `....onrender.com` address is redirected to the same page on the subdomain (`canonical_host` in `app.py`;
-  `SHEPSAVANT_CANONICAL_HOST` changes the address, `off` stops the redirect). Coaches signed in on the old address sign in once more.
-- The marketing site (`/welcome`) is public because `SHEPSAVANT_SITE_PUBLIC=on` is set in the service's Environment; without it only
+  `DUGOUT_TRACER_CANONICAL_HOST` changes the address, `off` stops the redirect). Coaches signed in on the old address sign in once more.
+- The marketing site (`/welcome`) is public because `DUGOUT_TRACER_SITE_PUBLIC=on` is set in the service's Environment; without it only
   admins can open it and visitors land on the sign-in page.
 - Do not change `name:` in `render.yaml`: if the service is managed as a Blueprint, a new name can create a second, empty service.

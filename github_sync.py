@@ -27,11 +27,13 @@ import os
 
 import requests
 
-# SHEPSAVANT_* names win, so this app can have its own token/repo even when the same Render account
+import settings
+
+# DUGOUT_TRACER_* names win, so this app can have its own token/repo even when the same Render account
 # already uses GITHUB_TOKEN / GITHUB_REPO for something else (e.g. another project).
-GITHUB_TOKEN = os.environ.get('SHEPSAVANT_GITHUB_TOKEN') or os.environ.get('GITHUB_TOKEN')
-GITHUB_REPO = os.environ.get('SHEPSAVANT_GITHUB_REPO') or os.environ.get('GITHUB_REPO')
-GITHUB_BRANCH = os.environ.get('SHEPSAVANT_GITHUB_BRANCH') or os.environ.get('GITHUB_BRANCH', 'main')
+GITHUB_TOKEN = settings.get('GITHUB_TOKEN') or os.environ.get('GITHUB_TOKEN')
+GITHUB_REPO = settings.get('GITHUB_REPO') or os.environ.get('GITHUB_REPO')
+GITHUB_BRANCH = settings.get('GITHUB_BRANCH') or os.environ.get('GITHUB_BRANCH', 'main')
 GITHUB_DATA_PATH = 'data/players.json'  # the one file this module ever touches
 
 API_BASE = 'https://api.github.com'
@@ -58,9 +60,9 @@ def atomic_write(path, text):
 
 
 def enabled():
-    # SHEPSAVANT_GITHUB_BACKUP=off turns commits off. Keep it on with the persistent disk too: GitHub is the off-site backup, the scheduled
+    # DUGOUT_TRACER_GITHUB_BACKUP=off turns commits off. Keep it on with the persistent disk too: GitHub is the off-site backup, the scheduled
     # jobs build on what it holds, and render.yaml's build filter keeps these commits from redeploying.
-    if (os.environ.get('SHEPSAVANT_GITHUB_BACKUP') or '').lower() in ('off', '0', 'false', 'no'):
+    if settings.off('GITHUB_BACKUP'):
         return False
     return bool(GITHUB_TOKEN and GITHUB_REPO)
 
@@ -202,7 +204,7 @@ def delete_file(repo_path):
 
 
 def put_file(repo_path, content_bytes, message=None, force=False):
-    """Best-effort create/update of one file in the repo. force=True commits even when SHEPSAVANT_GITHUB_BACKUP is off (a new
+    """Best-effort create/update of one file in the repo. force=True commits even when DUGOUT_TRACER_GITHUB_BACKUP is off (a new
     program's setup request, which has to reach GitHub to start the setup workflow), and never joins a batch."""
     if not (GITHUB_TOKEN and GITHUB_REPO) if force else not enabled():
         return

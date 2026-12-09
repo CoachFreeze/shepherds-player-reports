@@ -3,7 +3,7 @@ Per-program color themes. A program's dashboard and reports pick up its school c
 
   1. a coach/admin override saved on the Team Dashboard (data/team/<program>.json -> "theme"), else
   2. colors read from the school's logo in assets/schools/ (plus the badge background when it's a color, e.g. Long Beach State's gold), else
-  3. the default ShepSavant teal.
+  3. the default Dugout Tracer teal.
 
 A theme is two picked colors (brand = dark header color, accent = buttons, links and highlights). Everything else is derived so text stays
 readable on every background: accent_ink (accent darkened for text on white), on_accent (text on an accent button), accent_dark (hover),
@@ -151,7 +151,7 @@ def _school_key(program):
 
 
 def default_pair(program):
-    """(brand, accent, source) the program would get with no override: logo colors, else the ShepSavant default."""
+    """(brand, accent, source) the program would get with no override: logo colors, else the Dugout Tracer default."""
     import pipeline
     import store
     if _school_key(program):

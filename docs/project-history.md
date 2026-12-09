@@ -1,4 +1,4 @@
-# ShepSavant: how we got here (decisions and features)
+# Dugout Tracer: how we got here (decisions and features)
 
 Built over Sept–Nov 2026 in a Claude chat, then moved to Claude Code. Read this with `CLAUDE.md` before changing anything.
 
@@ -139,7 +139,7 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   the profile edit form still take Fr/So/Jr/Sr/Gr; a typed graduation year wins. A Sr or Gr in the 2026-27 school year is 2027.
 - "Dugout Tracer" branding: the marketing pages (marketing.py) carry the full brand. Inside the app it is slow-played on purpose
   (owner's choice, Dec 2026): only a small one-color gray mark (`static/site/brand/logo_mono_nav.svg`) at the bottom of every page,
-  added by `brand_footer` in app.py. Keep it one color and quiet; the product is still called ShepSavant in the app until the owner says otherwise.
+  added by `brand_footer` in app.py. Keep it one color and quiet. Since Dec 2026 the product is called Dugout Tracer everywhere (see the rename entry below).
 - Design: every page uses the shared `_page_hero.html` and team theme colors; text and markers on charts are HTML, not
   stretched SVG text.
 - Speed (Dec 2026): Render runs one gunicorn process with 8 threads (Starter since Dec 2026, earlier Free: 512 MB either way, so a second process
@@ -155,7 +155,7 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   Ideas borrowed (not data) from nwbaseballstats.com, which keeps a portal list and manual overrides. Pitchers' hot/cold now comes from
   their last two outings (combined ERA 2.00 or better / 7.00 or worse) and an idle flag after 14 days, read from the daily stat
   snapshots; times through the order come from the program's own play-by-play against that opponent.
-- Product priorities (owner, 2026-12-04): ShepSavant aims to be excellent at four things, in this order: (1) opponent prep, a
+- Product priorities (owner, 2026-12-04): Dugout Tracer aims to be excellent at four things, in this order: (1) opponent prep, a
   coach ready for the weekend series, ending in a printable sheet; (2) player development, reports that show each player's positive
   and negative trends; (3) own-roster decisions, mainly own staff workload (goes hand in hand with 1; a lineup helper was tried and dropped); (4) reliable data from
   the athletics site with no data entry. New analytics fold into these as a line of context rather than standing alone (expected
@@ -185,7 +185,7 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   is presented as "a product of Shepherds Baseball"; see `DEPLOY.md` section 5.
 - **Plans (Dec 2026).** Three tiers, Clubhouse $795, Gameday $1,495 and Front Office $1,995 per year (after one day as a single
   "Pro" plan). What each unlocks is defined once in `plans.PLANS` and read by both the app's gates and the site's comparison table.
-  Gates only bite when `SHEPSAVANT_ENFORCE_PLANS=on`; until then every program has everything. Gated: games pages (`games`), tracked
+  Gates only bite when `DUGOUT_TRACER_ENFORCE_PLANS=on`; until then every program has everything. Gated: games pages (`games`), tracked
   scouting (`scouting`), season reports, the sheet and roster calls (`season_reports`), catchers (`catching`), Team Home's bullpen board
   (`gameday`, applied after the Team Home cache), WAR/WPA columns and coach insights (`advanced`). Self-signup trials last 14 days.
   Payment (card and invoice) is planned through Stripe once the company is formed; see `docs/pricing-research.md`.
@@ -209,6 +209,11 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   one), or the player's latest season if he has no data there. The date bar offers one button per season he has data in, then the
   last 7 / 30 days; "All" is gone, because programs care about spring and fall stays one click away. Opponents' tracked profiles
   keep every season together.
+- **One name: Dugout Tracer (Dec 2026).** The owner retired the product's old working name. Every page, message, report logo, bot
+  name (the scraper's user agent, the data commits' author) and doc now says Dugout Tracer; the old wordmark PNG is gone and reports
+  use `static/site/brand/logo_light_full.svg` (reports saved before then get it swapped in when served). Environment settings are
+  `DUGOUT_TRACER_<NAME>` through `settings.py`, which reads the old prefix as a fallback until the Render service's variables are
+  renamed (DEPLOY.md section 2). Daily backups are named `dugout-tracer-<date>.zip` and kept by date.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

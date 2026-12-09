@@ -7,6 +7,7 @@ and never touches the main branch (a commit there would redeploy the site). Ever
 import base64
 import io
 import os
+import re
 import threading
 import time
 import zipfile
@@ -14,11 +15,13 @@ import zipfile
 import requests
 
 import github_sync
+import settings
 import store
 
 BACKUP_DIR = os.path.join(store.DATA_DIR, 'backups')
-BACKUP_BRANCH = os.environ.get('SHEPSAVANT_BACKUP_BRANCH', 'data-backups')
+BACKUP_BRANCH = settings.get('BACKUP_BRANCH', 'data-backups')
 KEEP = 14
+NAME = 'dugout-tracer'                   # backups are <NAME>-<YYYY-MM-DD>.zip
 INTERVAL = 24 * 3600
 _SKIP_TOP = {'backups', '__pycache__'}
 _SKIP_PREFIX = ('mlb_',)                     # reference tables that can be rebuilt
@@ -48,9 +51,22 @@ def _zip_bytes():
     return buf.getvalue()
 
 
-def list_backups():
+def _rename_old():
+    """Backups made before the product's rename (Dec 2026) carry its old name: give them the current one, keeping the date."""
     try:
-        names = sorted((n for n in os.listdir(BACKUP_DIR) if n.endswith('.zip')), reverse=True)
+        for n in os.listdir(BACKUP_DIR):
+            m = re.fullmatch(r'([a-z-]+)-(\d{4}-\d{2}-\d{2})\.zip', n)
+            new = f'{NAME}-{m.group(2)}.zip' if m else None
+            if m and m.group(1) != NAME and not os.path.exists(os.path.join(BACKUP_DIR, new)):
+                os.replace(os.path.join(BACKUP_DIR, n), os.path.join(BACKUP_DIR, new))
+    except OSError:
+        pass
+
+
+def list_backups():
+    _rename_old()
+    try:
+        names = sorted((n for n in os.listdir(BACKUP_DIR) if n.endswith('.zip')), key=lambda n: n[-14:-4], reverse=True)   # newest date first
     except OSError:
         return []
     return [{'name': n, 'size': os.path.getsize(os.path.join(BACKUP_DIR, n)), 'mtime': int(os.path.getmtime(os.path.join(BACKUP_DIR, n)))} for n in names]
@@ -94,7 +110,7 @@ def run_backup(push=True, force_push=False):
     try:
         data = _zip_bytes()
         os.makedirs(BACKUP_DIR, exist_ok=True)
-        name = 'shepsavant-' + time.strftime('%Y-%m-%d', time.gmtime()) + '.zip'
+        name = NAME + '-' + time.strftime('%Y-%m-%d', time.gmtime()) + '.zip'
         with open(os.path.join(BACKUP_DIR, name), 'wb') as f:
             f.write(data)
         for old in list_backups()[KEEP:]:
@@ -138,7 +154,7 @@ _started = False
 def start():
     """Starts the background thread once per process."""
     global _started
-    if _started or os.environ.get('SHEPSAVANT_AUTO_BACKUP', '').lower() in ('off', '0', 'false', 'no'):
+    if _started or settings.off('AUTO_BACKUP'):
         return
     _started = True
     threading.Thread(target=_loop, daemon=True, name='auto-backup').start()

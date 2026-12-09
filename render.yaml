@@ -12,7 +12,7 @@ services:
         generateValue: true
       - key: PYTHON_VERSION
         value: 3.11.15
-      - key: SHEPSAVANT_DATA_DIR       # the app's data lives on the disk below (store.sync_data_dir brings the repo's data onto it)
+      - key: DUGOUT_TRACER_DATA_DIR    # the app's data lives on the disk below (store.sync_data_dir brings the repo's data onto it)
         value: /var/data
     disk:
       name: data
@@ -39,9 +39,9 @@ services:
 # If this service is managed as a Blueprint, syncing this file sets up the disk, the variable and the build filter. Otherwise, in the
 # Render dashboard for the service:
 # 1. Disks > Add Disk: name data, mount path /var/data, 1 GB.
-# 2. Environment: add SHEPSAVANT_DATA_DIR = /var/data.
+# 2. Environment: add DUGOUT_TRACER_DATA_DIR = /var/data.
 # 3. Settings > Build Filters > Ignored Paths: the paths listed under buildFilter above.
 # The next start copies every data file onto the disk. On every later start, store.sync_data_dir takes a file from the repo only
 # when the disk's copy is unchanged since the last start (a scheduled job's update, or a data fix in a commit), so a save is never
-# overwritten. Keep SHEPSAVANT_GITHUB_BACKUP on: GitHub stays the off-site backup, and the scheduled jobs build on what it holds.
+# overwritten. Keep DUGOUT_TRACER_GITHUB_BACKUP on: GitHub stays the off-site backup, and the scheduled jobs build on what it holds.
 # Note: Render turns off zero-downtime deploys for a service with a disk, so a code deploy has about a minute of downtime.

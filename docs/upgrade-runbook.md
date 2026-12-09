@@ -1,4 +1,4 @@
-# ShepSavant: first big upgrade (runbook)
+# Dugout Tracer: first big upgrade (runbook)
 
 Goal: stop hand-uploading zips, let changes and fresh data reach the live site on their own, and keep every web-accessible stat current, the way NW Baseball Stats runs.
 
