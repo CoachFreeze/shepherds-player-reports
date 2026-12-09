@@ -257,6 +257,9 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   owner: the admin Activity page's **Make pilot school** button gives a signed-up program full access through June 30, 2027
   (`plans.make_pilot_school`, flag `pilot_school`; Undo puts its trial back). The Founder School discount is 30% off from fall 2027.
 - **Prices raised $500 (Dec 2026).** Clubhouse $1,295, Gameday $1,995, Front Office $2,495 per year (`marketing.PRICES`).
+- **Pilot School Agreement (Dec 2026).** `docs/pilot-school-agreement.md`, a draft for attorney review: the pilot school must have
+  a Trackman available for its games and exports and uploads its own CSVs; Dugout Tracer does the rest (setup, scouting data, data
+  management, reporting, support). Free through June 30, 2027; Founder School discount 30% off from fall 2027.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
