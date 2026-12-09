@@ -4141,6 +4141,16 @@ def _site_gate():
     return redirect(url_for('login'))
 
 
+@app.route('/robots.txt')
+def robots_txt():
+    return app.response_class(marketing.robots_txt(), mimetype='text/plain')
+
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    return app.response_class(marketing.sitemap_xml(), mimetype='application/xml')
+
+
 @app.route('/welcome')
 def welcome():
     return _site_gate() or render_template('site_home.html', **marketing.context('home'))
@@ -4170,6 +4180,7 @@ def welcome_signup():
         return redirect(home_url())
     f = {k: ' '.join(request.form.get(k, '').split()) for k in ('name', 'email', 'school', 'username')}
     f['username'] = f['username'].lower()
+    f['pilot'] = bool(request.form.get('pilot') if request.method == 'POST' else request.args.get('pilot'))
     error = None
     if request.method == 'POST':
         import time as _t
@@ -4207,9 +4218,10 @@ def welcome_signup():
         else:
             _SIGNUPS.setdefault(ip, []).append(now)
             store.add_coach(u, f['name'], pw, role='program', program=pslug, program_label=f['school'], push=False)
-            store.update_coach(u, email=f['email'], signup=True, created=datetime.date.today().isoformat())
+            store.update_coach(u, email=f['email'], signup=True, created=datetime.date.today().isoformat(),
+                               **({'pilot_request': datetime.date.today().isoformat()} if f['pilot'] and marketing.PILOT_OPEN else {}))
             end = plans.start_trial(pslug)
-            plans.track('signup', u, pslug, email=f['email'])
+            plans.track('signup', u, pslug, email=f['email'], **({'pilot': True} if f['pilot'] and marketing.PILOT_OPEN else {}))
             session.clear()
             session['coach'] = u
             return redirect(url_for('team_setup', program=pslug, welcome=1))
@@ -4353,7 +4365,22 @@ def admin_activity():
         x['when'] = _t.strftime('%b %d %H:%M', _t.gmtime(x['t'])) + ' UTC'
     signups = sorted(((u, c) for u, c in store.list_coaches().items() if c.get('signup')), key=lambda t: t[1].get('created', ''), reverse=True)
     trials = {c.get('program'): plans.plan_info(c.get('program'))['trial_ends'] for _u, c in signups}
-    return render_template('admin_activity.html', flags=plans.flags(), log=log, coaches=store.list_coaches(), signups=signups, trials=trials, plans_expired=plans.trial_expired)
+    return render_template('admin_activity.html', flags=plans.flags(), log=log, coaches=store.list_coaches(), signups=signups, trials=trials, plans_expired=plans.trial_expired,
+                           is_pilot=plans.is_pilot_school, pilot_ends=plans.PILOT_SEASON_ENDS, msg=request.args.get('msg'))
+
+
+@app.route('/admin/pilot/<program>', methods=['POST'])
+@admin_required
+def admin_pilot_school(program):
+    """Makes a signed-up program a pilot school for the 2027 season, or undoes it."""
+    if not any(c.get('program') == program and c.get('signup') for c in store.list_coaches().values()):
+        abort(404)
+    on = request.form.get('on') == '1'
+    plans.make_pilot_school(program, on)
+    plans.track('pilot_school' if on else 'pilot_school_undo', session.get('coach'), program)
+    label = store.program_label(program)
+    return redirect(url_for('admin_activity', msg=(f'{label} is a pilot school, with full access through June 30, 2027.' if on
+                                                   else f'{label} is back on its trial.')))
 
 
 @app.route('/admin/status')

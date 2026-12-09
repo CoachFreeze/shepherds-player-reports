@@ -12,11 +12,46 @@ BRAND = 'Dugout Tracer'
 TAGLINE = 'Every pitch. Every game. Everywhere.'
 TRIAL_DAYS = plans.TRIAL_DAYS
 
+# The plan tiers' sign-up buttons say Coming Soon until plans are sold (owner, Dec 2026); True restores "Start free trial".
+PLAN_SIGNUPS_OPEN = False
+
+# Pilot schools for the 2027 season (owner, Dec 2026). Set PILOT_OPEN to False once the spots are filled: the home page section,
+# the plans page note and the sign-up checkbox all go away.
+PILOT_OPEN = True
+PILOT = {
+    'eyebrow': 'Pilot schools · 2027 season',
+    'title': 'We are looking for 2–3 more college programs to pilot Dugout Tracer in 2027',
+    'body': 'Pilot schools use Dugout Tracer through the 2027 season at no cost, a $2,400+ value, and help shape what we build next. '
+            'Pilot schools that come on board for fall 2027 get a Founder School discount: 30% off.',
+    'points': ['Every feature, set up from your athletics site and your Trackman files',
+               'A direct line to us: tell us what your staff needs and see it built',
+               'A Founder School discount, 30% off, if you stay on for fall 2027'],
+    'cta': 'Apply to be a pilot school',
+    'how': 'Create your account and tick the pilot box. We review every application and choose the pilot schools ourselves.',
+}
+
+# Search and link previews: each public page's address, its own summary for search results, and the image a shared link shows.
+SITE_HOST = (settings.get('CANONICAL_HOST', 'dugouttracer.shepherdsbaseball.org') or '').replace('off', '') or 'dugouttracer.shepherdsbaseball.org'
+SITE_URL = 'https://' + SITE_HOST
+PAGES = {   # page: (path, description)
+    'home': ('/welcome', 'Opponent scouting and player development for college baseball staffs: a scouting report on every opponent '
+                         'on your schedule, live pitcher and hitter profiles from your Trackman data, and a season home, all built '
+                         'from your athletics site.'),
+    'features': ('/welcome/features', 'Scouting reports built from opponents\' own stats and box scores, pitcher and hitter profiles '
+                                      'from your Trackman sessions, catching reports and a printable one-page sheet for the dugout.'),
+    'catching': ('/welcome/catching', 'See how each catcher calls a game, pitch by pitch and count by count, before the next series: '
+                                      'in-season catching reports for baseball coaching staffs.'),
+    'plans': ('/welcome/plans', f'Plans for every baseball staff: Clubhouse, Gameday and Front Office. Start with a free {TRIAL_DAYS}-day trial.'),
+    'signup': ('/welcome/signup', f'Start a free {TRIAL_DAYS}-day trial of {BRAND}. Give us your athletics site and we set up your '
+                                  'roster, schedule and opponents for you.'),
+}
+SHARE_IMAGE = '/static/site/share.jpg'          # 1200 x 630
+
 # Three tiers (Dec 2026), lowest first. Features per tier come from plans.PLANS, so the site can't drift from what the app allows.
 TIERS = plans.TIERS
 LABELS = {k: plans.PLANS[k]['label'] for k in TIERS}
-PRICES = {'clubhouse': {'price': '$795', 'per': 'per year'}, 'gameday': {'price': '$1,495', 'per': 'per year'},
-          'front_office': {'price': '$1,995', 'per': 'per year'}}
+PRICES = {'clubhouse': {'price': '$1,295', 'per': 'per year'}, 'gameday': {'price': '$1,995', 'per': 'per year'},
+          'front_office': {'price': '$2,495', 'per': 'per year'}}
 TAGLINES = {
     'clubhouse':    'Your own program: player development and your data, organized.',
     'gameday':      'Adds the season: bullpen management, game recaps and scouting from the Trackman files you upload.',
@@ -240,4 +275,20 @@ def context(page=''):
     if page in ('catching', 'features'):
         extra = dict(sample=catching_sample(), c_questions=CATCHING_QUESTIONS, c_week=CATCHING_WEEK, c_notes=CATCHING_NOTES)
     return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
-                cmp=comparison(), year=datetime.date.today().year, page=page, public=is_public(), tagline=TAGLINE)
+                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
+                site_url=SITE_URL, canonical=SITE_URL + PAGES[page][0] if page in PAGES else '',
+                meta_desc=PAGES.get(page, PAGES['home'])[1], share_image=SITE_URL + SHARE_IMAGE)
+
+
+def robots_txt():
+    """Search engines may read the public site; everything else is behind the login (and shared player links carry a noindex header)."""
+    if not is_public():
+        return 'User-agent: *\nDisallow: /\n'
+    return f'User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n'
+
+
+def sitemap_xml():
+    import datetime
+    urls = ''.join(f'<url><loc>{SITE_URL}{path}</loc></url>' for path, _ in PAGES.values()) if is_public() else ''
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            + urls + '</urlset>\n')

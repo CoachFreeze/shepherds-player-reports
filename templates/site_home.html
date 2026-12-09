@@ -1,5 +1,8 @@
-{% extends 'site_base.html' %}{% from 'site_macros.html' import shot, plan_cards %}
+{% extends 'site_base.html' %}{% from 'site_macros.html' import shot, plan_cards, pilot_band %}
 {% block title %}{{ brand }}: opponent scouting and player development for baseball staffs{% endblock %}
+{% block head_extra %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": [
+ {"@type": "Organization", "name": brand, "url": site_url ~ "/welcome", "logo": site_url ~ "/static/site/brand/touch_icon.png", "parentOrganization": {"@type": "SportsOrganization", "name": "Shepherds Baseball", "url": "https://shepherdsbaseball.org"}},
+ {"@type": "SoftwareApplication", "name": brand, "applicationCategory": "SportsApplication", "operatingSystem": "Web", "url": site_url ~ "/welcome", "description": meta_desc}]}|tojson }}</script>{% endblock %}
 {% block body %}
 <section class="hero"><div class="wrap grid"><div>
   <p class="eyebrow" style="color:#d9a066;">For baseball coaching staffs</p>
@@ -9,6 +12,7 @@
   <small>No card needed. Already a coach here? <a href="{{ url_for('login') }}" style="color:#dcd8c6;">Log in</a></small></div>
   <div class="shot"><img src="{{ url_for('static', filename='site/team_home.jpg') }}" alt="Team Home in game mode, with record, season line and bullpen availability"></div></div></section>
 
+{{ pilot_band(pilot) }}
 <section class="s"><div class="wrap"><div class="head"><p class="eyebrow">What it does</p><h2>Four things, done for your staff</h2><p>Your athletics site and every Trackman session you upload feed all four.</p></div>
   <div class="pillars">{% for t, sub, items in pillars %}<div class="pillar"><span class="pn">{{ loop.index }}</span><h3>{{ t }}</h3><p class="ps">{{ sub }}</p><ul>{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul></div>{% endfor %}</div></div></section>
 
@@ -27,7 +31,7 @@
   <p style="margin-top:20px;"><a class="btn line" href="{{ url_for('welcome_features') }}">See every feature</a></p></div></section>
 
 <section class="s alt"><div class="wrap"><div class="head"><p class="eyebrow">Plans</p><h2>Pick the level that fits your staff</h2><p>Every account starts with a {{ trial_days }}-day free trial of everything, so you can try Front Office on your own data first.</p></div>
-  {{ plan_cards(cards, bullets, trial_days) }}<p style="margin-top:18px;"><a href="{{ url_for('welcome_plans') }}">Compare the plans</a></p></div></section>
+  {{ plan_cards(cards, bullets, trial_days, plans_open=plans_open) }}<p style="margin-top:18px;"><a href="{{ url_for('welcome_plans') }}">Compare the plans</a></p></div></section>
 
 <section class="s"><div class="wrap"><div class="head"><p class="eyebrow">Questions</p><h2>Quick answers</h2></div>
   {% for q, a in faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</div></section>

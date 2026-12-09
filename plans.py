@@ -165,6 +165,8 @@ def trial_note(program):
     if info['plan'] == 'pilot' and info['trial_ends']:
         try:
             d = datetime.date.fromisoformat(info['trial_ends'])
+            if flag(program, 'pilot_school'):
+                return f"Pilot school, full access through {d.strftime('%b %-d, %Y')}"
             return f"{label}, full access until {d.strftime('%b %-d, %Y')}"
         except ValueError:
             pass
@@ -309,6 +311,32 @@ def start_trial(program, label=None):
     set_plan(program, 'pilot', end, 'Self-signup trial')
     set_flag(program, 'trial', True)
     return end
+
+
+# Pilot schools (owner, Dec 2026): hand-picked from the sign-ups that applied. Full access through the 2027 spring season, then the
+# Founder School discount if they come on for fall 2027.
+PILOT_SEASON_ENDS = '2027-06-30'
+FOUNDER_DISCOUNT = 30          # percent off, from fall 2027
+
+
+def is_pilot_school(program):
+    return flag(program, 'pilot_school')
+
+
+def make_pilot_school(program, on=True):
+    """Makes a signed-up program a pilot school (full access through PILOT_SEASON_ENDS), or undoes it (back to its trial end)."""
+    d = all_plans()
+    e = dict(d.get(program) or {'plan': plan_info(program)['plan'], 'trial_ends': '', 'note': ''})
+    if on:
+        if not e.get('flag_pilot_school'):
+            e['pilot_prev'] = {'plan': e.get('plan') or DEFAULT_PLAN, 'trial_ends': e.get('trial_ends') or '', 'note': e.get('note') or ''}
+        e.update(plan='pilot', trial_ends=PILOT_SEASON_ENDS, flag_pilot_school=True,
+                 note=f'Pilot school, 2027 season. Founder School discount: {FOUNDER_DISCOUNT}% off from fall 2027.')
+    else:
+        e.update(e.pop('pilot_prev', None) or {'plan': 'pilot', 'trial_ends': e.get('trial_ends') or '', 'note': 'Self-signup trial'})
+        e['flag_pilot_school'] = False
+    d[program] = e
+    _save(PLANS_PATH, d, 'data/plans.json')
 
 
 def trial_expired(program):
