@@ -1,4 +1,4 @@
-{% extends 'site_base.html' %}
+{% extends 'site_base.html' %}{% from 'site_macros.html' import pilot_schools_row %}
 {% block title %}2027 Pilot Schools | {{ brand }}{% endblock %}
 {% block body %}
 <section class="hero" style="padding:60px 0;"><div class="wrap"><a class="pbadge" href="{{ url_for('welcome_signup', pilot=1) }}"><b>Now selecting</b> 2–3 pilot schools for 2027</a>
@@ -6,6 +6,10 @@
   <p class="lead" style="max-width:680px;">{{ pp.lead }}</p>
   <div class="cta"><a class="btn cu" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a><a class="btn alt" href="#founder">The Founder School discount</a></div>
   <small>{{ pilot.how }}</small></div></section>
+
+{% if pilot_schools %}<section class="s" style="padding:44px 0 0;"><div class="wrap"><div class="psband"><div><p class="eyebrow">Signed up for the 2027 pilot</p><h2>{% for sch in pilot_schools %}{{ sch.name }}{{ ' and ' if loop.revindex == 2 else (', ' if not loop.last) }}{% endfor %}</h2>
+  <p>{{ pilot_schools|length == 1 and 'is' or 'are' }} already piloting {{ brand }} for 2027. We are choosing 2–3 more programs to join them.</p></div>
+  <div class="pslist">{% for sch in pilot_schools %}<div class="psc big"><img src="{{ url_for('school_logo', fname=sch.logo) }}" alt="{{ sch.name }} logo"><span>{{ sch.name }}</span></div>{% endfor %}</div></div></div></section>{% endif %}
 
 <section class="s"><div class="wrap"><div class="head"><p class="eyebrow">Who does what</p><h2>You bring the Trackman data. We do the rest.</h2><p>The pilot asks very little of your staff: the files you already record, and your honest feedback.</p></div>
   <div class="two"><div class="card"><h3><span class="tag cu">Your staff</span></h3><ol>{% for t, d in pp.you %}<li><b>{{ t }}</b><span>{{ d }}</span></li>{% endfor %}</ol></div>
