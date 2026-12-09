@@ -4180,6 +4180,7 @@ def welcome_signup():
         return redirect(home_url())
     f = {k: ' '.join(request.form.get(k, '').split()) for k in ('name', 'email', 'school', 'username')}
     f['username'] = f['username'].lower()
+    f['pilot'] = bool(request.form.get('pilot') if request.method == 'POST' else request.args.get('pilot'))
     error = None
     if request.method == 'POST':
         import time as _t
@@ -4217,9 +4218,10 @@ def welcome_signup():
         else:
             _SIGNUPS.setdefault(ip, []).append(now)
             store.add_coach(u, f['name'], pw, role='program', program=pslug, program_label=f['school'], push=False)
-            store.update_coach(u, email=f['email'], signup=True, created=datetime.date.today().isoformat())
+            store.update_coach(u, email=f['email'], signup=True, created=datetime.date.today().isoformat(),
+                               **({'pilot_request': datetime.date.today().isoformat()} if f['pilot'] and marketing.PILOT_OPEN else {}))
             end = plans.start_trial(pslug)
-            plans.track('signup', u, pslug, email=f['email'])
+            plans.track('signup', u, pslug, email=f['email'], **({'pilot': True} if f['pilot'] and marketing.PILOT_OPEN else {}))
             session.clear()
             session['coach'] = u
             return redirect(url_for('team_setup', program=pslug, welcome=1))

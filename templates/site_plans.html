@@ -1,9 +1,10 @@
-{% extends 'site_base.html' %}{% from 'site_macros.html' import plan_cards %}
+{% extends 'site_base.html' %}{% from 'site_macros.html' import plan_cards, pilot_band %}
 {% block title %}Plans | {{ brand }}{% endblock %}
 {% block body %}
 <section class="hero" style="padding:56px 0;"><div class="wrap"><p class="eyebrow" style="color:#d9a066;">Plans</p><h1>Clubhouse, Gameday or Front Office.</h1>
   <p class="lead">Start with your own players, add the season, then add a scouting department. Every account begins with a {{ trial_days }}-day trial of everything, and every plan has unlimited players and coaches.</p></div></section>
-<section class="s"><div class="wrap">{{ plan_cards(cards, bullets, trial_days) }}</div></section>
+<section class="s"><div class="wrap">{{ plan_cards(cards, bullets, trial_days, plans_open=plans_open) }}</div></section>
+{{ pilot_band(pilot) }}
 <section class="s alt"><div class="wrap"><div class="head"><h2>Compare plans</h2></div><div class="tbl"><table class="cmp"><tr><th></th>{% for h in cmp.head %}<th>{{ h }}</th>{% endfor %}</tr>
   {% for label, vals in cmp.rows %}<tr><td>{{ label }}</td>{% for v in vals %}<td class="{{ 'no' if v in ('Not included', 'None') }}">{{ v }}</td>{% endfor %}</tr>{% endfor %}</table></div></div></section>
 <section class="s"><div class="wrap"><div class="head"><h2>Questions</h2></div>{% for q, a in faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</div></section>

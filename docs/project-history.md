@@ -249,6 +249,11 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   everything out while `SITE_PUBLIC` is off. The home page describes the organization and product for search engines (JSON-LD); the
   trial-ended page is kept out of search. Pages behind the login were never visible to search engines; shared player links keep
   their noindex header.
+- **Pilot schools and Coming Soon plans (Dec 2026).** The home and plans pages carry a section seeking 2–3 more college programs
+  to pilot Dugout Tracer through the 2027 season at no cost (a $2,000+ value), with a Founder School discount for those who come on
+  for fall 2027 (`marketing.PILOT`; `PILOT_OPEN = False` takes it down). Its button opens sign-up with an "Apply to be a 2027 pilot
+  school" box ticked; applicants are saved with `pilot_request` and tagged "Pilot applicant" on the admin Activity page. The three
+  plan tiers' buttons say Coming Soon (`marketing.PLAN_SIGNUPS_OPEN`); the free trial stays open.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
