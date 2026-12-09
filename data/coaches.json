@@ -42,6 +42,18 @@
     "program_label": "Demo University (sample)",
     "role": "program"
   },
+  "jaysin.cadell": {
+    "active": true,
+    "can_upload": true,
+    "created": "2026-12-09",
+    "display_name": "Jaysin Cadell",
+    "head": "abe.alvarez",
+    "must_change": true,
+    "password_hash": "scrypt:32768:8:1$qtsrhyqsNFpTPdsX$3e2d455cfda0aeb4a1afcddeb4e5ea8724607a6ea23243ee31a4ef247a8b7bceb0665620e65098f68706aff3ee6e9e78e025d343ead51afbfe5f743fd478f325",
+    "program": "long_beach_state",
+    "program_label": "Long Beach State",
+    "role": "assistant"
+  },
   "jesse.rodgers": {
     "display_name": "Jesse Rodgers",
     "password_hash": "scrypt:32768:8:1$wYiMeJJpPrLw1xpB$1ca2f0c8f75b3c69213da07fed3eb45593dbb268336e267538878c674a8acb8da9cbc4027fe37cd17dbc67cc67100b4298ef061f8e2f05166470941b637f9fca",
