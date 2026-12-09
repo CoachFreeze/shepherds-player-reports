@@ -318,9 +318,10 @@ def parse_game(raw, program):
 def save_season(program, year, games, record=None, source=None):
     """Writes one season file from parsed games (parse_game), given in the order the site's stats page lists them. Doubleheaders are
     numbered in that order (the site lists game 1 first), so ids stay the same from one run to the next. Returns the stored season."""
-    # only games inside the season: July of the year before through June. A school's page for a season not started yet can
-    # serve last spring's games (Long Beach State's 2027 page did, Dec 2026); a season with none of its own is not written.
-    lo, hi = f'{int(year) - 1}-07-01', f'{int(year)}-06-30'
+    # only the season's own spring games, January through June: fall games never count toward spring stats, and a school's page
+    # for a season not started yet can serve last spring's games (Long Beach State's 2027 page did, Dec 2026). A season with none
+    # of its own is not written.
+    lo, hi = f'{int(year)}-01-01', f'{int(year)}-06-30'
     games = sorted((g for g in games if lo <= (g.get('date') or '') <= hi), key=lambda g: g['date'])   # same-day games keep the site's order
     if not games:
         return None

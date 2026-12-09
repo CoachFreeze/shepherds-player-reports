@@ -2,7 +2,7 @@
 Subscription plans, built so that nothing changes for current coaches.
 
 Every program has a plan (default 'pilot' = full access). The checks below are wired into the app already,
-but they only bite when enforcement is switched on (env SHEPSAVANT_ENFORCE_PLANS=on). Until then every
+but they only bite when enforcement is switched on (env DUGOUT_TRACER_ENFORCE_PLANS=on). Until then every
 program gets every feature, whatever plan it is on, so pilots are never affected. Plans are set by the admin at
 /admin/plans, stored in data/plans.json and committed to GitHub like the other settings.
 
@@ -15,6 +15,7 @@ import os
 import time
 
 import github_sync
+import settings
 import store
 
 PLANS_PATH = os.path.join(store.DATA_DIR, 'plans.json')
@@ -52,7 +53,7 @@ FEATURE_NAMES = {'download': 'Download-to-send outing reports', 'custom_stats': 
 
 
 def enforcing():
-    return (os.environ.get('SHEPSAVANT_ENFORCE_PLANS') or '').lower() in ('on', '1', 'true', 'yes')
+    return settings.on('ENFORCE_PLANS')
 
 
 def _load(path):
@@ -151,7 +152,7 @@ def can_add_assistant(program):
     if cap is None:
         return True, ''
     if cap <= 0:
-        return False, 'Your plan includes the head coach login only. Contact the ShepSavant admin to add assistant coaches.'
+        return False, 'Your plan includes the head coach login only. Contact the Dugout Tracer admin to add assistant coaches.'
     if assistant_count(program) >= cap:
         return False, f'Your plan includes up to {cap} assistant coach{"es" if cap != 1 else ""}, and all are in use. Remove one to add another.'
     return True, ''

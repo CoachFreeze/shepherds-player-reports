@@ -15,7 +15,7 @@ import requests
 import store
 
 CACHE_PATH = os.path.join(store.DATA_DIR, 'pitch_clips_cache.json')
-UA = {'User-Agent': 'Mozilla/5.0 (ShepSavant clip finder)'}
+UA = {'User-Agent': 'Mozilla/5.0 (Dugout Tracer clip finder)'}
 CODES = {'ff', 'si', 'fc', 'sl', 'st', 'sv', 'cu', 'ch', 'fs'}
 _lock = threading.Lock()
 _mem = None

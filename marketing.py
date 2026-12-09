@@ -1,9 +1,10 @@
 """Content and structure for the public website (/welcome). Everything a visitor reads lives here or in templates/site_*.html, so wording,
 prices and the name can be changed without touching the app. Branding: BRAND and TAGLINE here, logo files in static/site/brand/, colors at the top of templates/site_base.html.
 
-Visibility: only admins can open the site until it is switched on for everyone with the environment variable SHEPSAVANT_SITE_PUBLIC=on.
+Visibility: only admins can open the site until it is switched on for everyone with the environment variable DUGOUT_TRACER_SITE_PUBLIC=on.
 Nothing else in the app changes when it is on or off, except that a signed-out visitor to the home address lands on the site instead of the login."""
-import os
+
+import settings
 
 import plans
 
@@ -25,7 +26,7 @@ FEATURED = 'gameday'
 
 
 def is_public():
-    return (os.environ.get('SHEPSAVANT_SITE_PUBLIC') or '').lower() in ('on', '1', 'true', 'yes')
+    return settings.on('SITE_PUBLIC')
 
 
 # The four things the product does for a staff (in the owner's order), shown near the top of the home page. Keep in step with the coach email.

@@ -1,5 +1,5 @@
 """Seasons. A program's data is split by start dates (default: every January 1), so the team pages (Pitchers, Hitters, Dashboard, Game Reports, Scouting) show only the
-current season and fall data can't mix with spring. Nothing is moved or deleted: older seasons stay one pick away, and player profiles keep every season.
+current season and fall data can't mix with spring. Nothing is moved or deleted: older seasons stay one pick away. Player profiles open on the current season, each other season one click away.
 The start dates live in data/seasons.json as {program: [{'start': 'YYYY-MM-DD', 'label': 'Spring 2027'}]}; a program with none uses the default."""
 import datetime
 import json

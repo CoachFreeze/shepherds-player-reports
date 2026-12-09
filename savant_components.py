@@ -48,7 +48,7 @@ def _bucket_color(pct):
 def percentile_bars_html(rows, title=None, css_classes=True, badge_size=37, compact=False):
     """
     rows: list of {'label': str, 'pctl': int 0-100}
-    Renders the ShepSavant-style bar: pale mint track, solid fill from left
+    Renders the Dugout Tracer-style bar: pale mint track, solid fill from left
     up to the player's percentile, and a circular badge at that position --
     matching the classes already defined in report.css (.scale-labels,
     .metric-row, .metric-track, .metric-fill, .metric-badge, .metric-value).

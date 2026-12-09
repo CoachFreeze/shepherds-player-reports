@@ -81,7 +81,7 @@
     <li><div class="dot {{ 'ok' if games else ('warn' if S.need_schedule else '') }}">4</div><div><b>Your {{ season }} schedule</b>
       <div class="d">{% if games %}{{ games|length }} spring games on file.{% elif S.need_schedule %}Your site doesn't have a {{ season }} schedule posted yet. Upload it or type it in below, and we'll scout everyone on it.{% else %}Read from your site in step 1; if it isn't posted yet, we'll ask you for it here.{% endif %}</div></div></li>
   </ul>
-  {% if S.phase == 'failed' and not S.need_site %}<p class="muted">Something on your site couldn't be read. <a href="mailto:?subject=ShepSavant setup">Let us know</a>, or start again below.</p>{% endif %}
+  {% if S.phase == 'failed' and not S.need_site %}<p class="muted">Something on your site couldn't be read. <a href="mailto:?subject=Dugout Tracer setup">Let us know</a>, or start again below.</p>{% endif %}
   {% if not busy %}<div class="links" style="margin-top:8px;"><a class="btn" href="{{ url_for('team_dashboard', program=program) }}">Go to Team Home</a><a class="btn ghost" href="{{ url_for('intake_bulk') }}?welcome=1">Upload a Trackman CSV</a></div>{% endif %}
 </div>
 {% endif %}

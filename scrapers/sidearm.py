@@ -15,7 +15,7 @@ from urllib.parse import urljoin, urlparse, parse_qs, unquote, quote
 import requests
 from bs4 import BeautifulSoup
 
-UA = 'ShepSavant-stats-bot/1.0 (+for the program\'s own coaching staff; contact via the program)'
+UA = 'DugoutTracer-stats-bot/1.0 (+for the program\'s own coaching staff; contact via the program)'
 PAUSE = 1.5                      # seconds between requests
 TIMEOUT = 30
 

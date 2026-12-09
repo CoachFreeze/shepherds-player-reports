@@ -17,6 +17,7 @@ import prs
 import advanced
 import stats as stats_mod
 import team
+import settings
 import theme
 import roster as roster_mod
 import glossary
@@ -116,7 +117,7 @@ def _upgrade(feature, detail=''):
     """Shown when a plan doesn't include something (only possible once plan enforcement is switched on)."""
     name = plans.FEATURE_NAMES.get(feature, feature)
     return (BULK_STYLE + f'<h1>{name}</h1><div class="card">{detail or "This is not included in your current plan."} '
-            'Contact the ShepSavant admin to upgrade.</div><p><a href="' + home_url() + '">Back to the dashboard</a></p>'), 402
+            'Contact the Dugout Tracer admin to upgrade.</div><p><a href="' + home_url() + '">Back to the dashboard</a></p>'), 402
 
 
 def _track(event, **meta):
@@ -271,12 +272,12 @@ def _fail(key):
     _FAILS.setdefault(key, []).append(time.time())
 
 
-_OPEN_ENDPOINTS = {'login', 'logout', 'account', 'static', 'school_logo', 'school_mark', 'brand_logo', 'watermark'}
+_OPEN_ENDPOINTS = {'login', 'logout', 'account', 'static', 'school_logo', 'school_mark', 'watermark'}
 
 
 # The app's own address (Dec 2026). A visit to the old ....onrender.com address is sent to the same page there, so links and bookmarks
-# keep working and everyone ends up on the branded address. Set SHEPSAVANT_CANONICAL_HOST to change it, or to "off" to stop redirecting.
-CANONICAL_HOST = os.environ.get('SHEPSAVANT_CANONICAL_HOST', 'dugouttracer.shepherdsbaseball.org')
+# keep working and everyone ends up on the branded address. Set DUGOUT_TRACER_CANONICAL_HOST to change it, or to "off" to stop redirecting.
+CANONICAL_HOST = settings.get('CANONICAL_HOST', 'dugouttracer.shepherdsbaseball.org')
 
 
 @app.before_request
@@ -322,7 +323,7 @@ def _demo_gate():
 
 
 _PLAYER_ENDPOINTS = {'pitch_clip', 'player_overview', 'player_outings', 'player_prs', 'hitter_prs', 'view_outing', 'beta_hitter', 'headshot', 'hitter_photo', 'glossary_page',
-                     'account', 'change_password', 'logout', 'static', 'school_logo', 'school_mark', 'brand_logo', 'watermark', 'onboarding_done'}
+                     'account', 'change_password', 'logout', 'static', 'school_logo', 'school_mark', 'watermark', 'onboarding_done'}
 
 
 def _player_gate(c):
@@ -949,7 +950,7 @@ def _stat_table(program, side, basic=False):
     else:
         ADV += [('lob', 'LOB%', 'Share of baserunners he stranded, from tagged results and runs.', lambda v: f'{100 * v:.0f}%'),
                 ('stuff', 'Stuff+ (Beta)', 'Still being tuned. Pitch shape grade against MLB pitches of the same type, weighted by usage. 100 = MLB average; 10 points = one standard deviation. An estimate.', lambda v: f'{v:.0f}'),
-                ('loc', 'Location+ (Beta)', 'Still being tuned. Needs 150 located pitches. Location grade, from MLB run values by zone, against the other pitchers in ShepSavant. 100 = average here; 10 points = one standard deviation.', lambda v: f'{v:.0f}')]
+                ('loc', 'Location+ (Beta)', 'Still being tuned. Needs 150 located pitches. Location grade, from MLB run values by zone, against the other pitchers in Dugout Tracer. 100 = average here; 10 points = one standard deviation.', lambda v: f'{v:.0f}')]
     ADV_GROUP = {'stuff': 'Pitch grades', 'loc': 'Pitch grades'}
     if not fs and plans.allowed(program, 'advanced'):    # WAR: spring games only (war.py); Front Office
         import war
@@ -1394,7 +1395,7 @@ h1{margin:0 0 6px;font-size:22px}p{color:#5b6b75;margin:6px 0 14px}.r{display:fl
 button{background:var(--accent,#5c97a8);color:var(--on-accent,#fff);border:0;border-radius:999px;padding:9px 18px;font:700 14px 'Barlow',sans-serif;cursor:pointer}.ok{background:#e6f4ea;border-radius:8px;padding:8px 12px}@media (max-width:700px){.c{margin:16px}}</style></head><body>
 {% set hero_title, hero_sub, hero_w = 'Seasons', 'Where one season ends and the next begins.', '1000px' %}{% include '_page_hero.html' %}<div style="max-width:1000px;margin:0 auto;padding:0 16px"><div class="c">
 {% if msg %}<div class="ok">{{ msg }}</div>{% endif %}
-<p>Each start date begins a new season. Team pages (Team Home, Schedule, Hitters, Pitchers, Scouting) show the current season; everything before it is archived, still one click away in the season picker. Player profiles always keep every season together and can be switched year to year. Leave a row blank to remove it. Nothing is deleted or moved.</p>
+<p>Each start date begins a new season. Team pages (Team Home, Schedule, Hitters, Pitchers, Scouting) show the current season; everything before it is archived, still one click away in the season picker. Player profiles open on the current season, with each earlier season (such as fall) one click away in their date bar. Leave a row blank to remove it. Nothing is deleted or moved.</p>
 <p><b>Starts before the first date:</b> {{ first }}</p>
 <form method="post">{% for b in rows %}<div class="r"><input type="date" name="start" value="{{ b.start }}"><input type="text" name="label" value="{{ b.label }}" maxlength="40" placeholder="Label"></div>{% endfor %}
 {% for i in range(2) %}<div class="r"><input type="date" name="start"><input type="text" name="label" maxlength="40" placeholder="Label (e.g. Fall 2027)"></div>{% endfor %}
@@ -1615,16 +1616,12 @@ def team_goals(program):
     return redirect(url_for('team_dashboard', program=program) + f'#goals-{side}')
 
 
-@app.route('/brand-logo/<fname>')
-def brand_logo(fname):
-    path = os.path.join(pipeline.APP_DIR, 'assets', 'brand', os.path.basename(fname))
-    if os.path.basename(fname) != 'shepsavant_logo.png' or not os.path.exists(path):
-        abort(404)
-    return send_file(path, mimetype='image/png', max_age=86400)
-
-
-def _date_range(dates, extra=None, empty=False, program=None):
-    """Model for templates/_daterange.html from ?frm= / ?to= (ISO dates) and the list of dates the player has data for."""
+def _date_range(dates, extra=None, empty=False, program=None, season_default=True):
+    """Model for templates/_daterange.html from ?frm= / ?to= (ISO dates) and the list of dates the player has data for.
+    Once a program has a second season, the bar offers one preset per season the player has data in (no 'All': programs care
+    about spring, and fall stays one click away), and with no range asked for, the page opens on the season picked in the team
+    season picker (default: the current one) or, if he has no data there, his latest season. season_default=False keeps
+    everything together (opponents' tracked profiles: scouting history across seasons)."""
     import datetime as _dt
     from urllib.parse import urlencode
     def _iso(v):
@@ -1648,7 +1645,12 @@ def _date_range(dates, extra=None, empty=False, program=None):
     presets = [('All', None, None), ('Last 7 days', (today - _dt.timedelta(days=7)).isoformat(), None), ('Last 30 days', (today - _dt.timedelta(days=30)).isoformat(), None)]
     import season as _season
     sp = _season.presets_for(program, ds) if program else []
-    if sp:
+    if sp and season_default:
+        presets = sp + presets[1:]     # one preset per season the player has data in, then the last 7 / 30 days
+        if not (request.args.get('frm') or request.args.get('to')):
+            sel = _season.selected(program)
+            _lab, frm, to = next((x for x in sp if x[1] == sel['start']), sp[-1])
+    elif sp:
         presets += sp           # one preset per season the player has data in, so growth can be compared year to year
     elif ds:
         yr = ds[-1][:4]
@@ -1768,6 +1770,7 @@ def public_share(token):
         h = hitting.hitter_profile(s['ref'], include_demo=False, vs=request.args.get('vs', 'all'), frm=_d['frm'], to=_d['to'])
         if not h or h['demo'] or h.get('opp_slug'):
             abort(404)
+        h = _hitter_season_default(h, s['ref'], include_demo=False, vs=request.args.get('vs', 'all'))
         resp = make_response(_hitter_render(s['ref'], h, public=True, token=token))
     resp.headers['X-Robots-Tag'] = 'noindex, nofollow, noarchive'
     resp.headers['Cache-Control'] = 'private, no-store'
@@ -3511,7 +3514,18 @@ def beta_hitter(key):
     g.theme_program = h['program']
     if h.get('opp_slug'):
         return _scout_hitter_page(key, h)
+    h = _hitter_season_default(h, key, side=request.args.get('side', 'all'), vs=request.args.get('vs', 'all'))
     return _hitter_render(key, h)
+
+
+def _hitter_season_default(h, key, **kw):
+    """With no date range asked for, rebuild one of our hitters' profiles on his default season (see _date_range)."""
+    if request.args.get('frm') or request.args.get('to'):
+        return h
+    d = _date_range(h['dates'], program=h['program'])
+    if not (d['frm'] or d['to']):
+        return h
+    return hitting.hitter_profile(key, frm=d['frm'], to=d['to'], **kw) or h
 
 
 def _spring_war(program, side, key):
@@ -4009,7 +4023,7 @@ STATUS_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="vi
 <style>body{font-family:Barlow,Arial,sans-serif;background:#f7f6f2;color:#22303a;max-width:680px;margin:0 auto;padding:24px 16px 60px;} h1{font-family:Oswald,Arial,sans-serif;} .card{background:#fff;border-radius:12px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08);}
 .ok{color:#2f7a4a;font-weight:700;} .bad{color:#b03a3a;font-weight:700;} small{color:#6b7680;} button{padding:10px 20px;border:none;border-radius:999px;background:#5c97a8;color:#fff;font-weight:600;cursor:pointer;} a{color:#5c97a8;font-size:13px;} code{background:#eef1f1;padding:1px 5px;border-radius:4px;}</style></head><body>
 <a href="{{ url_for('dashboard') }}">&larr; Dashboard</a><h1>Save Status</h1>
-<div class="card">Automatic GitHub saving: {% if on %}<span class="ok">ON</span> <small>repo <code>{{ repo }}</code>, branch <code>{{ branch }}</code></small>{% else %}<span class="bad">OFF</span><br><small>The Render environment variables <code>SHEPSAVANT_GITHUB_TOKEN</code> and <code>SHEPSAVANT_GITHUB_REPO</code> are missing, so edits only last until the next deploy.</small>{% endif %}</div>
+<div class="card">Automatic GitHub saving: {% if on %}<span class="ok">ON</span> <small>repo <code>{{ repo }}</code>, branch <code>{{ branch }}</code></small>{% else %}<span class="bad">OFF</span><br><small>The Render environment variables <code>DUGOUT_TRACER_GITHUB_TOKEN</code> and <code>DUGOUT_TRACER_GITHUB_REPO</code> are missing, so edits only last until the next deploy.</small>{% endif %}</div>
 <form method="post" action="{{ url_for('admin_status_test') }}"><button>Test save now</button></form>
 <p style="margin-top:18px;"><a href="{{ url_for('admin_old_reports') }}">Old Shepherds reports</a></p>
 <div class="card"><b>Recent saves (since the last restart)</b>{% if not log %}<br><small>None yet. Edit a profile or upload a CSV, then reload this page.</small>{% endif %}
@@ -4071,7 +4085,7 @@ def join(token):
     return render_template_string(JOIN_PAGE, name=inv['name'].split()[0] if inv['name'] else '', team=store.program_label(inv['program']), until=until, error=error, username=username)
 
 
-# --- Public website (/welcome): admin-only until SHEPSAVANT_SITE_PUBLIC=on --------------------------------------------------
+# --- Public website (/welcome): admin-only until DUGOUT_TRACER_SITE_PUBLIC=on --------------------------------------------------
 import marketing
 
 _SIGNUPS = {}      # ip -> [timestamps]; per worker, best effort
@@ -4323,7 +4337,7 @@ def admin_backups():
 @admin_required
 def admin_backup_download(name):
     import backup
-    if not re.fullmatch(r'shepsavant-\d{4}-\d{2}-\d{2}\.zip', name) or not os.path.exists(os.path.join(backup.BACKUP_DIR, name)):
+    if not re.fullmatch(r'[a-z-]+-\d{4}-\d{2}-\d{2}\.zip', name) or not os.path.exists(os.path.join(backup.BACKUP_DIR, name)):
         abort(404)
     return send_file(os.path.join(backup.BACKUP_DIR, name), as_attachment=True, download_name=name)
 
@@ -4644,7 +4658,12 @@ def view_report(slug, role):
     path = os.path.join(pipeline.REPORTS_DIR, filename)
     if not os.path.exists(path):
         abort(404)
-    return send_file(path)
+    with open(path, encoding='utf-8') as f:
+        html = f.read()
+    # reports saved before the product's rename (Dec 2026) embed the old logo: show the Dugout Tracer one in its place
+    html = re.sub(r'<img class="brand-logo" src="[^"]*" alt="[^"]*">',
+                  lambda m: '<img class="brand-logo" src="' + pipeline.BRAND['brand_logo'] + '" alt="Dugout Tracer">', html)
+    return Response(html, mimetype='text/html')
 
 
 # --- intake form (coach-only) --------------------------------------------

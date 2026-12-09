@@ -15,7 +15,7 @@
 </style></head><body>
 <div class="top"><a class="back" href="{{ home_url }}">&larr; Back to {{ home_label }}</a>{% include '_usermenu.html' %}</div>
 <div class="wrap"><h1>Stats Glossary</h1>
-  <p class="lead">What each stat and chart in ShepSavant means and how it is calculated.</p>
+  <p class="lead">What each stat and chart in Dugout Tracer means and how it is calculated.</p>
   <input class="search" id="q" type="search" placeholder="Search a stat, e.g. whiff, chase, exit velo" autocomplete="off">
   <div class="jump">{% for s in sections %}<a href="#{{ s.id }}">{{ s.title.split(' (')[0] }}</a>{% endfor %}</div>
   {% for s in sections %}<section id="{{ s.id }}"><h2>{{ s.title }}</h2>
