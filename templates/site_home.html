@@ -5,11 +5,14 @@
  {"@type": "SoftwareApplication", "name": brand, "applicationCategory": "SportsApplication", "operatingSystem": "Web", "url": site_url ~ "/welcome", "description": meta_desc}]}|tojson }}</script>{% endblock %}
 {% block body %}
 <section class="hero"><div class="wrap grid"><div>
-  <p class="eyebrow" style="color:#d9a066;">For baseball coaching staffs</p>
+  {% if pilot %}<a class="pbadge" href="#pilot"><b>Now selecting</b> 2–3 pilot schools for 2027 · free, a $2,400+ value</a>{% else %}<p class="eyebrow" style="color:#d9a066;">For baseball coaching staffs</p>{% endif %}
   <h1>Ready for every opponent. Clear on every player.</h1>
   <p class="lead">{{ brand }} reads your athletics site and the Trackman files you already have, and turns them into scouting reports on every opponent, live player profiles and a season home for your staff, so you spend your time coaching, not sorting spreadsheets.</p>
-  <div class="cta"><a class="btn" href="{{ url_for('welcome_signup') }}">Start {{ trial_days }}-day free trial</a><a class="btn alt" href="{{ url_for('welcome_features') }}">See the features</a></div>
-  <small>No card needed. Already a coach here? <a href="{{ url_for('login') }}" style="color:#dcd8c6;">Log in</a></small></div>
+  {% if pilot %}<div class="hpilot"><p><b>Pilot {{ brand }} in 2027 at no cost.</b> Pilot schools get every feature through the 2027 season and a Founder School discount of 30% off if they stay on for fall 2027.</p>
+  <div class="cta"><a class="btn cu" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a><a class="btn alt" href="{{ url_for('welcome_pilot') }}">How the pilot works</a></div></div>
+  <small>Not a college program, or want to look first? <a href="{{ url_for('welcome_signup') }}" style="color:#dcd8c6;">Start a {{ trial_days }}-day free trial</a>. Already a coach here? <a href="{{ url_for('login') }}" style="color:#dcd8c6;">Log in</a></small></div>
+  {% else %}<div class="cta"><a class="btn" href="{{ url_for('welcome_signup') }}">Start {{ trial_days }}-day free trial</a><a class="btn alt" href="{{ url_for('welcome_features') }}">See the features</a></div>
+  <small>No card needed. Already a coach here? <a href="{{ url_for('login') }}" style="color:#dcd8c6;">Log in</a></small></div>{% endif %}
   <div class="shot"><img src="{{ url_for('static', filename='site/team_home.jpg') }}" alt="Team Home in game mode, with record, season line and bullpen availability"></div></div></section>
 
 {{ pilot_band(pilot) }}

@@ -4166,6 +4166,13 @@ def welcome_catching():
     return _site_gate() or render_template('site_catching.html', **marketing.context('catching'))
 
 
+@app.route('/welcome/pilot')
+def welcome_pilot():
+    if not marketing.PILOT_OPEN:
+        return redirect(url_for('welcome_plans'))
+    return _site_gate() or render_template('site_pilot.html', **marketing.context('pilot'))
+
+
 @app.route('/welcome/plans')
 def welcome_plans():
     return _site_gate() or render_template('site_plans.html', **marketing.context('plans'))
