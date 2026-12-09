@@ -1,0 +1,26 @@
+{% extends 'site_base.html' %}
+{% block title %}2027 Pilot Schools | {{ brand }}{% endblock %}
+{% block body %}
+<section class="hero" style="padding:60px 0;"><div class="wrap"><a class="pbadge" href="{{ url_for('welcome_signup', pilot=1) }}"><b>Now selecting</b> 2–3 pilot schools for 2027</a>
+  <h1>Pilot {{ brand }} in 2027, at no cost.</h1>
+  <p class="lead" style="max-width:680px;">{{ pp.lead }}</p>
+  <div class="cta"><a class="btn cu" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a><a class="btn alt" href="#founder">The Founder School discount</a></div>
+  <small>{{ pilot.how }}</small></div></section>
+
+<section class="s"><div class="wrap"><div class="head"><p class="eyebrow">Who does what</p><h2>You bring the Trackman data. We do the rest.</h2><p>The pilot asks very little of your staff: the files you already record, and your honest feedback.</p></div>
+  <div class="two"><div class="card"><h3><span class="tag cu">Your staff</span></h3><ol>{% for t, d in pp.you %}<li><b>{{ t }}</b><span>{{ d }}</span></li>{% endfor %}</ol></div>
+  <div class="card"><h3><span class="tag">{{ brand }}</span></h3><ol>{% for t, d in pp.we %}<li><b>{{ t }}</b><span>{{ d }}</span></li>{% endfor %}</ol></div></div></div></section>
+
+<section class="s alt"><div class="wrap"><div class="head"><p class="eyebrow">How it works</p><h2>From application to opening day</h2></div>
+  <div class="cards">{% for t, d in pp.steps %}<div class="card"><div class="num">{{ loop.index }}</div><h3>{{ t }}</h3><p>{{ d }}</p></div>{% endfor %}</div></div></section>
+
+<section class="s" id="founder"><div class="wrap"><div class="head"><p class="eyebrow">Founder School discount</p><h2>Stay on for fall 2027 and save {{ discount }}%</h2><p>A pilot school that signs up for any paid plan starting in fall 2027 is a Founder School, at {{ discount }}% off the list price. Nothing commits you to buy.</p></div>
+  <div class="tbl"><table class="cmp"><tr><th>Plan</th><th>List price per year</th><th>Founder School price per year</th></tr>
+  {% for n, lp, fp in founder %}<tr><td>{{ n }}</td><td>{{ lp }}</td><td><b style="color:var(--teal);">{{ fp }}</b></td></tr>{% endfor %}</table></div>
+  <p style="margin-top:18px;"><a href="{{ url_for('welcome_plans') }}">What each plan includes</a></p></div></section>
+
+<section class="s alt"><div class="wrap"><div class="head"><p class="eyebrow">Questions</p><h2>About the pilot</h2></div>
+  {% for q, a in pp.faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</div></section>
+
+<section class="band"><p class="eyebrow" style="color:#d9a066;margin:0 0 10px;">2–3 spots for 2027</p><h2>Apply to be a pilot school</h2><p>Create your account, tick the pilot box, and we will be in touch.</p><a class="btn cu" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a></section>
+{% endblock %}

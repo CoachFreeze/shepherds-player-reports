@@ -30,6 +30,45 @@ PILOT = {
     'how': 'Create your account and tick the pilot box. We review every application and choose the pilot schools ourselves.',
 }
 
+# The pilot's own page (/welcome/pilot), in step with docs/pilot-school-agreement.md.
+PILOT_PAGE = {
+    'lead': 'We are choosing 2–3 more college baseball programs to use Dugout Tracer through the 2027 season at no cost, a $2,400+ value. '
+            'You bring your Trackman data; we do everything else, and your staff tells us what to build next.',
+    'you': [('A Trackman for your games', 'Your own unit, or one you can use regularly at your home field. Game data comes only from Trackman.'),
+            ('Upload your CSV files', 'Export your Trackman files after each game, and any bullpens, scrimmages or practices you want included, '
+                                      'and upload them. Within 48 hours keeps every report current.'),
+            ('Your athletics site', 'Send us its address so we can read your roster, schedule and box scores.'),
+            ('Your feedback', 'A short check-in about every two weeks by phone, video or email, and a note when something looks wrong.')],
+    'we': [('Setup', 'Your roster, schedule and recent seasons, read from your athletics site.'),
+           ('Scouting data', 'Opponents\' stats, rosters, box scores and play-by-play, gathered from their own sites, and a season report '
+                             'on every opponent on your schedule.'),
+           ('Data management', 'Every Trackman file processed, stored, organized and backed up.'),
+           ('Reporting', 'Pitcher and hitter profiles, development trends, game recaps, bullpen availability, season stats, scouting '
+                         'reports and a printable one-page sheet for the dugout.'),
+           ('Support', 'Questions answered within one business day during the season, and the product improved as you use it.')],
+    'steps': [('Apply', 'Create your account and tick the pilot box. Your staff can start the free trial right away.'),
+              ('We choose', 'We read every application and pick the pilot schools ourselves.'),
+              ('Sign the agreement', 'A short pilot agreement sets out what each side does, and how your data is kept private.'),
+              ('Coach with it', 'Full access through June 30, 2027. Stay on for fall 2027 and you are a Founder School, 30% off.')],
+    'faq': [('Who can apply?', 'College baseball programs with a Trackman available for their games.'),
+            ('What does it cost?', 'Nothing. Pilot schools use every feature through June 30, 2027 at no cost, and are not committed to buy a plan afterward.'),
+            ('What is the Founder School discount?', 'Pilot schools that sign up for a paid plan starting in fall 2027 get 30% off that plan\'s list price.'),
+            ('Who sees our data?', 'Only the logins your head coach approves. Your Trackman data stays yours, is never shown to other programs '
+                                  'and is never sold. If you do not continue, we delete it on request.'),
+            ('How are pilot schools chosen?', 'From the applications, by us. Signing up or applying does not by itself make a program a pilot school.')],
+}
+
+
+def founder_prices():
+    """Each plan's list price and its Founder School price (FOUNDER_DISCOUNT off), for the pilot page's table."""
+    out = []
+    for c in plan_cards():
+        p = PRICES.get(c['key'], {}).get('price', '')
+        n = float(p.replace('$', '').replace(',', '') or 0)
+        f = n * (100 - plans.FOUNDER_DISCOUNT) / 100
+        out.append((c['name'], p, f'${f:,.2f}'.replace('.00', '')))
+    return out
+
 # Search and link previews: each public page's address, its own summary for search results, and the image a shared link shows.
 SITE_HOST = (settings.get('CANONICAL_HOST', 'dugouttracer.shepherdsbaseball.org') or '').replace('off', '') or 'dugouttracer.shepherdsbaseball.org'
 SITE_URL = 'https://' + SITE_HOST
@@ -41,6 +80,8 @@ PAGES = {   # page: (path, description)
                                       'from your Trackman sessions, catching reports and a printable one-page sheet for the dugout.'),
     'catching': ('/welcome/catching', 'See how each catcher calls a game, pitch by pitch and count by count, before the next series: '
                                       'in-season catching reports for baseball coaching staffs.'),
+    'pilot': ('/welcome/pilot', 'Pilot Dugout Tracer in 2027 at no cost: we are choosing 2–3 college baseball programs. Bring your '
+                                'Trackman data and we do the rest. Founder School discount of 30% off for fall 2027.'),
     'plans': ('/welcome/plans', f'Plans for every baseball staff: Clubhouse, Gameday and Front Office. Start with a free {TRIAL_DAYS}-day trial.'),
     'signup': ('/welcome/signup', f'Start a free {TRIAL_DAYS}-day trial of {BRAND}. Give us your athletics site and we set up your '
                                   'roster, schedule and opponents for you.'),
@@ -274,6 +315,8 @@ def context(page=''):
     extra = {}
     if page in ('catching', 'features'):
         extra = dict(sample=catching_sample(), c_questions=CATCHING_QUESTIONS, c_week=CATCHING_WEEK, c_notes=CATCHING_NOTES)
+    if page == 'pilot':
+        extra = dict(pp=PILOT_PAGE, founder=founder_prices(), discount=plans.FOUNDER_DISCOUNT)
     return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
                 cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
                 site_url=SITE_URL, canonical=SITE_URL + PAGES[page][0] if page in PAGES else '',
@@ -289,6 +332,6 @@ def robots_txt():
 
 def sitemap_xml():
     import datetime
-    urls = ''.join(f'<url><loc>{SITE_URL}{path}</loc></url>' for path, _ in PAGES.values()) if is_public() else ''
+    urls = ''.join(f'<url><loc>{SITE_URL}{path}</loc></url>' for k, (path, _) in PAGES.items() if PILOT_OPEN or k != 'pilot') if is_public() else ''
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
             + urls + '</urlset>\n')

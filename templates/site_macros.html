@@ -8,5 +8,5 @@
 {% macro pilot_band(pilot) %}{% if pilot %}<section class="s pilot" id="pilot"><div class="wrap"><div class="pb">
   <div><p class="eyebrow">{{ pilot.eyebrow }}</p><h2>{{ pilot.title }}</h2><p class="pl">{{ pilot.body }}</p></div>
   <div class="pc"><ul>{% for x in pilot.points %}<li>{{ x }}</li>{% endfor %}</ul>
-    <a class="btn" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a><small>{{ pilot.how }}</small></div>
+    <a class="btn" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a> <a href="{{ url_for('welcome_pilot') }}" style="margin-left:10px;font-weight:600;">How the pilot works</a><small>{{ pilot.how }}</small></div>
 </div></div></section>{% endif %}{% endmacro %}
