@@ -11,6 +11,8 @@ athletics site and store
     faced), for the starting rotation, rest and bullpen use                                           ('usage' in the same file)
   * every game's balls in play from its play-by-play, as codes (result, kind of ball, zone, fielder; boxspray.py), for the
     season reports' spray zones                                                            ('b' on each 'usage' game)
+  * every game's plate appearances (count and pitch sequence), steals and pickoffs, batting order and pitchers in order, as codes
+    (pbpscout.py), for the Tendencies tab                                                 ('x' on each 'usage' game)
 
 oppscout.py turns these into the scouting reports. Usage (from the repo root):
     python -m scrapers.opponents                  # every opponent on any program's schedule
@@ -180,7 +182,7 @@ def snapshot(old, seasons, today=None):
 MAX_NEW_BOX = 120          # box scores read per team per run at most; a first run fills in over a few runs
 # box scores are read only until this many minutes into the run, so the run always gets to save (the job has 40 minutes)
 DEADLINE = time.time() + 60 * float(os.environ.get('OPP_BOX_MINUTES') or 18)
-REREAD = {'left': int(os.environ.get('OPP_BALLS_REREAD') or 250)}   # stored games read again for their balls in play, per run (all teams)
+REREAD = {'left': int(os.environ.get('OPP_BALLS_REREAD') or 800)}   # stored games read again for their play-by-play codes, per run (all teams)
 BOX_REFRESH_DAYS = 3       # a recent game is re-read (sites fix box scores for a day or two)
 
 
@@ -221,7 +223,15 @@ def _box_pitching(raw, key, cfg):
                       (dm.group(1)[:1] if dm else '')])
     if not lines:
         return None
-    return {'d': date, 'opp': opp, 'home': m.group(1).startswith('vs'), 'p': lines, 'b': _box_balls(raw, who(ours[0]), m.group(1).startswith('vs'))}
+    out = {'d': date, 'opp': opp, 'home': m.group(1).startswith('vs'), 'p': lines, 'b': _box_balls(raw, who(ours[0]), m.group(1).startswith('vs'))}
+    try:                                   # counts, pitch sequences, the running game, lineup and bullpen order (pbpscout.py)
+        import pbpscout
+        x = pbpscout.from_raw(raw, [who(ours[0])], cfg.get('level'), int(date[:4]))
+        if x and x['a']:
+            out['x'] = x
+    except Exception:
+        pass
+    return out
 
 
 def _box_balls(raw, name, home):
@@ -256,7 +266,7 @@ def usage(key, cfg, years, old, log=print):
             continue
         have = {}
         for g in out.get(str(y)) or []:            # a game stored twice (a site listing its box score twice) keeps the copy with balls
-            if g['id'] not in have or ('b' in g and 'b' not in have[g['id']]):
+            if g['id'] not in have or (len(g) > len(have[g['id']])):
                 have[g['id']] = g
         games, new, seen = [], 0, set()
         for link in L:
@@ -265,8 +275,8 @@ def usage(key, cfg, years, old, log=print):
                 continue
             seen.add(bid)
             g = have.get(bid)
-            if g and g['d'] < recent and ('b' in g or REREAD['left'] <= 0 or time.time() > DEADLINE):   # games stored before balls in play were kept
-                games.append(g)                                                  # are read once more, REREAD a run
+            if g and g['d'] < recent and ('x' in g or REREAD['left'] <= 0 or time.time() > DEADLINE):   # games stored before the play-by-play
+                games.append(g)                                                  # codes were kept are read once more, REREAD a run
                 continue
             if g and g['d'] < recent:
                 REREAD['left'] -= 1
@@ -350,7 +360,7 @@ def _box_filled(key):
     try:
         with open(os.path.join(OUT_DIR, key + '.json')) as f:
             u = json.load(f).get('usage') or {}
-        return sum(1 for v in u.values() for g in v if 'b' in g), key
+        return sum(1 for v in u.values() for g in v if 'x' in g), key
     except (OSError, ValueError):
         return 0, key
 

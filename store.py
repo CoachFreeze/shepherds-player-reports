@@ -21,7 +21,7 @@ REPO_DATA_DIR = os.path.join(BUILD_DIR, 'data')
 # Unset = original behaviour (data lives in the repo folder and is backed up through GitHub only).
 DATA_DIR = settings.get('DATA_DIR') or REPO_DATA_DIR
 # Read from the deployed code, never from the disk: the scheduled jobs write these, and they reach the app with each deploy.
-BUILD_OWNED = {'boxscores', 'opponents', 'draft', 'onramp', 'sources.json', 'opponent_sites.json', 'backups', 'mlb_arsenals_2026.csv',
+BUILD_OWNED = {'boxscores', 'opponents', 'prior', 'prior_sites.json', 'draft', 'onramp', 'sources.json', 'opponent_sites.json', 'backups', 'mlb_arsenals_2026.csv',
                'mlb_arsenals_history.csv', 'mlb_id_cache.json', 'mlb_reference.json', 'location_run_values.json', 'pitch_videos.json'}
 SYNC_STATE = '.repo_sync.json'
 

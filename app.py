@@ -2766,16 +2766,17 @@ def team_scouting(program):
                            season_opps=season_opps)
 
 
-SEASON_TABS = [('overview', 'Overview'), ('pitching', 'Pitching'), ('hitting', 'Hitting'), ('roster', 'Roster'),
+SEASON_TABS = [('overview', 'Overview'), ('pitching', 'Pitching'), ('hitting', 'Hitting'), ('tendencies', 'Tendencies'), ('roster', 'Roster'),
                ('defense', 'Defense & positioning')]
 
 
 @app.route('/team/<program>/scouting/season/<team>')
-@app.route('/team/<program>/scouting/season/<team>/<any(pitching, hitting, roster, defense):tab>')
+@app.route('/team/<program>/scouting/season/<team>/<any(pitching, hitting, tendencies, roster, defense):tab>')
 @login_required
 def team_scouting_season(program, team, tab='overview'):
-    """Season scouting report for an upcoming opponent, from that school's own published stats and rosters, in five tabs:
-    overview, pitching, hitting, roster (returners, newcomers, who's gone) and defense & positioning (their fielding and catchers,
+    """Season scouting report for an upcoming opponent, from that school's own published stats and rosters, in six tabs:
+    overview, pitching, hitting, tendencies (counts, pitch sequences, running game, bunts, lineup and bullpen from their
+    play-by-play: pbpscout.py), roster (returners, newcomers, who's gone) and defense & positioning (their fielding and catchers,
     and where their hitters hit the ball: boxspray.py)."""
     blocked = _season_reports_ok(program)
     if blocked:
@@ -2822,6 +2823,15 @@ def team_scouting_season(program, team, tab='overview'):
         ctx['A'] = oppscout.approach(R)
     if tab == 'pitching' and T:
         ctx['OC'] = scouting.calling(program, set(T['slugs']))
+    if tab == 'tendencies':
+        import pbpscout
+        try:
+            TD = pbpscout.tendencies(team, R['year'])
+            ctx['TD'] = pbpscout.link(TD, R) if TD else None
+            ctx.update(pbp_min_pa=pbpscout.MIN_PA, pbp_min_bf=pbpscout.MIN_BF, pbp_min_ch_p=pbpscout.MIN_CH_P, pbp_min_ch_c=pbpscout.MIN_CH_C)
+        except Exception:
+            app.logger.exception('tendencies')
+            ctx['TD'] = None
     if tab == 'defense':
         import ballparks
         park = ballparks.for_opponent(R['label'])
@@ -2841,6 +2851,25 @@ def team_scouting_season(program, team, tab='overview'):
     return render_template('scout_season.html', program=program, team_label=store.program_label(program), R=R, T=T, can_call=can_call,
                            spray=spray, tab=tab, tabs=SEASON_TABS, logo=_opp_logo_url(program, store.slugify(name) or team, name),
                            box_ok=plans.allowed(program, 'games') and _bx.has(program), **ctx)
+
+
+def _pbp_player(team, year, kind, x):
+    """His counts line from the play-by-play (pbpscout.tendencies), matched to the season report's player, or None."""
+    if not x:
+        return None
+    try:
+        import pbpscout
+        T = pbpscout.tendencies(team, year)
+        if not T:
+            return None
+        ix = oppscout._Index([x])
+        rows = T['hitters'] if kind == 'h' else T['pitchers']
+        r = next((r for r in rows if ix.get(r['name'])), None)
+        need = pbpscout.MIN_PA if kind == 'h' else pbpscout.MIN_BF
+        return dict(r, base=T['base']) if r and r['seq'] >= need else None
+    except Exception:
+        app.logger.exception('profile counts')
+        return None
 
 
 def _season_trk(program, team, R):
@@ -2951,7 +2980,8 @@ def team_scouting_profile(program, team, kind, pid):
             if balls:
                 park = ballparks.for_opponent(R['label'])
                 zone = boxspray.zone_svg(balls, park=park, width=300, uid='zp-' + x['key'])
-        P = scoutprofile.hitter(x, R['year'], trk=trk, balls=balls, zone_html=zone, vs=oppscout.vs_career(program, team, head['name'], 'h', R['year']))
+        P = scoutprofile.hitter(x, R['year'], trk=trk, balls=balls, zone_html=zone, vs=oppscout.vs_career(program, team, head['name'], 'h', R['year']),
+                                pbp=_pbp_player(team, R['year'], 'h', x))
     else:
         trk = None
         if t:
@@ -2961,7 +2991,8 @@ def team_scouting_profile(program, team, kind, pid):
                        'calling': scouting.calling(program, set(T['slugs']), t['slug'])}
                 if not head.get('throws') and b[4]:
                     head = dict(head, throws=b[4])
-        P = scoutprofile.pitcher(x, R['year'], trk=trk, vs=oppscout.vs_career(program, team, head['name'], 'p', R['year']))
+        P = scoutprofile.pitcher(x, R['year'], trk=trk, vs=oppscout.vs_career(program, team, head['name'], 'p', R['year']),
+                                 pbp=_pbp_player(team, R['year'], 'p', x))
     if not P['lines'] and not P['trk']:
         abort(404)
     return render_template('_scout_profile.html', P=P, x=head, R=R, us=store.program_label(program), program=program,

@@ -222,6 +222,27 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
 - **ISO on the Hitters page (Dec 2026).** Isolated power (SLG minus AVG, from tagged results) is a Key Metric option
   (`team.HIT_CATALOG['iso']`, computed in `hitting.hitter_stats`), on by default and added to Biola's, Long Beach State's and
   UCLA's saved choices after xBA. The stat sheet keeps its one ISO column from the advanced stats. The Season Stats card shows ISO too.
+- **Tendencies from play-by-play (Dec 2026).** The opponent box-score pass now keeps each game's play-by-play as codes
+  (`pbpscout.from_raw`, stored as the game's `x`; no play text): every plate appearance's count and pitch sequence where the site
+  logs it, base-out state and score margin, plus steals, pickoffs, wild pitches, lineups and relief entries. A sixth season-report
+  tab, Tendencies, reads it against the level's league rates (`pbpscout.baseline`): what stands out, hitters' approach (first-pitch
+  swings, pitches per plate appearance, two-strike and three-ball counts), pitchers' counts (first-pitch strikes, putaway), the
+  running game (who runs, and running on their batteries), bunting, batting order and pinch hitters, and bullpen roles (closer,
+  late and close, long relief, mop-up, middle). Each returning player's pop-up adds a Counts row (25+ plate appearances or 40+
+  batters faced). Who controls the running game: each pitcher's and catcher's steal chances (a runner on first with second open,
+  or on second with third open), tries per 100 chances, steals, caught stealing, pickoffs (pitchers) and passed balls (catchers),
+  and runs saved on the bases against a league battery with the same chances (+0.2 a steal, -0.45 a runner thrown out or picked
+  off); catchers are credited with the games they started. Stored games are re-read up to 800 per run, so the backfill takes several scheduled runs.
+  Fixed on the way: steals "on a failed pickoff attempt" were skipped, so Long Beach State's 2026 steals and the win-probability
+  base states were short.
+- **Transfers' stats at their previous school (Dec 2026).** On a season report's Roster tab, each transfer on the opponent's new
+  roster shows his last two springs at the school its Previous School column names (`priorschool.lines`): batting line, K and BB
+  rates, or innings, ERA, games and starts. Schools we already read as opponents are used as they are; other 4-year schools are
+  listed in `data/prior_sites.json` (89 at first, from the transfers on posted 2027 rosters) and read by `scrapers/prior.py` into
+  `data/prior/<key>.json`, only after the site's roster page names that school, and only the springs a transfer needs (a finished
+  spring once). Entries like "Saddleback / UC Riverside" or "Edmonds + Gonzaga" are split and each school looked up. Junior colleges
+  are not read: the California (CCCAA) and Northwest (NWAC) stat sites turn away automated requests, and the NJCAA's is an app that
+  loads in the browser. MLB's summer-league data is on hold until its commercial use is cleared (owner, Dec 2026).
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
