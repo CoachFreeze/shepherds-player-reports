@@ -77,6 +77,7 @@
 
   {{ prm.banner(pr_ent, url_for('hitter_prs', key=h.key)) }}
     {% if dr %}{% include '_daterange.html' %}{% endif %}
+{% if card %}{% include '_seasoncard.html' %}{% endif %}
 {% if ins and not public %}{% include '_insights.html' %}{% endif %}
   {% if is_fs(h.program) %}<p style="margin:0 0 10px;font:500 12.5px 'Barlow',sans-serif;color:#6b7680;">Full Swing Live At Bat session: results such as xBA are predicted from the batted ball, not actual outcomes. Pitch type, location and counts are not in this data.</p>{% endif %}
   {% set vc = h.vs_counts %}{% set has_loc = (s.decisions or 0) > 0 %}{% set has_hand = ((vc['R'].bip or 0) + (vc['L'].bip or 0)) > 0 %}

@@ -491,6 +491,11 @@ def basic_stats(pitches):
     return out
 
 
+def _iso(b):
+    """Isolated power from the basic line: slugging minus batting average (extra bases per at-bat), or None."""
+    return b['b_slg'] - b['b_avg'] if b.get('b_slg') is not None and b.get('b_avg') is not None else None
+
+
 def hitter_stats(pitches):
     n = len(pitches)
     judged = [(p, j) for p in pitches for j in [judge(p)] if j]
@@ -562,12 +567,13 @@ def hitter_stats(pitches):
     excused = sum(1 for p, j in judged if j[2] == 'neutral' and j[4] and j[0] == 'heart')
     appr_takes = sum(1 for p, j in judged if j[4] and 'cold zone' in j[4])
     appr_swings = sum(1 for p, j in judged if j[4] and 'hot zone' in j[4])
+    _bs = basic_stats(pitches)
     return {
         'disc': disc if disc_n >= 5 else None, 'disc_n': disc_n, 'hit': hit if hit_n >= 5 else None, 'hit_n': hit_n,
         'disc_g': letter_grade(disc if disc_n >= 5 else None), 'hit_g': letter_grade(hit if hit_n >= 5 else None), 'dmg_g': letter_grade(dmg),
         'dmg': dmg, 'dmg_n': len(hp), 'xbacon': xbacon, 'splits': splits, 'fb_hc_takes': fb_hc, 'excused_takes': excused, 'appr_takes': appr_takes, 'appr_swings': appr_swings,
         'xba': xb['xba'], 'ba': xb['ba'], 'ab': xb['ab'], 'xh': xb['xh'], 'ks': xb['k'], 'xslg': xb.get('xslg'), 'xiso': xb.get('xiso'),
-        'pitches': n, 'pa': pa, 'decisions': decided, **qab_stats(pitches), **basic_stats(pitches),
+        'pitches': n, 'pa': pa, 'decisions': decided, **qab_stats(pitches), **_bs, 'iso': _iso(_bs),
         'score': score, 'grade': grade(score) if decided >= 15 else None,
         'good': good, 'bad': bad, 'neutral': cnt(verdict='neutral'),
         'swing_pct': _pct(len(swings), len(judged)),

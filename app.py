@@ -920,7 +920,7 @@ def _stat_table(program, side, basic=False):
         for pl in D['players']:
             cells = {}
             for i, (lab, grp, d, kind) in team.HIT_CATALOG.items():
-                if i == 'pitches':
+                if i in ('pitches', 'iso'):     # ISO has its own column with the advanced stats below
                     continue
                 v = pl['s'].get(i)
                 if v is None:
@@ -928,7 +928,7 @@ def _stat_table(program, side, basic=False):
                 cells[i] = (team._fmt_hit(kind, v), v)
             rows.append({'name': pl['name'], 'key': pl['key'], 'disp': _last_first(pl['name']), 'jersey': jersey(pl['name']), 'url': url_for('beta_hitter', key=pl['key']), 'n': pl['n'], 'cells': cells})
         for i, (lab, grp, d, kind) in team.HIT_CATALOG.items():
-            if i == 'pitches':
+            if i in ('pitches', 'iso'):
                 continue
             cols.append({'id': i, 'label': lab, 'abbr': _STAT_ABBR.get(i, lab), 'group': grp, 'def': d})
     # xwOBA / xERA / FIP are always calculated (cached) but only shown for players past the sample minimums; admins can add ?preview=1
@@ -1720,7 +1720,8 @@ def _pitcher_page(slug, bio, public=False, token=None):
     import classyear
     _cs = classyear.player_state(bio.get('program'), bio.get('name'), (bio.get('roster') or {}).get('class_year'), bio.get('roster_ys'), bio.get('grad_year'))
     spring_war = None if public else _spring_war(_prog, 'p', slug)
-    return render_template('player_overview.html', school_photo=(None if has_photo else _bx.photo_for(bio.get('program'), bio.get('name'))), spring_war=spring_war, class_now=_cs['grad'], class_grad=_cs['graduated'], ins=ins, wl=wl, arm_link=arm_link, armcare_url=__import__('armcare').URL, dr=_dr, public=public, photo_src=(url_for('public_share_photo', token=token) if public else None),
+    card = _season_card(_prog, 'p', bio['name'], slug, _dr)
+    return render_template('player_overview.html', card=card, school_photo=(None if has_photo else _bx.photo_for(bio.get('program'), bio.get('name'))), spring_war=spring_war, class_now=_cs['grad'], class_grad=_cs['graduated'], ins=ins, wl=wl, arm_link=arm_link, armcare_url=__import__('armcare').URL, dr=_dr, public=public, photo_src=(url_for('public_share_photo', token=token) if public else None),
                            share=(None if public else _share_ctx('pitcher', slug, _prog)), share_team=store.program_label(_prog) if (public and _prog) else '',
                            can_retag=can_retag, retag_types=[l for l, _ in outings_mod.RETAG_TYPES], pr_ent=(None if public else prs.for_pitcher(slug)), b=b, bio=bio, slug=slug, css=css, hitter_url=hitter_url, roles=roles, has_photo=has_photo, badge=badge,
                            photo_v=int(os.path.getmtime(headshots.path(slug))) if has_photo else 0,
@@ -3528,6 +3529,16 @@ def _hitter_season_default(h, key, **kw):
     return hitting.hitter_profile(key, frm=d['frm'], to=d['to'], **kw) or h
 
 
+def _season_card(program, side, name, ref, dr):
+    """Season Stats (cardstats.card) for one of our players' profiles, or None."""
+    try:
+        import cardstats
+        return cardstats.card(program, side, name, ref, dr)
+    except Exception:
+        app.logger.exception('season card')
+        return None
+
+
 def _spring_war(program, side, key):
     """{'war', 'year', 'line'} for one of our players' spring games, or None (no spring games yet, or not tagged enough)."""
     if not program or store.is_fullswing(program):
@@ -3575,7 +3586,8 @@ def _hitter_render(key, h, public=False, token=None):
         if _ck and _ck in _B['catchers']:
             cat = {'c': _B['catchers'][_ck], 'team_call': _B['team_call'], 'zone_svg': catcher.zone_svg(_B['catchers'][_ck]['recv']['points']), 'res_ids': catcher.RESULT_IDS}
     spring_war = None if (public or h.get('opp_slug')) else _spring_war(h['program'], 'h', key)
-    return render_template('beta_hitter.html', spring_war=spring_war, roles=roles, cat=cat, **(cat or {}), ins=ins, dr=_dr, public=public, hurl=hurl, photo_src=(url_for('public_share_photo', token=token) if public and _ps else None),
+    card = None if h.get('opp_slug') else _season_card(h['program'], 'h', h['name'], key, _dr)
+    return render_template('beta_hitter.html', card=card, spring_war=spring_war, roles=roles, cat=cat, **(cat or {}), ins=ins, dr=_dr, public=public, hurl=hurl, photo_src=(url_for('public_share_photo', token=token) if public and _ps else None),
                            share=(None if public else _share_ctx('hitter', key, h['program'])), share_team=store.program_label(h['program']) if public else '',
                            pr_ent=(None if public else prs.for_hitter(key)), h=h, css=css, can_edit=((not public) and not h['demo'] and not h.get('opp_slug') and not is_player() and (is_admin() or h['program'] == my_program())),
                            photo_v=int(os.path.getmtime(headshots.path(_ps))) if _ps else 0,

@@ -87,7 +87,7 @@ def _unit_of(value_str, sid):
     s = str(value_str or '')
     if s.endswith('%'):
         return '%'
-    if sid in ('xba', 'avg', 'obp', 'slg', 'xslg', 'xwoba'):
+    if sid in ('xba', 'avg', 'obp', 'slg', 'xslg', 'xwoba', 'iso'):
         return 'avg'
     if sid in ('score', 'avg_spin', 'max_spin', 'fb_spin', 'pitches', 'ks', 'brl'):
         return 'int'

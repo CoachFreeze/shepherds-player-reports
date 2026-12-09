@@ -38,6 +38,7 @@ HIT_CATALOG = {
     'swing_pct': ('Swing %', 'Plate discipline', 'Swings / pitches seen.', 'pct'),
     'whiff_pct': ('Whiff %', 'Plate discipline', 'Swings and misses / swings. Lower is better.', 'pct'),
     'zone_contact_pct': ('Zone Contact %', 'Plate discipline', 'Contact on swings at pitches in the zone.', 'pct'),
+    'iso': ('ISO', 'Contact quality', 'Isolated power: slugging minus batting average, so extra bases per at-bat. From the tagged result of each ball in play; at-bats whose ball in play has no result are left out.', 'avg'),
     'brl_pct': ('Barrel %', 'Contact quality', 'Balls in play that were barrels (98+ mph at the launch angles that have historically produced .500+ AVG and 1.500+ SLG).', 'pct'),
     'gb_pct': ('Ground Ball %', 'Batted-ball mix', 'Share of balls in play that are ground balls (launch angle under 10 degrees).', 'pct'),
     'ld_pct': ('Line Drive %', 'Batted-ball mix', 'Share of balls in play that are line drives (10-25 degrees).', 'pct'),
@@ -71,7 +72,7 @@ BASIC_HIT = [
     ('b_3b', 'Triples', '3B', 'Triples. At-bats whose ball in play has no result are left out.', 'int'),
     ('b_hr', 'Home Runs', 'HR', 'Home runs. At-bats whose ball in play has no result are left out.', 'int'),
 ]
-HIT_DEFAULT = ['avg_ev', 'hard_hit_pct', 'xba', 'score', 'chase_pct', 'whiff_pct']
+HIT_DEFAULT = ['avg_ev', 'hard_hit_pct', 'xba', 'iso', 'score', 'chase_pct', 'whiff_pct']
 
 PITCH_IDS = ['avg_velo', 'avg_spin', 'max_spin', 'fb_velo', 'fb_top', 'top_velo', 'fb_spin', 'strike_pct', 'fps_pct', 'zone_pct', 'ahead_pct', 'whiff_pct', 'csw_pct',
              'chase_pct', 'avg_ev', 'hh_pct', 'brl_pct', 'gb_pct', 'ld_pct', 'fb_pct', 'pu_pct', 'pitches', 'ks']
