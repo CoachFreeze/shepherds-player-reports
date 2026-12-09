@@ -262,6 +262,8 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   Features and Plans, and in the footer): who does what, the steps, the Founder School price table (`marketing.founder_prices`) and
   questions, all from `marketing.PILOT_PAGE`, in step with `docs/pilot-school-agreement.md`. With `PILOT_OPEN = False` the hero goes back
   to the trial, the menu link goes, and the page redirects to Plans.
+- **Brand guide (Dec 2026).** `docs/brand-guide.md`: the mark and logo files in `static/site/brand/`, the site's colors and type,
+  components and usage rules.
 - **Pilot School Agreement (Dec 2026).** `docs/pilot-school-agreement.md`, a draft for attorney review: the pilot school must have
   a Trackman available for its games and exports and uploads its own CSVs; Dugout Tracer does the rest (setup, scouting data, data
   management, reporting, support). Free through June 30, 2027; Founder School discount 30% off from fall 2027.
