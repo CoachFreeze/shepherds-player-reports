@@ -48,8 +48,7 @@
     "created": "2026-12-09",
     "display_name": "Jaysin Cadell",
     "head": "abe.alvarez",
-    "must_change": true,
-    "password_hash": "scrypt:32768:8:1$qtsrhyqsNFpTPdsX$3e2d455cfda0aeb4a1afcddeb4e5ea8724607a6ea23243ee31a4ef247a8b7bceb0665620e65098f68706aff3ee6e9e78e025d343ead51afbfe5f743fd478f325",
+    "password_hash": "scrypt:32768:8:1$0sX9tRW5L4B4uMG0$e055ddc54b27875e0d70904ad25a41fcee556815666702d5df95e3b4522590ec45b9e8dae8b264ecc8ec2e73d4f078209c6d69374ba0cca56ec261830661248e",
     "program": "long_beach_state",
     "program_label": "Long Beach State",
     "role": "assistant"
