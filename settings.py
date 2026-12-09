@@ -1,7 +1,7 @@
 """Settings from the environment: each is DUGOUT_TRACER_<NAME> (e.g. DUGOUT_TRACER_DATA_DIR).
 
-LEGACY_PREFIX is the prefix these variables had before the product was named Dugout Tracer. It is still read as a fallback, so the
-Render service keeps working until its variables are renamed. Once they are (DEPLOY.md section 2), delete LEGACY_PREFIX and its line.
+LEGACY_PREFIX is the prefix these variables had before the product was named Dugout Tracer. The live Render service keeps its
+variables under that prefix on purpose (owner's choice, Dec 2026: no user ever sees them), so it stays a permanent fallback.
 """
 import os
 

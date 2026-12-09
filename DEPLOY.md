@@ -31,8 +31,8 @@ point at the repo, and set:
 
 The app's own settings are environment variables named `DUGOUT_TRACER_<NAME>` (settings.py): `DATA_DIR`, `GITHUB_TOKEN`,
 `GITHUB_REPO`, `GITHUB_BRANCH`, `GITHUB_BACKUP`, `SITE_PUBLIC`, `CANONICAL_HOST`, `ENFORCE_PLANS`, `CACHE`, `AUTO_BACKUP` and
-`BACKUP_BRANCH`. Until Dec 2026 they had the product's old prefix; settings.py still reads that as a fallback, so rename each one in
-the service's Environment (same value, new name), then delete `LEGACY_PREFIX` from settings.py.
+`BACKUP_BRANCH`. The live service keeps them under the product's old prefix (`LEGACY_PREFIX` in settings.py), which is read just
+the same; a new service can use either.
 
 Either way, the free plan means the app may take 30-60 seconds to "wake up"
 the first time it's opened after a period of no traffic — normal for a free

@@ -212,8 +212,8 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
 - **One name: Dugout Tracer (Dec 2026).** The owner retired the product's old working name. Every page, message, report logo, bot
   name (the scraper's user agent, the data commits' author) and doc now says Dugout Tracer; the old wordmark PNG is gone and reports
   use `static/site/brand/logo_light_full.svg` (reports saved before then get it swapped in when served). Environment settings are
-  `DUGOUT_TRACER_<NAME>` through `settings.py`, which reads the old prefix as a fallback until the Render service's variables are
-  renamed (DEPLOY.md section 2). Daily backups are named `dugout-tracer-<date>.zip` and kept by date.
+  `DUGOUT_TRACER_<NAME>` through `settings.py`, which also reads the old prefix: the Render service keeps its variables under it
+  on purpose (owner's choice: users never see them), so that fallback stays. Daily backups are named `dugout-tracer-<date>.zip` and kept by date.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

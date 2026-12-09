@@ -48,5 +48,6 @@ width, and check the server log for tracebacks.
 - No player photo files are stored for scraped programs: roster data is number, position, class, height, weight, B/T and the
   address of the school's own roster headshot, which pages load straight from the school's site (Dec 2026).
 - Fall games (July–December) never count toward a season record, run differential or spring stats.
-- The product is called Dugout Tracer, everywhere (owner, Dec 2026): never use its old name in the app, docs or code.
+- The product is called Dugout Tracer, everywhere (owner, Dec 2026): never use its old name in the app, docs or code. The one
+  exception: the Render service's environment variables keep the old prefix (settings.py reads both; owner's choice).
 - Keep the design consistent with the existing pages (cards, Oswald/Barlow type, team theme colors).
