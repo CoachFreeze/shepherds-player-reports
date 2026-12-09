@@ -33,6 +33,7 @@ width, and check the server log for tracebacks.
   with the pitches tracked against him in our games and scrimmages; it is built from the sources each time, nothing stored.
   Opponents' pitch calling by count (`scouting.calling`, catcher-page format) comes from tagged pitches in our `opp-*` outings.
   Team identity (`identity.py`: grades vs the level's opponent team-seasons) tops Season Stats and each season report's Overview tab.
+  Our players' profiles show a spring Season Stats line above Coach Insights (`cardstats.py`: box scores, else tracked games).
   Run by hand: `pip install -r scrapers/requirements.txt && python -m scrapers.run --program biola_university`.
 - `onramp.py` sets up a new program from its athletics site (roster, schedule, last four springs, scheduled opponents); requests in
   `data/onramp/requests/`, progress in `data/onramp/<program>.json`, run by `.github/workflows/onramp.yml` (or a local thread without GitHub sync).

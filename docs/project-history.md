@@ -214,6 +214,11 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   use `static/site/brand/logo_light_full.svg` (reports saved before then get it swapped in when served). Environment settings are
   `DUGOUT_TRACER_<NAME>` through `settings.py`, which also reads the old prefix: the Render service keeps its variables under it
   on purpose (owner's choice: users never see them), so that fallback stays. Daily backups are named `dugout-tracer-<date>.zip` and kept by date.
+- **Season Stats on profiles (Dec 2026).** Our pitchers' and hitters' profiles open with a back-of-the-baseball-card line for the
+  spring being shown (`cardstats.py`, above Coach Insights): the season button picked in the profile's date bar, else the team season
+  picker. Spring only (January 1 to June 30). Programs with box scores use the official lines; others (the demo) add up tracked games
+  and scrimmages, which have no earned runs, decisions, saves or steals, so those columns are left out and RA9 stands in for ERA.
+  Long Beach State's box scores carry no pitcher decisions, so W, L and SV are left out there rather than shown as 0-0.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
