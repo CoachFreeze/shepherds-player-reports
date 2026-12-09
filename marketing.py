@@ -30,6 +30,10 @@ PILOT = {
     'how': 'Create your account and tick the pilot box. We review every application and choose the pilot schools ourselves.',
 }
 
+# Programs already in the 2027 pilot (owner, Dec 2026), shown with their logos (assets/schools/, served by the school_logo route).
+PILOT_SCHOOLS = [{'name': 'Biola University', 'logo': 'biola.png'},
+                 {'name': 'Long Beach State', 'logo': 'long_beach_state.png'}]
+
 # The pilot's own page (/welcome/pilot), in step with docs/pilot-school-agreement.md.
 PILOT_PAGE = {
     'lead': 'We are choosing 2–3 more college baseball programs to use Dugout Tracer through the 2027 season at no cost, a $2,400+ value. '
@@ -318,7 +322,7 @@ def context(page=''):
     if page == 'pilot':
         extra = dict(pp=PILOT_PAGE, founder=founder_prices(), discount=plans.FOUNDER_DISCOUNT)
     return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
-                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
+                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, pilot_schools=PILOT_SCHOOLS, plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
                 site_url=SITE_URL, canonical=SITE_URL + PAGES[page][0] if page in PAGES else '',
                 meta_desc=PAGES.get(page, PAGES['home'])[1], share_image=SITE_URL + SHARE_IMAGE)
 

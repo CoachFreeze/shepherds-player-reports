@@ -262,6 +262,9 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   Features and Plans, and in the footer): who does what, the steps, the Founder School price table (`marketing.founder_prices`) and
   questions, all from `marketing.PILOT_PAGE`, in step with `docs/pilot-school-agreement.md`. With `PILOT_OPEN = False` the hero goes back
   to the trial, the menu link goes, and the page redirects to Plans.
+- **Current pilot schools on the site (Dec 2026).** Biola University and Long Beach State are shown with their logos as signed up for
+  the 2027 pilot: a band near the top of the Pilot page and an "Already in the 2027 pilot" row in the Home and Plans pilot sections
+  (`marketing.PILOT_SCHOOLS`; logos from `assets/schools/` through the public `school_logo` route).
 - **Brand guide (Dec 2026).** `docs/brand-guide.md`: the mark and logo files in `static/site/brand/`, the site's colors and type,
   components and usage rules.
 - **Pilot School Agreement (Dec 2026).** `docs/pilot-school-agreement.md`, a draft for attorney review: the pilot school must have

@@ -15,7 +15,7 @@
   <small>No card needed. Already a coach here? <a href="{{ url_for('login') }}" style="color:#dcd8c6;">Log in</a></small></div>{% endif %}
   <div class="shot"><img src="{{ url_for('static', filename='site/team_home.jpg') }}" alt="Team Home in game mode, with record, season line and bullpen availability"></div></div></section>
 
-{{ pilot_band(pilot) }}
+{{ pilot_band(pilot, pilot_schools) }}
 <section class="s"><div class="wrap"><div class="head"><p class="eyebrow">What it does</p><h2>Four things, done for your staff</h2><p>Your athletics site and every Trackman session you upload feed all four.</p></div>
   <div class="pillars">{% for t, sub, items in pillars %}<div class="pillar"><span class="pn">{{ loop.index }}</span><h3>{{ t }}</h3><p class="ps">{{ sub }}</p><ul>{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul></div>{% endfor %}</div></div></section>
 

@@ -5,8 +5,12 @@
   <ul>{% for b in bullets[c.key] %}<li>{{ b }}</li>{% endfor %}</ul>
   {% if not ended %}{% if plans_open %}<a class="btn" href="{{ url_for('welcome_signup') }}">Start {{ trial_days }}-day free trial</a>{% else %}<span class="btn cs" aria-disabled="true">Coming Soon</span>{% endif %}{% endif %}</div>{% endfor %}</div>{% endmacro %}
 
-{% macro pilot_band(pilot) %}{% if pilot %}<section class="s pilot" id="pilot"><div class="wrap"><div class="pb">
-  <div><p class="eyebrow">{{ pilot.eyebrow }}</p><h2>{{ pilot.title }}</h2><p class="pl">{{ pilot.body }}</p></div>
+{% macro pilot_band(pilot, schools=None) %}{% if pilot %}<section class="s pilot" id="pilot"><div class="wrap"><div class="pb">
+  <div><p class="eyebrow">{{ pilot.eyebrow }}</p><h2>{{ pilot.title }}</h2><p class="pl">{{ pilot.body }}</p>
+  {{ pilot_schools_row(schools) }}</div>
   <div class="pc"><ul>{% for x in pilot.points %}<li>{{ x }}</li>{% endfor %}</ul>
     <a class="btn" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a> <a href="{{ url_for('welcome_pilot') }}" style="margin-left:10px;font-weight:600;">How the pilot works</a><small>{{ pilot.how }}</small></div>
 </div></div></section>{% endif %}{% endmacro %}
+
+{% macro pilot_schools_row(schools, title='Already in the 2027 pilot') %}{% if schools %}<div class="psch"><p class="eyebrow">{{ title }}</p>
+  <div class="pslist">{% for sch in schools %}<div class="psc"><img src="{{ url_for('school_logo', fname=sch.logo) }}" alt="{{ sch.name }} logo" loading="lazy"><span>{{ sch.name }}</span></div>{% endfor %}</div></div>{% endif %}{% endmacro %}
