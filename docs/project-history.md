@@ -219,6 +219,9 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   picker. Spring only (January 1 to June 30). Programs with box scores use the official lines; others (the demo) add up tracked games
   and scrimmages, which have no earned runs, decisions, saves or steals, so those columns are left out and RA9 stands in for ERA.
   Long Beach State's box scores carry no pitcher decisions, so W, L and SV are left out there rather than shown as 0-0.
+- **ISO on the Hitters page (Dec 2026).** Isolated power (SLG minus AVG, from tagged results) is a Key Metric option
+  (`team.HIT_CATALOG['iso']`, computed in `hitting.hitter_stats`), on by default and added to Biola's, Long Beach State's and
+  UCLA's saved choices after xBA. The stat sheet keeps its one ISO column from the advanced stats. The Season Stats card shows ISO too.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

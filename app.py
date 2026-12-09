@@ -920,7 +920,7 @@ def _stat_table(program, side, basic=False):
         for pl in D['players']:
             cells = {}
             for i, (lab, grp, d, kind) in team.HIT_CATALOG.items():
-                if i == 'pitches':
+                if i in ('pitches', 'iso'):     # ISO has its own column with the advanced stats below
                     continue
                 v = pl['s'].get(i)
                 if v is None:
@@ -928,7 +928,7 @@ def _stat_table(program, side, basic=False):
                 cells[i] = (team._fmt_hit(kind, v), v)
             rows.append({'name': pl['name'], 'key': pl['key'], 'disp': _last_first(pl['name']), 'jersey': jersey(pl['name']), 'url': url_for('beta_hitter', key=pl['key']), 'n': pl['n'], 'cells': cells})
         for i, (lab, grp, d, kind) in team.HIT_CATALOG.items():
-            if i == 'pitches':
+            if i in ('pitches', 'iso'):
                 continue
             cols.append({'id': i, 'label': lab, 'abbr': _STAT_ABBR.get(i, lab), 'group': grp, 'def': d})
     # xwOBA / xERA / FIP are always calculated (cached) but only shown for players past the sample minimums; admins can add ?preview=1

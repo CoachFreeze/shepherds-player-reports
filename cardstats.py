@@ -46,7 +46,7 @@ def _box_line(program, year, side, name):
         return {'G': x['G'], 'PA': x['PA'], 'AB': x.get('AB', 0), 'R': x.get('R', 0), 'H': x.get('H', 0), '2B': x.get('2B', 0),
                 '3B': x.get('3B', 0), 'HR': x.get('HR', 0), 'RBI': x.get('RBI', 0), 'BB': x.get('BB', 0), 'SO': x.get('SO', 0),
                 'HBP': x.get('HBP', 0), 'SB': x.get('SB', 0), 'CS': x.get('CS', 0),
-                'AVG': x['AVG'], 'OBP': x['OBP'], 'SLG': x['SLG'], 'OPS': x['OPS']}
+                'AVG': x['AVG'], 'OBP': x['OBP'], 'SLG': x['SLG'], 'OPS': x['OPS'], 'ISO': x['ISO']}
     outs = x.get('IP', 0)
     dec = any(r['W'] or r['L'] for r in rows)       # some sites' box scores carry no decisions: leave W, L and SV out, not 0-0
     return {**({'W': x['W'], 'L': x['L']} if dec else {}), 'ERA': x['ERA'], 'G': x['G'], 'GS': x['GS'],
@@ -114,7 +114,8 @@ def _tracked_line(program, year, side, ref):
         obp = _rate(x['H'] + x['BB'] + x['HBP'], obp_d)
         return {'G': len(x['g']), 'PA': x['PA'], 'AB': x['AB'], 'R': x['R'], 'H': x['H'], '2B': x['2B'], '3B': x['3B'], 'HR': x['HR'],
                 'RBI': x['RBI'], 'BB': x['BB'], 'SO': x['SO'], 'HBP': x['HBP'], 'AVG': avg, 'OBP': obp, 'SLG': slg,
-                'OPS': (obp or 0) + (slg or 0) if x['AB'] else None, '_untagged': x['untagged']}
+                'OPS': (obp or 0) + (slg or 0) if x['AB'] else None, 'ISO': (slg - avg) if x['AB'] else None,
+                '_untagged': x['untagged']}
     ip = x['outs'] / 3
     return {'G': len(x['g']), 'GS': len(x['gs']), 'IP': _ip(x['outs']), 'H': x['H'], 'R': x['R'], 'HR': x['HR'], 'BB': x['BB'],
             'SO': x['SO'], 'HBP': x['HBP'], 'RA9': _rate(x['R'], ip, 9), 'WHIP': _rate(x['H'] + x['BB'], ip),
@@ -122,12 +123,12 @@ def _tracked_line(program, year, side, ref):
 
 
 # ------------------------------------------------------------------ the card
-RATE3 = ('AVG', 'OBP', 'SLG', 'OPS')
+RATE3 = ('AVG', 'OBP', 'SLG', 'OPS', 'ISO')
 RATE2 = ('ERA', 'RA9', 'WHIP', 'K/9', 'BB/9')
 TIPS = {'G': 'Games', 'GS': 'Games started', 'PA': 'Plate appearances', 'AB': 'At-bats', 'R': 'Runs', 'H': 'Hits', '2B': 'Doubles',
         '3B': 'Triples', 'HR': 'Home runs', 'RBI': 'Runs batted in', 'BB': 'Walks', 'SO': 'Strikeouts', 'HBP': 'Hit by pitch',
         'SB': 'Stolen bases', 'CS': 'Caught stealing', 'AVG': 'Batting average', 'OBP': 'On-base percentage', 'SLG': 'Slugging percentage',
-        'OPS': 'On-base plus slugging', 'W': 'Wins', 'L': 'Losses', 'ERA': 'Earned runs per nine innings', 'SV': 'Saves',
+        'OPS': 'On-base plus slugging', 'ISO': 'Isolated power: slugging minus batting average', 'W': 'Wins', 'L': 'Losses', 'ERA': 'Earned runs per nine innings', 'SV': 'Saves',
         'IP': 'Innings pitched', 'ER': 'Earned runs', 'WHIP': 'Walks plus hits per inning', 'K/9': 'Strikeouts per nine innings',
         'BB/9': 'Walks per nine innings', 'RA9': 'Runs allowed per nine innings (earned and unearned)'}
 
