@@ -21,7 +21,7 @@ PILOT_OPEN = True
 PILOT = {
     'eyebrow': 'Pilot schools · 2027 season',
     'title': 'We are looking for 2–3 more college programs to pilot Dugout Tracer in 2027',
-    'body': 'Pilot schools use Dugout Tracer through the 2027 season at no cost, a $2,000+ value, and help shape what we build next. '
+    'body': 'Pilot schools use Dugout Tracer through the 2027 season at no cost, a $2,400+ value, and help shape what we build next. '
             'Pilot schools that come on board for fall 2027 get a Founder School discount: 30% off.',
     'points': ['Every feature, set up from your athletics site and your Trackman files',
                'A direct line to us: tell us what your staff needs and see it built',

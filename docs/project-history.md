@@ -250,7 +250,7 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   trial-ended page is kept out of search. Pages behind the login were never visible to search engines; shared player links keep
   their noindex header.
 - **Pilot schools and Coming Soon plans (Dec 2026).** The home and plans pages carry a section seeking 2–3 more college programs
-  to pilot Dugout Tracer through the 2027 season at no cost (a $2,000+ value), with a Founder School discount for those who come on
+  to pilot Dugout Tracer through the 2027 season at no cost (a $2,400+ value), with a Founder School discount for those who come on
   for fall 2027 (`marketing.PILOT`; `PILOT_OPEN = False` takes it down). Its button opens sign-up with an "Apply to be a 2027 pilot
   school" box ticked; applicants are saved with `pilot_request` and tagged "Pilot applicant" on the admin Activity page. The three
   plan tiers' buttons say Coming Soon (`marketing.PLAN_SIGNUPS_OPEN`); the free trial stays open. Pilot schools are hand-picked by the
