@@ -243,6 +243,12 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   spring once). Entries like "Saddleback / UC Riverside" or "Edmonds + Gonzaga" are split and each school looked up. Junior colleges
   are not read: the California (CCCAA) and Northwest (NWAC) stat sites turn away automated requests, and the NJCAA's is an app that
   loads in the browser. MLB's summer-league data is on hold until its commercial use is cleared (owner, Dec 2026).
+- **Search and link previews (Dec 2026).** The public pages each carry their own search description and canonical address
+  (`marketing.PAGES`, on `CANONICAL_HOST`), link-preview tags with a 1200x630 card (`static/site/share.jpg`: the logo, the headline and
+  a screenshot of the simulated team) and a phone home-screen icon. `/robots.txt` and `/sitemap.xml` list the public pages, and shut
+  everything out while `SITE_PUBLIC` is off. The home page describes the organization and product for search engines (JSON-LD); the
+  trial-ended page is kept out of search. Pages behind the login were never visible to search engines; shared player links keep
+  their noindex header.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

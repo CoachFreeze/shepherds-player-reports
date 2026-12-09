@@ -1,5 +1,8 @@
 {% extends 'site_base.html' %}{% from 'site_macros.html' import shot, plan_cards %}
 {% block title %}{{ brand }}: opponent scouting and player development for baseball staffs{% endblock %}
+{% block head_extra %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": [
+ {"@type": "Organization", "name": brand, "url": site_url ~ "/welcome", "logo": site_url ~ "/static/site/brand/touch_icon.png", "parentOrganization": {"@type": "SportsOrganization", "name": "Shepherds Baseball", "url": "https://shepherdsbaseball.org"}},
+ {"@type": "SoftwareApplication", "name": brand, "applicationCategory": "SportsApplication", "operatingSystem": "Web", "url": site_url ~ "/welcome", "description": meta_desc}]}|tojson }}</script>{% endblock %}
 {% block body %}
 <section class="hero"><div class="wrap grid"><div>
   <p class="eyebrow" style="color:#d9a066;">For baseball coaching staffs</p>

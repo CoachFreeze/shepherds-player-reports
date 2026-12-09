@@ -4141,6 +4141,16 @@ def _site_gate():
     return redirect(url_for('login'))
 
 
+@app.route('/robots.txt')
+def robots_txt():
+    return app.response_class(marketing.robots_txt(), mimetype='text/plain')
+
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    return app.response_class(marketing.sitemap_xml(), mimetype='application/xml')
+
+
 @app.route('/welcome')
 def welcome():
     return _site_gate() or render_template('site_home.html', **marketing.context('home'))
