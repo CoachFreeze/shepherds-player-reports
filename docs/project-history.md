@@ -253,7 +253,10 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   to pilot Dugout Tracer through the 2027 season at no cost (a $2,000+ value), with a Founder School discount for those who come on
   for fall 2027 (`marketing.PILOT`; `PILOT_OPEN = False` takes it down). Its button opens sign-up with an "Apply to be a 2027 pilot
   school" box ticked; applicants are saved with `pilot_request` and tagged "Pilot applicant" on the admin Activity page. The three
-  plan tiers' buttons say Coming Soon (`marketing.PLAN_SIGNUPS_OPEN`); the free trial stays open.
+  plan tiers' buttons say Coming Soon (`marketing.PLAN_SIGNUPS_OPEN`); the free trial stays open. Pilot schools are hand-picked by the
+  owner: the admin Activity page's **Make pilot school** button gives a signed-up program full access through June 30, 2027
+  (`plans.make_pilot_school`, flag `pilot_school`; Undo puts its trial back). The Founder School discount is 30% off from fall 2027.
+- **Prices raised $500 (Dec 2026).** Clubhouse $1,295, Gameday $1,995, Front Office $2,495 per year (`marketing.PRICES`).
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

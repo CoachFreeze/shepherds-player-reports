@@ -4365,7 +4365,22 @@ def admin_activity():
         x['when'] = _t.strftime('%b %d %H:%M', _t.gmtime(x['t'])) + ' UTC'
     signups = sorted(((u, c) for u, c in store.list_coaches().items() if c.get('signup')), key=lambda t: t[1].get('created', ''), reverse=True)
     trials = {c.get('program'): plans.plan_info(c.get('program'))['trial_ends'] for _u, c in signups}
-    return render_template('admin_activity.html', flags=plans.flags(), log=log, coaches=store.list_coaches(), signups=signups, trials=trials, plans_expired=plans.trial_expired)
+    return render_template('admin_activity.html', flags=plans.flags(), log=log, coaches=store.list_coaches(), signups=signups, trials=trials, plans_expired=plans.trial_expired,
+                           is_pilot=plans.is_pilot_school, pilot_ends=plans.PILOT_SEASON_ENDS, msg=request.args.get('msg'))
+
+
+@app.route('/admin/pilot/<program>', methods=['POST'])
+@admin_required
+def admin_pilot_school(program):
+    """Makes a signed-up program a pilot school for the 2027 season, or undoes it."""
+    if not any(c.get('program') == program and c.get('signup') for c in store.list_coaches().values()):
+        abort(404)
+    on = request.form.get('on') == '1'
+    plans.make_pilot_school(program, on)
+    plans.track('pilot_school' if on else 'pilot_school_undo', session.get('coach'), program)
+    label = store.program_label(program)
+    return redirect(url_for('admin_activity', msg=(f'{label} is a pilot school, with full access through June 30, 2027.' if on
+                                                   else f'{label} is back on its trial.')))
 
 
 @app.route('/admin/status')

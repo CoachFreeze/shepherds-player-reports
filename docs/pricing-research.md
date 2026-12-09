@@ -2,13 +2,14 @@
 
 ## Dec 2026: three tiers (current)
 
-Set by Isaac on 2026-12-05, after a day as a single "Dugout Tracer Pro" plan:
+Set by Isaac on 2026-12-05, after a day as a single "Dugout Tracer Pro" plan; each tier raised $500 on 2026-12-09 (was $795, $1,495
+and $1,995). Sign-up for the tiers shows Coming Soon for now; the 2027 pilot schools get Founder School pricing, 30% off, from fall 2027:
 
 | Tier | Price | What it covers | `plans.PLANS` features |
 |---|---|---|---|
-| **Clubhouse** | $795 per year | Your own program: profiles, development trends, Team Home, data, reports | hitting, download, custom_stats, roster_upload |
-| **Gameday** | $1,495 per year | Adds the season: bullpen availability, schedule and game recaps, Season Stats, scouting from uploaded Trackman files, catching | + gameday, games, scouting, catching |
-| **Front Office** | $1,995 per year | Adds the scouting department: season reports on every opponent, printable sheet, advanced stats (WAR, WPA) and coach insights | + season_reports, advanced |
+| **Clubhouse** | $1,295 per year | Your own program: profiles, development trends, Team Home, data, reports | hitting, download, custom_stats, roster_upload |
+| **Gameday** | $1,995 per year | Adds the season: bullpen availability, schedule and game recaps, Season Stats, scouting from uploaded Trackman files, catching | + gameday, games, scouting, catching |
+| **Front Office** | $2,495 per year | Adds the scouting department: season reports on every opponent, printable sheet, advanced stats (WAR, WPA) and coach insights | + season_reports, advanced |
 
 Every tier has unlimited players, coaches and assistants. The 14-day trial is the full product (the `pilot` plan). Founding-program
 discount: liked by Isaac, amount not set; he is asking Biola and Long Beach State what they would pay.
