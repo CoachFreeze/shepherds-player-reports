@@ -20,7 +20,7 @@ width, and check the server log for tracebacks.
 - Data lives as files under `data/` (players, coaches, uploads) and is backed up to GitHub by `github_sync.py`.
   On Render the app's data lives on a persistent disk (`DUGOUT_TRACER_DATA_DIR=/var/data`, Dec 2026; settings are `DUGOUT_TRACER_*`, settings.py). At every start
   `store.sync_data_dir` takes a file from the repo only if the disk's copy hasn't changed since the last start, so a data fix
-  committed here reaches the app unless a coach saved that same file meanwhile. Scraped data (`data/boxscores`, `data/opponents`,
+  committed here reaches the app unless a coach saved that same file meanwhile. Scraped data (`data/boxscores`, `data/opponents`, `data/prior`,
   `data/onramp`, `sources.json`, `opponent_sites.json`) is read from the deployed code, never the disk. Saves still commit to
   GitHub, but `render.yaml`'s build filter keeps those commits from redeploying.
 - `boxscores.py` season box scores and play-by-play (`data/boxscores/<program>/<year>.json`, `roster.json`), Season Stats tab.
@@ -33,6 +33,8 @@ width, and check the server log for tracebacks.
   with the pitches tracked against him in our games and scrimmages; it is built from the sources each time, nothing stored.
   The box-score pass also keeps play-by-play as codes (`pbpscout.py`: counts and pitch sequences, running game, bunts, lineups,
   bullpen roles; no play text) for each season report's Tendencies tab and the pop-ups' Counts section.
+  Transfers on an opponent's new roster show their last two springs at their previous school (`priorschool.py`): from an opponent
+  file when we read that school, else `data/prior/` read by `scrapers/prior.py` from the sites in `data/prior_sites.json`.
   Opponents' pitch calling by count (`scouting.calling`, catcher-page format) comes from tagged pitches in our `opp-*` outings.
   Team identity (`identity.py`: grades vs the level's opponent team-seasons) tops Season Stats and each season report's Overview tab.
   Our players' profiles show a spring Season Stats line above Coach Insights (`cardstats.py`: box scores, else tracked games).

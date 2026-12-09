@@ -1,0 +1,622 @@
+{
+ "_about": "Previous schools of opponents' transfers whose official athletics site is read for the transfer's stats there (scrapers/prior.py -> data/prior/<key>.json; shown on season reports' Roster tab by priorschool.py). A school is kept only after its roster page names it (sidearm.site_school), so a wrong address is skipped, never read as another school. names = the spellings rosters use in their Previous School column (matched without case or punctuation, and without 'University (of)'). Schools already in data/opponent_sites.json need no entry here. Junior colleges are not listed: their stat sites turn away automated reads (Dec 2026).",
+ "abilene_christian": {
+  "label": "Abilene Christian",
+  "site": "https://acusports.com",
+  "level": "D1",
+  "names": []
+ },
+ "arizona": {
+  "label": "Arizona",
+  "site": "https://arizonawildcats.com",
+  "level": "D1",
+  "names": [
+   "University of Arizona"
+  ]
+ },
+ "arizona_state": {
+  "label": "Arizona State",
+  "site": "https://thesundevils.com",
+  "level": "D1",
+  "names": []
+ },
+ "azusa_pacific": {
+  "label": "Azusa Pacific",
+  "site": "https://apucougars.com",
+  "level": "D2",
+  "names": []
+ },
+ "ball_state": {
+  "label": "Ball State",
+  "site": "https://ballstatesports.com",
+  "level": "D1",
+  "names": []
+ },
+ "bowling_green": {
+  "label": "Bowling Green",
+  "site": "https://bgsufalcons.com",
+  "level": "D1",
+  "names": []
+ },
+ "butler": {
+  "label": "Butler",
+  "site": "https://butlersports.com",
+  "level": "D1",
+  "names": []
+ },
+ "california": {
+  "label": "California",
+  "site": "https://calbears.com",
+  "level": "D1",
+  "names": [
+   "Cal",
+   "UC Berkeley"
+  ]
+ },
+ "cal_poly": {
+  "label": "Cal Poly",
+  "site": "https://gopoly.com",
+  "level": "D1",
+  "names": [
+   "Cal Poly SLO"
+  ]
+ },
+ "cal_poly_pomona": {
+  "label": "Cal Poly Pomona",
+  "site": "https://broncoathletics.com",
+  "level": "D2",
+  "names": []
+ },
+ "cal_state_bakersfield": {
+  "label": "Cal State Bakersfield",
+  "site": "https://gorunners.com",
+  "level": "D1",
+  "names": [
+   "CSUB",
+   "CSU Bakersfield"
+  ]
+ },
+ "cal_state_dominguez_hills": {
+  "label": "Cal State Dominguez Hills",
+  "site": "https://gotoros.com",
+  "level": "D2",
+  "names": [
+   "CSUDH"
+  ]
+ },
+ "cal_state_monterey_bay": {
+  "label": "Cal State Monterey Bay",
+  "site": "https://otterathletics.com",
+  "level": "D2",
+  "names": [
+   "CSUMB"
+  ]
+ },
+ "central_michigan": {
+  "label": "Central Michigan",
+  "site": "https://cmuchippewas.com",
+  "level": "D1",
+  "names": []
+ },
+ "chapman": {
+  "label": "Chapman",
+  "site": "https://chapmanathletics.com",
+  "level": "D3",
+  "names": []
+ },
+ "claremont_mudd_scripps": {
+  "label": "Claremont-Mudd-Scripps",
+  "site": "https://cmsathletics.org",
+  "level": "D3",
+  "names": [
+   "Claremont",
+   "CMS",
+   "Claremont McKenna"
+  ]
+ },
+ "colorado_state_pueblo": {
+  "label": "Colorado State Pueblo",
+  "site": "https://gothunderwolves.com",
+  "level": "D2",
+  "names": [
+   "CSU Pueblo"
+  ]
+ },
+ "creighton": {
+  "label": "Creighton",
+  "site": "https://gocreighton.com",
+  "level": "D1",
+  "names": []
+ },
+ "franklin_pierce": {
+  "label": "Franklin Pierce",
+  "site": "https://franklinpierceravens.com",
+  "level": "D2",
+  "names": []
+ },
+ "george_washington": {
+  "label": "George Washington",
+  "site": "https://gwsports.com",
+  "level": "D1",
+  "names": []
+ },
+ "gonzaga": {
+  "label": "Gonzaga",
+  "site": "https://gozags.com",
+  "level": "D1",
+  "names": []
+ },
+ "gustavus_adolphus": {
+  "label": "Gustavus Adolphus",
+  "site": "https://gogusties.com",
+  "level": "D3",
+  "names": []
+ },
+ "hawaii": {
+  "label": "Hawaii",
+  "site": "https://hawaiiathletics.com",
+  "level": "D1",
+  "names": [
+   "Hawai'i",
+   "Hawaii Manoa"
+  ]
+ },
+ "houston_christian": {
+  "label": "Houston Christian",
+  "site": "https://hcuhuskies.com",
+  "level": "D1",
+  "names": []
+ },
+ "kansas": {
+  "label": "Kansas",
+  "site": "https://kuathletics.com",
+  "level": "D1",
+  "names": []
+ },
+ "liberty": {
+  "label": "Liberty",
+  "site": "https://libertyflames.com",
+  "level": "D1",
+  "names": []
+ },
+ "linfield": {
+  "label": "Linfield",
+  "site": "https://golinfieldwildcats.com",
+  "level": "D3",
+  "names": []
+ },
+ "long_beach_state": {
+  "label": "Long Beach State",
+  "site": "https://longbeachstate.com",
+  "level": "D1",
+  "names": [
+   "LBSU",
+   "Cal State Long Beach",
+   "CSULB"
+  ]
+ },
+ "loyola_marymount": {
+  "label": "Loyola Marymount",
+  "site": "https://lmulions.com",
+  "level": "D1",
+  "names": [
+   "LMU"
+  ]
+ },
+ "malone": {
+  "label": "Malone",
+  "site": "https://malonepioneers.com",
+  "level": "D2",
+  "names": []
+ },
+ "memphis": {
+  "label": "Memphis",
+  "site": "https://gotigersgo.com",
+  "level": "D1",
+  "names": []
+ },
+ "menlo": {
+  "label": "Menlo",
+  "site": "https://menloathletics.com",
+  "level": "NAIA",
+  "names": [
+   "Menlo College"
+  ]
+ },
+ "milligan": {
+  "label": "Milligan",
+  "site": "https://milliganbuffs.com",
+  "level": "NAIA",
+  "names": []
+ },
+ "minnesota": {
+  "label": "Minnesota",
+  "site": "https://gophersports.com",
+  "level": "D1",
+  "names": []
+ },
+ "murray_state": {
+  "label": "Murray State",
+  "site": "https://goracers.com",
+  "level": "D1",
+  "names": []
+ },
+ "nevada": {
+  "label": "Nevada",
+  "site": "https://nevadawolfpack.com",
+  "level": "D1",
+  "names": [
+   "UNR",
+   "Nevada Reno",
+   "Nevada - Reno"
+  ]
+ },
+ "new_mexico_state": {
+  "label": "New Mexico State",
+  "site": "https://nmstatesports.com",
+  "level": "D1",
+  "names": [
+   "NMSU"
+  ]
+ },
+ "new_orleans": {
+  "label": "New Orleans",
+  "site": "https://unoprivateers.com",
+  "level": "D1",
+  "names": [
+   "UNO"
+  ]
+ },
+ "nicholls": {
+  "label": "Nicholls",
+  "site": "https://geauxcolonels.com",
+  "level": "D1",
+  "names": [
+   "Nicholls State"
+  ]
+ },
+ "northwest_nazarene": {
+  "label": "Northwest Nazarene",
+  "site": "https://nnusports.com",
+  "level": "D2",
+  "names": []
+ },
+ "ohio_state": {
+  "label": "Ohio State",
+  "site": "https://ohiostatebuckeyes.com",
+  "level": "D1",
+  "names": []
+ },
+ "oklahoma": {
+  "label": "Oklahoma",
+  "site": "https://soonersports.com",
+  "level": "D1",
+  "names": []
+ },
+ "oklahoma_baptist": {
+  "label": "Oklahoma Baptist",
+  "site": "https://obubison.com",
+  "level": "D2",
+  "names": []
+ },
+ "oklahoma_state": {
+  "label": "Oklahoma State",
+  "site": "https://okstate.com",
+  "level": "D1",
+  "names": []
+ },
+ "oregon": {
+  "label": "Oregon",
+  "site": "https://goducks.com",
+  "level": "D1",
+  "names": []
+ },
+ "pacific": {
+  "label": "Pacific",
+  "site": "https://pacifictigers.com",
+  "level": "D1",
+  "names": [
+   "the Pacific",
+   "UOP"
+  ]
+ },
+ "portland": {
+  "label": "Portland",
+  "site": "https://portlandpilots.com",
+  "level": "D1",
+  "names": []
+ },
+ "purdue": {
+  "label": "Purdue",
+  "site": "https://purduesports.com",
+  "level": "D1",
+  "names": []
+ },
+ "redlands": {
+  "label": "Redlands",
+  "site": "https://goredlands.com",
+  "level": "D3",
+  "names": []
+ },
+ "saint_mary_s": {
+  "label": "Saint Mary's",
+  "site": "https://smcgaels.com",
+  "level": "D1",
+  "names": [
+   "Saint Mary's (Calif.)",
+   "St. Mary's"
+  ]
+ },
+ "san_diego_state": {
+  "label": "San Diego State",
+  "site": "https://goaztecs.com",
+  "level": "D1",
+  "names": [
+   "SDSU"
+  ]
+ },
+ "san_francisco_state": {
+  "label": "San Francisco State",
+  "site": "https://sfstategators.com",
+  "level": "D2",
+  "names": [
+   "SF State",
+   "SFSU"
+  ]
+ },
+ "san_jose_state": {
+  "label": "San Jose State",
+  "site": "https://sjsuspartans.com",
+  "level": "D1",
+  "names": [
+   "SJSU"
+  ]
+ },
+ "santa_clara": {
+  "label": "Santa Clara",
+  "site": "https://santaclarabroncos.com",
+  "level": "D1",
+  "names": []
+ },
+ "southeast_missouri": {
+  "label": "Southeast Missouri",
+  "site": "https://semoredhawks.com",
+  "level": "D1",
+  "names": [
+   "SEMO",
+   "Southeast Missouri State"
+  ]
+ },
+ "siue": {
+  "label": "SIUE",
+  "site": "https://siuecougars.com",
+  "level": "D1",
+  "names": [
+   "SIU Edwardsville"
+  ]
+ },
+ "sonoma_state": {
+  "label": "Sonoma State",
+  "site": "https://sonomastateseawolves.com",
+  "level": "D2",
+  "names": []
+ },
+ "stanford": {
+  "label": "Stanford",
+  "site": "https://gostanford.com",
+  "level": "D1",
+  "names": []
+ },
+ "tcu": {
+  "label": "TCU",
+  "site": "https://gofrogs.com",
+  "level": "D1",
+  "names": [
+   "Texas Christian"
+  ]
+ },
+ "texas": {
+  "label": "Texas",
+  "site": "https://texassports.com",
+  "level": "D1",
+  "names": []
+ },
+ "toledo": {
+  "label": "Toledo",
+  "site": "https://utrockets.com",
+  "level": "D1",
+  "names": []
+ },
+ "uc_davis": {
+  "label": "UC Davis",
+  "site": "https://ucdavisaggies.com",
+  "level": "D1",
+  "names": []
+ },
+ "uconn": {
+  "label": "UConn",
+  "site": "https://uconnhuskies.com",
+  "level": "D1",
+  "names": [
+   "Connecticut"
+  ]
+ },
+ "charlotte": {
+  "label": "Charlotte",
+  "site": "https://charlotte49ers.com",
+  "level": "D1",
+  "names": [
+   "UNC Charlotte"
+  ]
+ },
+ "ut_arlington": {
+  "label": "UT Arlington",
+  "site": "https://utamavs.com",
+  "level": "D1",
+  "names": [
+   "UTA",
+   "Texas-Arlington"
+  ]
+ },
+ "umsl": {
+  "label": "UMSL",
+  "site": "https://umsltritons.com",
+  "level": "D2",
+  "names": [
+   "Missouri-St. Louis"
+  ]
+ },
+ "utah": {
+  "label": "Utah",
+  "site": "https://utahutes.com",
+  "level": "D1",
+  "names": []
+ },
+ "utah_tech": {
+  "label": "Utah Tech",
+  "site": "https://utahtechtrailblazers.com",
+  "level": "D1",
+  "names": [
+   "Dixie State"
+  ]
+ },
+ "utah_valley": {
+  "label": "Utah Valley",
+  "site": "https://gouvu.com",
+  "level": "D1",
+  "names": [
+   "UVU"
+  ]
+ },
+ "virginia_tech": {
+  "label": "Virginia Tech",
+  "site": "https://hokiesports.com",
+  "level": "D1",
+  "names": []
+ },
+ "wagner": {
+  "label": "Wagner",
+  "site": "https://wagnerathletics.com",
+  "level": "D1",
+  "names": []
+ },
+ "wake_forest": {
+  "label": "Wake Forest",
+  "site": "https://godeacs.com",
+  "level": "D1",
+  "names": []
+ },
+ "west_virginia": {
+  "label": "West Virginia",
+  "site": "https://wvusports.com",
+  "level": "D1",
+  "names": []
+ },
+ "whitworth": {
+  "label": "Whitworth",
+  "site": "https://whitworthpirates.com",
+  "level": "D3",
+  "names": []
+ },
+ "winthrop": {
+  "label": "Winthrop",
+  "site": "https://winthropeagles.com",
+  "level": "D1",
+  "names": []
+ },
+ "wofford": {
+  "label": "Wofford",
+  "site": "https://woffordterriers.com",
+  "level": "D1",
+  "names": []
+ },
+ "air_force": {
+  "label": "Air Force",
+  "site": "https://goairforcefalcons.com",
+  "level": "D1",
+  "names": []
+ },
+ "byu": {
+  "label": "BYU",
+  "site": "https://byucougars.com",
+  "level": "D1",
+  "names": [
+   "Brigham Young"
+  ]
+ },
+ "bradley": {
+  "label": "Bradley",
+  "site": "https://bradleybraves.com",
+  "level": "D1",
+  "names": []
+ },
+ "dallas_baptist": {
+  "label": "Dallas Baptist",
+  "site": "https://dbupatriots.com",
+  "level": "D1",
+  "names": [
+   "DBU"
+  ]
+ },
+ "hofstra": {
+  "label": "Hofstra",
+  "site": "https://gohofstra.com",
+  "level": "D1",
+  "names": []
+ },
+ "michigan": {
+  "label": "Michigan",
+  "site": "https://mgoblue.com",
+  "level": "D1",
+  "names": []
+ },
+ "mount_st_marys": {
+  "label": "Mount St. Mary's",
+  "site": "https://mountathletics.com",
+  "level": "D1",
+  "names": [
+   "Mount Saint Mary's"
+  ]
+ },
+ "seattle_u": {
+  "label": "Seattle U",
+  "site": "https://goseattleu.com",
+  "level": "D1",
+  "names": [
+   "Seattle",
+   "Seattle University"
+  ]
+ },
+ "tulane": {
+  "label": "Tulane",
+  "site": "https://tulanegreenwave.com",
+  "level": "D1",
+  "names": []
+ },
+ "washington": {
+  "label": "Washington",
+  "site": "https://gohuskies.com",
+  "level": "D1",
+  "names": []
+ },
+ "washington_state": {
+  "label": "Washington State",
+  "site": "https://wsucougars.com",
+  "level": "D1",
+  "names": [
+   "WSU"
+  ]
+ },
+ "wittenberg": {
+  "label": "Wittenberg",
+  "site": "https://wittenbergtigers.com",
+  "level": "D3",
+  "names": []
+ },
+ "corban": {
+  "label": "Corban",
+  "site": "https://corbanwarriors.com",
+  "level": "NAIA",
+  "names": []
+ }
+}

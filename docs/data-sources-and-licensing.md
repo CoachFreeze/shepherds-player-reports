@@ -14,6 +14,7 @@ Status: beta is admin-only and not charging anyone. Work through this list BEFOR
 | Upcoming schedules of set-up programs (`data/schedules/`) | Read twice a day in the spring from each program's own athletics site, so conference tournament and NCAA opponents are added as the site posts them (`onramp.refresh_schedule`). The NCAA's bracket pages (ncaa.com) are not read: they are marked "No commercial use without the NCAA's written permission". | Public, school-published facts. |
 | Uploaded schedules (Excel, CSV, PDF) | The head coach uploads or types the upcoming schedule when the site has none. Files are read on our server; photos and scanned PDFs are not accepted (the coach types those games in), and nothing is sent to an outside service. | A schedule is public information. |
 | Opponent play-by-play codes (the `x` key of each game in `data/opponents/<team>.json`, Dec 2026) | Read from the same box-score pages as the pitching lines (`pbpscout.from_raw`, in `scrapers/opponents.py`) | Stored as short codes only, never play text: each plate appearance's batter, pitcher, inning, outs, bases, score margin, result code, count and pitch sequence (B/K/S/F letters the school's site prints); each steal, caught stealing, pickoff, wild pitch, passed ball and balk with its runner and battery; each game's lineup and relief entries. Shown on the season reports' Tendencies tab and the players' pop-ups. Same attorney question as the opponent rows. |
+| Transfers' previous-school stats (`data/prior/<key>.json`, Dec 2026) | Read from the official athletics sites (Sidearm) of the 4-year schools that opponents' transfers came from (`data/prior_sites.json`): the cumulative stats page for the two springs before the transfer joins, each player's batting and pitching line (name, number, bio link and counting stats only) | Public, school-published facts, stored parsed. Shown only beside that transfer on the Roster tab of a season report the program can see. Same attorney question as the opponent rows. |
 | MLB draft results (`data/draft/<year>.json`) | Read from MLB's public stats API (`statsapi.mlb.com/api/v1/draft/<year>`) by `scrapers/draft.py`, first on 2026-12-04, then in each scheduled scrape. Only college picks, and only name, school, round, overall pick, club and whether a signing bonus is reported; no stats, bios or scouting text | Public facts about the draft, used to mark opponents' players who signed as gone. Confirm MLB's terms allow the API for this use (same question as the MLB headshots). |
 | Opponent logo library (`assets/schools/lib/`) | Logos from the two programs' schedule pages, 2023–2026 (67 logos, 115 name spellings) | School trademarks used to identify opponents. Same open question as school logos below. |
 | Level run environments, win-probability event rates, box-score WAR constants | Derived from the box scores above (both teams, every loaded game at that level) | Derived numbers only. |
@@ -32,13 +33,14 @@ For summer and prior-school lines on opponents' newcomers. None is read by the a
   (120) game feeds carry full pitch tracking (pitch type, velocity, spin, movement, extension, location, exit velocity); the Cape Cod
   League (565) has pitch-by-pitch calls and counts but no tracking, plus season stats. Each player's college is on his record
   (`hydrate=education`). The feeds carry MLB Advanced Media's copyright notice pointing to `gdx.mlb.com/components/copyright.txt`.
-  Owner's decision needed on commercial use before anything is built (same question as the draft results above).
+  On hold (owner, Dec 2026) until commercial use is cleared with MLB or the attorney (same question as the draft results above).
 - **West Coast League**: Trackman in every park, but the data goes to players, teams and MLB clubs through a vendor portal; only
   weekly leaderboard posts are public. Season stats on the league site.
 - **Northwoods League**: no public tracking found; season stats on the league site.
 - **Prep Baseball's Draft League analytics portal**: public, but a third party's product; not to be scraped.
-- **Junior colleges**: California (CCCAA) and the Northwest (NWAC) publish box scores with play-by-play on PrestoSports pages; would
-  need a PrestoSports parser beside the Sidearm one.
+- **Junior colleges**: California (CCCAA) and the Northwest (NWAC) publish stats and play-by-play on PrestoSports pages, but both
+  sites turn away automated requests (checked 2026-12-09); the NJCAA's site is an app that loads in the browser. Not read. The
+  clean route is the associations' permission or a data feed.
 
 ## Private test data (never in the repo or the product)
 - MLB hitter seasons (Soto 2025; Alvarez, Crow-Armstrong, Schwarber, Murakami, Freeman, Witt, Arraez, Riley, Pérez, Tovar 2026) used to test the Swing Decision Rating on 2026-11-17.

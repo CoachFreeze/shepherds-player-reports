@@ -1203,6 +1203,7 @@ def report(program, team, today=None):
 
     # newcomers: on the new roster, not on last season's roster
     import classyear
+    import priorschool
     new_faces, quiet = [], []
     if new_roster:
         stat_idx = _Index([dict(r, name=r['name']) for r in (S.get('bat') or []) + (S.get('pit') or [])])
@@ -1214,8 +1215,10 @@ def report(program, team, today=None):
             kind = _newcomer_kind(p.get('cls'))
             if p.get('prev') and kind != 'Freshman':
                 kind = 'Transfer'
+            before = priorschool.lines(p.get('prev'), p['name'], ly + 1) if p.get('prev') else []
             new_faces.append(dict(p, kind=kind, cls=classyear.grad_label(p.get('cls'), ly + 1), prev=p.get('prev') or '',
-                                  photo=photo(p['name'], p.get('link'))))
+                                  photo=photo(p['name'], p.get('link')), before=before,
+                                  played=any(b['years'] for b in before)))
 
     rot = sorted([x for x in pitchers if back(x) and x['GS'] >= 2], key=lambda x: (-x['GS'], -x['outs']))[:4]
     pen = sorted([x for x in pitchers if back(x) and x['GS'] == 0 and x['APP'] >= 6], key=lambda x: (-x['SV'], -x['APP']))[:4]

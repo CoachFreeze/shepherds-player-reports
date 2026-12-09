@@ -76,6 +76,11 @@ jobs:
         timeout-minutes: 28           # box scores stop at 18 minutes (OPP_BOX_MINUTES), leaving time for every team's stats and rosters
         run: python -m scrapers.opponents
 
+      - name: Transfers' stats at their previous schools (season reports' Roster tab)
+        if: always()
+        timeout-minutes: 10
+        run: python -m scrapers.prior
+
       - name: MLB draft results (which opponents' players signed and won't be back)
         if: always()
         run: python -m scrapers.draft
@@ -85,7 +90,7 @@ jobs:
         run: |
           git config user.name "dugout-tracer-stats-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f data/boxscores data/opponents data/draft assets/schools/lib data/onramp data/schedules data/sources.json data/opponent_sites.json
+          git add -f data/boxscores data/opponents data/prior data/draft assets/schools/lib data/onramp data/schedules data/sources.json data/opponent_sites.json
           if git diff --cached --quiet; then
             echo "Nothing new on the sites."
             exit 0
