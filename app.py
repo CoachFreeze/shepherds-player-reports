@@ -2828,7 +2828,7 @@ def team_scouting_season(program, team, tab='overview'):
         try:
             TD = pbpscout.tendencies(team, R['year'])
             ctx['TD'] = pbpscout.link(TD, R) if TD else None
-            ctx.update(pbp_min_pa=pbpscout.MIN_PA, pbp_min_bf=pbpscout.MIN_BF)
+            ctx.update(pbp_min_pa=pbpscout.MIN_PA, pbp_min_bf=pbpscout.MIN_BF, pbp_min_ch_p=pbpscout.MIN_CH_P, pbp_min_ch_c=pbpscout.MIN_CH_C)
         except Exception:
             app.logger.exception('tendencies')
             ctx['TD'] = None

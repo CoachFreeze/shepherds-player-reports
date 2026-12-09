@@ -91,6 +91,33 @@ def from_raw(raw, names, level=None, year=None):
 MIN_PA = 25            # plate appearances (with a logged sequence) before a hitter's approach line is shown
 MIN_BF = 40            # batters faced before a pitcher's line is shown
 NOT_IN_PLAY = {'K', 'BB', 'IBB', 'HBP', 'CI'}
+# Running game control. A steal chance is a plate appearance that starts with a runner on first and second open, or on second
+# and third open. Run values are rough college ones: a stolen base is worth about +0.2 runs to the offense, a runner thrown out
+# or picked off about -0.45.
+RV_SB, RV_OUT = 0.2, 0.45
+MIN_CH_P = 20          # steal chances before a pitcher's control line is shown
+MIN_CH_C = 40          # ... a catcher's
+CTL_LABEL = 1.0        # runs saved (either way) before he is called tough or easy to run on
+
+
+def _chance(bits):
+    return (bits & 3) == 1 or (bits & 6) == 2
+
+
+def _team_catcher(x):
+    """The team's starting catcher in one game, from its stored lineup."""
+    return next((n for n, pos in x.get('l') or [] if (pos or '').upper().split('/')[0] == 'C'), None)
+
+
+def _control(name, ch, sb, cs, po, lg, with_po=True):
+    """One pitcher's or catcher's line: chances, tries per 100 chances, steals, caught, pickoffs and runs saved against the
+    league's rates per chance (positive: fewer runs than a league battery would give up on the bases)."""
+    val = RV_SB * sb - RV_OUT * (cs + (po if with_po else 0))
+    lg_val = RV_SB * lg['sb'] - RV_OUT * (lg['cs'] + (lg['po'] if with_po else 0))
+    saved = lg_val * ch - val
+    label = ('Tough to run on' if saved >= CTL_LABEL else 'Easy to run on' if saved <= -CTL_LABEL else '')
+    return {'name': name, 'ch': ch, 'SB': sb, 'CS': cs, 'PO': po, 'tries': (sb + cs) / ch if ch else None,
+            'cs_pct': cs / (sb + cs) if sb + cs else None, 'saved': saved, 'label': label}
 
 
 def _pid(name):
@@ -169,6 +196,9 @@ def baseline(year):
     out['bunt_pg'] = sum(1 for a in pas if a[8] == 'BU' or a[7] == 'SH') / n
     out['sb_pct'] = (lambda sb, cs: sb / (sb + cs) if sb + cs else None)(
         sum(1 for g in G for r in g['x']['r'] if r[1] == 'SB'), sum(1 for g in G for r in g['x']['r'] if r[1] == 'CS'))
+    ch = sum(1 for a in pas if _chance(a[5])) or 1
+    ev = lambda k: sum(1 for g in G for r in g['x']['r'] if r[1] == k)
+    out['ctl'] = {'sb': ev('SB') / ch, 'cs': ev('CS') / ch, 'po': ev('PO') / ch, 'tries': (ev('SB') + ev('CS')) / ch}
     return out
 
 
@@ -218,6 +248,21 @@ def reads(T):
             if abs(rate - lg) >= 0.08:
                 out.append(('Their catchers throw runners out' if rate > lg else 'You can run on them',
                             f"Runners were caught {pc(rate)} of the time against them (league {pc(lg)}), {Rn['po']} pickoffs."))
+    nm = lambda r: r.get('disp') or r['name']
+    for rows, who in ((Rn.get('ctl_p') or [], 'pitcher'), (Rn.get('ctl_c') or [], 'catcher')):
+        tough = [r for r in rows if r['label'] == 'Tough to run on']
+        easy = [r for r in rows if r['label'] == 'Easy to run on']
+        if tough:
+            r = tough[0]
+            lg_cs = B['ctl']['cs'] / B['ctl']['tries'] if B.get('ctl', {}).get('tries') else None
+            out.append((f"Hard to run on {nm(r)}", f"Runners are {r['SB']}-for-{r['SB'] + r['CS']} stealing against the {who}"
+                        + (f" ({pc(r['cs_pct'])} thrown out, league {pc(lg_cs)})" if r['cs_pct'] is not None and lg_cs else '')
+                        + (f", {r['PO']} picked off" if who == 'pitcher' and r['PO'] else '')
+                        + f": about {r['saved']:.1f} runs saved on the bases."))
+        if easy:
+            r = easy[-1]
+            out.append((f"Run on {nm(r)}", f"Runners are {r['SB']}-for-{r['SB'] + r['CS']} stealing against the {who}"
+                        f" ({100 * r['tries']:.0f} tries per 100 chances): about {-r['saved']:.1f} runs more than a league {who}."))
     return out
 
 
@@ -227,7 +272,8 @@ def link(T, R):
     hi, pi = oppscout._Index(R['hitters']), oppscout._Index(R['pitchers'])
     pretty = oppscout.pretty
     for rows, ix in ((T['hitters'], hi), (T['run']['runners'], hi), (T['bunt']['who'], hi), (T['ph'], hi),
-                     (T['pitchers'], pi), (T['run']['pitchers'], pi), (T['run']['catchers'], hi), (T['pen'], pi)):
+                     (T['pitchers'], pi), (T['run']['pitchers'], pi), (T['run']['catchers'], hi), (T['pen'], pi),
+                     (T['run'].get('ctl_p', []), pi), (T['run'].get('ctl_c', []), hi)):
         for r in rows:
             r['p'] = ix.get(r['name'])
             r['disp'] = (r['p'] or {}).get('name') or pretty(r['name'])
@@ -293,6 +339,34 @@ def tendencies(team, year):
                   'runners': sorted((v for v in run.values() if v['SB'] + v['CS'] >= 2), key=lambda v: -(v['SB'] + v['CS'])),
                   'catchers': sorted((v for v in cat.values() if v['SB'] + v['CS'] >= 3), key=lambda v: -(v['SB'] + v['CS'])),
                   'pitchers': sorted((v for v in pitr.values() if v['SB'] + v['CS'] + v['PO'] >= 3), key=lambda v: -(v['SB'] + v['CS']))}
+    # who controls it: chances and results by pitcher and by catcher
+    lg = out['base']['ctl']
+    pch, cch, cev = {}, {}, {}
+    for g in G:
+        c = _team_catcher(g['x'])
+        for a in g['x']['a']:
+            if a[0] == 0 and _chance(a[5]):
+                if a[2]:
+                    pch[_pid(a[2])] = pch.get(_pid(a[2]), 0) + 1
+                if c:
+                    cch[_pid(c)] = cch.get(_pid(c), 0) + 1
+                    names.setdefault(_pid(c), c)
+        for r in g['x']['r']:
+            if r[0] == 0 and r[1] in ('SB', 'CS', 'PB') and c:
+                y = cev.setdefault(_pid(c), {'SB': 0, 'CS': 0, 'PB': 0})
+                y[r[1]] += 1
+    ctl_p = []
+    for k, n in pch.items():
+        v = pitr.get(k) or {'SB': 0, 'CS': 0, 'PO': 0}
+        if n >= MIN_CH_P:
+            ctl_p.append(_control(names.get(k) or v.get('name'), n, v['SB'], v['CS'], v['PO'], lg))
+    ctl_c = []
+    for k, n in cch.items():
+        v = cev.get(k) or {'SB': 0, 'CS': 0, 'PB': 0}
+        if n >= MIN_CH_C:
+            ctl_c.append({**_control(names[k], n, v['SB'], v['CS'], 0, lg, with_po=False), 'PB': v['PB']})
+    out['run']['ctl_p'] = sorted(ctl_p, key=lambda r: -r['saved'])
+    out['run']['ctl_c'] = sorted(ctl_c, key=lambda r: -r['saved'])
     # bunts and squeezes
     bunts = [a for a in A_bat if a[8] == 'BU' or a[7] == 'SH']
     by = {}

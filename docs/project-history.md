@@ -229,7 +229,10 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   swings, pitches per plate appearance, two-strike and three-ball counts), pitchers' counts (first-pitch strikes, putaway), the
   running game (who runs, and running on their batteries), bunting, batting order and pinch hitters, and bullpen roles (closer,
   late and close, long relief, mop-up, middle). Each returning player's pop-up adds a Counts row (25+ plate appearances or 40+
-  batters faced). Stored games are re-read up to 800 per run, so the backfill takes several scheduled runs.
+  batters faced). Who controls the running game: each pitcher's and catcher's steal chances (a runner on first with second open,
+  or on second with third open), tries per 100 chances, steals, caught stealing, pickoffs (pitchers) and passed balls (catchers),
+  and runs saved on the bases against a league battery with the same chances (+0.2 a steal, -0.45 a runner thrown out or picked
+  off); catchers are credited with the games they started. Stored games are re-read up to 800 per run, so the backfill takes several scheduled runs.
   Fixed on the way: steals "on a failed pickoff attempt" were skipped, so Long Beach State's 2026 steals and the win-probability
   base states were short.
 
