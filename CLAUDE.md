@@ -31,6 +31,8 @@ width, and check the server log for tracebacks.
   Its box-score pass also keeps each game's balls in play as codes, for the season reports' spray zones (`boxspray.py`).
   Each returning player on a season report has a pop-up profile (`scoutprofile.py`) merging his box-score lines and spray zones
   with the pitches tracked against him in our games and scrimmages; it is built from the sources each time, nothing stored.
+  The box-score pass also keeps play-by-play as codes (`pbpscout.py`: counts and pitch sequences, running game, bunts, lineups,
+  bullpen roles; no play text) for each season report's Tendencies tab and the pop-ups' Counts section.
   Opponents' pitch calling by count (`scouting.calling`, catcher-page format) comes from tagged pitches in our `opp-*` outings.
   Team identity (`identity.py`: grades vs the level's opponent team-seasons) tops Season Stats and each season report's Overview tab.
   Our players' profiles show a spring Season Stats line above Coach Insights (`cardstats.py`: box scores, else tracked games).

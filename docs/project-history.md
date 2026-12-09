@@ -222,6 +222,16 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
 - **ISO on the Hitters page (Dec 2026).** Isolated power (SLG minus AVG, from tagged results) is a Key Metric option
   (`team.HIT_CATALOG['iso']`, computed in `hitting.hitter_stats`), on by default and added to Biola's, Long Beach State's and
   UCLA's saved choices after xBA. The stat sheet keeps its one ISO column from the advanced stats. The Season Stats card shows ISO too.
+- **Tendencies from play-by-play (Dec 2026).** The opponent box-score pass now keeps each game's play-by-play as codes
+  (`pbpscout.from_raw`, stored as the game's `x`; no play text): every plate appearance's count and pitch sequence where the site
+  logs it, base-out state and score margin, plus steals, pickoffs, wild pitches, lineups and relief entries. A sixth season-report
+  tab, Tendencies, reads it against the level's league rates (`pbpscout.baseline`): what stands out, hitters' approach (first-pitch
+  swings, pitches per plate appearance, two-strike and three-ball counts), pitchers' counts (first-pitch strikes, putaway), the
+  running game (who runs, and running on their batteries), bunting, batting order and pinch hitters, and bullpen roles (closer,
+  late and close, long relief, mop-up, middle). Each returning player's pop-up adds a Counts row (25+ plate appearances or 40+
+  batters faced). Stored games are re-read up to 800 per run, so the backfill takes several scheduled runs.
+  Fixed on the way: steals "on a failed pickoff attempt" were skipped, so Long Beach State's 2026 steals and the win-probability
+  base states were short.
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.

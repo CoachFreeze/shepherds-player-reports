@@ -54,6 +54,7 @@ details summary{cursor:pointer;font:700 13px Barlow,sans-serif;color:var(--accen
 .zt{text-align:center;font:600 12px Barlow,sans-serif;color:#6b7680;margin-top:6px;min-height:32px;} .zt.on{color:#22303a;} .zfoot{font-size:11.5px;color:var(--muted);margin-top:4px;text-align:center;}
 .zteam{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start;} @media (max-width:760px){.zteam{grid-template-columns:minmax(0,1fr);}} .zteam>*{min-width:0;}
 @media print{.tabs{display:none;}}
+.card h4.sh{font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;} tr.lg td{background:#f7f8f8;color:var(--muted);} small.sub{color:var(--muted);font-size:12px;} td.hl{font-weight:800;color:var(--accent-ink,#3f7184);}
 .pn{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#c5ccd0;text-underline-offset:3px;} .pn:hover{text-decoration-color:var(--accent,#5c97a8);color:var(--accent-ink,#3f7184);}
 button.tk{border:0;cursor:pointer;font-family:Barlow,sans-serif;} .chips button{display:inline-flex;align-items:center;gap:6px;font:600 12.5px Barlow,sans-serif;border-radius:999px;padding:5px 11px;background:#f1f4f5;color:var(--ink);border:0;cursor:pointer;white-space:nowrap;} .chips button:hover{background:#e4e9eb;}
 dialog#prof{border:0;border-radius:16px;padding:0;width:min(860px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-shadow:0 20px 60px rgba(20,28,34,.35);color:var(--ink);} dialog#prof::backdrop{background:rgba(20,28,34,.45);}
@@ -222,6 +223,56 @@ dialog#prof{border:0;border-radius:16px;padding:0;width:min(860px,calc(100vw - 2
 <td class="l">{{ stp(x.status) }}{{ callbox(x, 'h') }}</td><td>{{ x.PA }}</td><td>{{ f3(x.AVG) }}</td><td>{{ f3(x.OBP) }}</td><td>{{ f3(x.SLG) }}</td><td><b>{{ i0(x['wRC+']) }}</b></td><td>{{ pct(x['K%']) }}</td><td>{{ pct(x['BB%']) }}</td><td>{{ x.HR }}</td><td>{{ x.SB }}-{{ x.ATT }}</td><td class="tags">{{ tags(x.tags) }}</td><td>{% if x.vs %}{{ x.vs.H }}-{{ x.vs.AB }}{% if x.vs.HR %}, {{ x.vs.HR }} HR{% endif %}{% else %}–{% endif %}</td></tr>
 {% else %}<tr><td colspan="14" class="l none">No returning hitters found.</td></tr>{% endfor %}</tbody></table></div>
 <p class="note">wRC+ compares each hitter&rsquo;s run value with every game these {{ R.env.teams if R.env else '' }} opponents played in {{ Y }} (100 = average; no park adjustment). Tags compare him with every hitter on those teams with {{ 40 }}+ PA, after pulling each rate toward the average in proportion to how small his sample is (strikeout rate settles fast, walks and power slower), so a hot 45-PA start doesn&rsquo;t earn a tag: <span class="tg bad">red</span> is a threat, <span class="tg good">green</span> is something to attack.</p></div>
+{% endif %}
+{% if tab == 'tendencies' %}
+{% macro who(r, k) %}{% if r.p %}{{ pn(r.p, k, r.disp) }}{% if r.p.status in ['gone', 'likely gone'] %} {{ stp(r.p.status) }}{% endif %}{% else %}{{ r.disp }}{% endif %}{% endmacro %}
+{% if not TD %}<div class="card"><p class="none">Nothing here yet. This tab is built from {{ R.label }}&rsquo;s own play-by-play (the count and pitch-by-pitch letters official scorers log, steals, bunts, lineups and bullpen order). Their box scores are read in the scheduled stats update, so it fills in over the next few runs.</p></div>
+{% else %}{% set Bq = TD.base %}
+<h2>What stands out<span>{{ Y }} &middot; from the play-by-play of {{ TD.games }} of their {{ TD.games_all }} games, against every team in {{ us }}&rsquo;s opponents&rsquo; games</span></h2>
+<div class="card">{% if TD.reads %}<div class="reads">{% for t, txt in TD.reads %}<div><b>{{ t }}</b>{{ txt }}</div>{% endfor %}</div>{% else %}<p class="none">Nothing in their counts, running game or bunting is far from the league.</p>{% endif %}
+<details style="margin-top:10px;"><summary>Counts and pitch sequences</summary><div class="tw"><table><thead><tr><th class="l">Stat</th><th>Their hitters</th><th>Their pitchers</th><th>League</th></tr></thead><tbody>
+{% for lab, k, f, tip in [('First-pitch swing', 'fps', 'p', 'Share of plate appearances with a swing at the first pitch (a foul, a miss or a ball put in play).'), ('First-pitch strike', 'fpk', 'p', 'First pitch called or swinging strike, foul or put in play.'), ('Pitches per PA', 'ppa', 'n', 'Pitches in a plate appearance, counting the one put in play.'), ('Reach two strikes', 'two', 'p', 'Plate appearances that got to two strikes.'), ('Strikeout at two strikes', 'putaway', 'p', 'Two-strike plate appearances that ended in a strikeout.'), ('Fouls with two strikes', 'f2', 'n', 'Foul balls per two-strike plate appearance.'), ('Three-ball counts', 'three', 'p', 'Plate appearances that reached three balls.'), ('Strikeouts looking', 'klook', 'p', 'Share of strikeouts on a called third strike.')] %}
+<tr title="{{ tip }}"><td class="l">{{ lab }}</td>{% for v in (TD.bat[k], TD.pit[k], Bq[k]) %}<td>{% if f == 'p' %}{{ pct(v) }}{% else %}{{ '%.1f'|format(v) if v is not none else '–' }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div><p class="note">{{ TD.bat.seq }} of their plate appearances and {{ TD.pit.seq }} of their opponents&rsquo; have a logged pitch sequence. Some scorers log only the final count.</p></details></div>
+
+<h2>Hitters&rsquo; approach<span>{{ pbp_min_pa }}+ plate appearances with a logged sequence</span></h2>
+<div class="card"><div class="tw"><table><thead><tr><th class="l">Hitter</th><th>PA</th><th title="Swings at the first pitch">1st-pitch swing</th><th title="First pitch put in play">1st-pitch in play</th><th>Pitches / PA</th><th title="Two-strike plate appearances ending in a strikeout">K at 2 strikes</th><th title="Fouls per two-strike plate appearance">Fouls at 2 strikes</th><th>3-ball counts</th></tr></thead><tbody>
+{% for r in TD.hitters if r.seq >= pbp_min_pa %}<tr><td class="l">{{ who(r, 'h') }}</td><td>{{ r.seq }}</td><td class="{{ 'hl' if (r.fps - Bq.fps)|abs >= 0.08 }}">{{ pct(r.fps) }}</td><td>{{ pct(r.fip) }}</td><td>{{ '%.1f'|format(r.ppa) }}</td><td>{{ pct(r.putaway) }}</td><td>{{ '%.1f'|format(r.f2) if r.f2 is not none else '–' }}</td><td>{{ pct(r.three) }}</td></tr>
+{% else %}<tr><td colspan="8" class="l none">No hitter has {{ pbp_min_pa }}+ logged plate appearances yet.</td></tr>{% endfor %}
+<tr class="lg"><td class="l"><i>League</i></td><td></td><td>{{ pct(Bq.fps) }}</td><td>{{ pct(Bq.fip) }}</td><td>{{ '%.1f'|format(Bq.ppa) }}</td><td>{{ pct(Bq.putaway) }}</td><td>{{ '%.1f'|format(Bq.f2) if Bq.f2 is not none else '–' }}</td><td>{{ pct(Bq.three) }}</td></tr></tbody></table></div>
+<p class="note">Bold: a first-pitch swing rate 8+ points away from the league.</p></div>
+
+<h2>Pitchers&rsquo; counts<span>{{ pbp_min_bf }}+ batters faced with a logged sequence</span></h2>
+<div class="card"><div class="tw"><table><thead><tr><th class="l">Pitcher</th><th>BF</th><th>1st-pitch strike</th><th>Pitches / BF</th><th>3-ball counts</th><th title="Two-strike plate appearances ending in a strikeout">K at 2 strikes</th><th title="Share of his strikeouts on a called third strike">K looking</th></tr></thead><tbody>
+{% for r in TD.pitchers if r.seq >= pbp_min_bf %}<tr><td class="l">{{ who(r, 'p') }}</td><td>{{ r.seq }}</td><td>{{ pct(r.fpk) }}</td><td>{{ '%.1f'|format(r.ppa) }}</td><td>{{ pct(r.three) }}</td><td>{{ pct(r.putaway) }}</td><td>{{ pct(r.klook) }}</td></tr>
+{% else %}<tr><td colspan="7" class="l none">No pitcher has {{ pbp_min_bf }}+ logged batters faced yet.</td></tr>{% endfor %}
+<tr class="lg"><td class="l"><i>League</i></td><td></td><td>{{ pct(Bq.fpk) }}</td><td>{{ '%.1f'|format(Bq.ppa) }}</td><td>{{ pct(Bq.three) }}</td><td>{{ pct(Bq.putaway) }}</td><td>{{ pct(Bq.klook) }}</td></tr></tbody></table></div></div>
+
+{% set RN = TD.run %}<h2>Running game<span>{{ RN.sb }}-for-{{ RN.sb + RN.cs }} stealing &middot; {{ '%.1f'|format(RN.att_pg) }} tries a game (league {{ '%.1f'|format(Bq.att_pg or 0) }})</span></h2>
+<div class="card"><div class="two">
+  <div><h4 class="sh">Who runs</h4>{% for r in RN.runners %}<div class="ln"><div>{{ who(r, 'h') }}<small>{{ r.SB + r.CS }} tries{% if r['3B'] %} &middot; {{ r['3B'] }} steal{{ 's' if r['3B'] != 1 }} of third{% endif %}{% if r.PO %} &middot; picked off {{ r.PO }}{% endif %}</small></div><b>{{ r.SB }}-{{ r.SB + r.CS }}</b></div>{% else %}<p class="none">Nobody tried two or more steals.</p>{% endfor %}</div>
+  <div><h4 class="sh">Running on them</h4>
+    <div class="ln"><div>Against their battery<small>{{ RN.po }} pickoff{{ 's' if RN.po != 1 }} &middot; {{ RN.wp }} wild pitches &middot; {{ RN.pb }} passed balls &middot; {{ RN.bk }} balks</small></div><b>{{ RN.sb_a }}-{{ RN.sb_a + RN.cs_a }}</b></div>
+    {% for r in RN.catchers %}<div class="ln"><div>C {{ who(r, 'h') }}<small>caught {{ pct(r.CS / (r.SB + r.CS)) }}</small></div><b>{{ r.SB }}-{{ r.SB + r.CS }}</b></div>{% endfor %}
+    {% for r in RN.pitchers[:6] %}<div class="ln"><div>P {{ who(r, 'p') }}<small>{{ r.CS }} caught{% if r.PO %} &middot; {{ r.PO }} pickoff{{ 's' if r.PO != 1 }}{% endif %}</small></div><b>{{ r.SB }}-{{ r.SB + r.CS }}</b></div>{% endfor %}</div>
+</div><p class="note">Steals shown as successful-attempts. Catchers and pitchers are who was on the field when runners went.</p></div>
+
+{% set BU = TD.bunt %}<h2>Bunting<span>{{ BU.n }} bunt{{ 's' if BU.n != 1 }} ({{ '%.1f'|format(BU.pg) }} a game, league {{ '%.1f'|format(Bq.bunt_pg or 0) }}) &middot; {{ BU.sac }} sacrifices{% if BU.squeeze %} &middot; {{ BU.squeeze }} with a runner on third and less than two out{% endif %}</span></h2>
+<div class="card"><div class="two">
+  <div><h4 class="sh">When</h4>{% for lab, n in BU.sits %}<div class="ln"><div>{{ lab }}</div><b>{{ n }}</b></div>{% else %}<p class="none">No bunts.</p>{% endfor %}{% if BU.early %}<p class="note">{{ BU.early }} of them in the first three innings.</p>{% endif %}</div>
+  <div><h4 class="sh">Who</h4>{% for r in BU.who %}<div class="ln"><div>{{ who(r, 'h') }}<small>{{ r.sac }} sacrifice{{ 's' if r.sac != 1 }} &middot; {{ r.hit }} bunt hit{{ 's' if r.hit != 1 }}</small></div><b>{{ r.n }}</b></div>{% else %}<p class="none">Nobody bunted twice.</p>{% endfor %}</div>
+</div></div>
+
+<h2>Batting order<span>who started in each spot, {{ TD.games }} games</span></h2>
+<div class="card"><div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Most often</th><th class="l">Also</th></tr></thead><tbody>
+{% for s in TD.lineup %}<tr><td class="l">{{ s.slot }}</td><td class="l">{{ who(s.top[0], 'h') }} <small class="sub">{{ s.top[0].n }}</small></td><td class="l">{% for r in s.top[1:] %}{{ who(r, 'h') }} <small class="sub">{{ r.n }}</small>{{ ', ' if not loop.last }}{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
+{% if TD.ph %}<p class="note"><b>Pinch hitters:</b> {% for r in TD.ph %}{{ who(r, 'h') }} ({{ r.n }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}</div>
+
+<h2>Bullpen roles<span>relievers with 3+ outings, from when they came in</span></h2>
+<div class="card"><div class="tw"><table><thead><tr><th class="l">Pitcher</th><th class="l">Role</th><th>Relief outings</th><th title="Average inning he came in">Usual inning</th><th title="Came in during the 7th or later with the game within three runs">Late &amp; close</th><th title="Finished a game his team led by 1 to 3 runs when he came in">Closed it out</th></tr></thead><tbody>
+{% for r in TD.pen %}<tr><td class="l">{{ who(r, 'p') }}</td><td class="l">{{ r.role }}</td><td>{{ r.n }}</td><td>{{ '%.1f'|format(r.inn) }}</td><td>{{ r.late_close }}</td><td>{{ r.fin_close }}</td></tr>
+{% else %}<tr><td colspan="6" class="l none">No reliever with three outings.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
 {% endif %}
 {% if tab == 'roster' %}
 {% if R.mode == 'confirmed' %}<p class="flag ok"><b>{{ NY }} roster is posted</b> ({{ R.roster_players }} players, read {{ R.roster_read[5:].replace('-', '/') }}). Who is back and who is gone is confirmed against it.{% if R.draft.signed %} {{ R.draft.signed }} player{{ 's' if R.draft.signed != 1 }} signed after the {{ Y }} MLB draft.{% endif %}{% if R.moved %} {{ R.moved }} turned up on another school&rsquo;s roster{% if R.moved_prev %} ({{ R.moved_prev }} confirmed by that roster&rsquo;s Previous School column){% endif %}.{% endif %}{% if R.calls %} {{ R.calls }} player{{ 's' if R.calls != 1 }} set by your staff&rsquo;s call.{% endif %}</p>

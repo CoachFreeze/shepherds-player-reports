@@ -116,7 +116,38 @@ def _trk_hitter_reads(rep):
     return st, wk
 
 
-def hitter(x, year, trk=None, balls=None, zone_html='', vs=None):
+def _counts(pb, kind):
+    """The Counts section and its reads, from his own play-by-play (pbpscout.tendencies): tiles against the league, and a tendency
+    when he is well away from it."""
+    if not pb:
+        return None, []
+    B = pb['base']
+    pc = lambda v: _pc(v)
+    if kind == 'h':
+        keys = (('First-pitch swing', 'fps', 'p'), ('Pitches / PA', 'ppa', 'n'), ('K at 2 strikes', 'putaway', 'p'), ('3-ball counts', 'three', 'p'))
+    else:
+        keys = (('First-pitch strike', 'fpk', 'p'), ('Pitches / batter', 'ppa', 'n'), ('3-ball counts', 'three', 'p'), ('K at 2 strikes', 'putaway', 'p'))
+    fmt = lambda v, f: (pc(v) if f == 'p' else ('%.1f' % v)) if v is not None else '–'
+    tiles = [(lab, fmt(pb[k], f), f"league {fmt(B[k], f)}") for lab, k, f in keys]
+    reads = []
+    if kind == 'h':
+        if pb['fps'] is not None and pb['fps'] - B['fps'] >= 0.08:
+            reads.append(('Jumps on the first pitch', f"Swings at it {pc(pb['fps'])} of the time (league {pc(B['fps'])}). Start him off the plate.", 'box'))
+        elif pb['fps'] is not None and B['fps'] - pb['fps'] >= 0.10:
+            reads.append(('Takes the first pitch', f"Swings at it only {pc(pb['fps'])} of the time (league {pc(B['fps'])}). Steal strike one.", 'box'))
+        if pb['ppa'] is not None and pb['ppa'] - B['ppa'] >= 0.4:
+            reads.append(('Works counts', f"{pb['ppa']:.1f} pitches per plate appearance (league {B['ppa']:.1f}).", 'box'))
+    else:
+        if pb['fpk'] is not None and pb['fpk'] - B['fpk'] >= 0.06:
+            reads.append(('Pounds strike one', f"First-pitch strikes {pc(pb['fpk'])} (league {pc(B['fpk'])}). Be ready to hit it.", 'box'))
+        elif pb['fpk'] is not None and B['fpk'] - pb['fpk'] >= 0.06:
+            reads.append(('Falls behind', f"First-pitch strikes only {pc(pb['fpk'])} (league {pc(B['fpk'])}). Make him throw one.", 'box'))
+        if pb['three'] is not None and pb['three'] - B['three'] >= 0.06:
+            reads.append(('Deep counts', f"{pc(pb['three'])} of his batters see three balls (league {pc(B['three'])}).", 'box'))
+    return {'n': pb['seq'], 'tiles': tiles}, reads
+
+
+def hitter(x, year, trk=None, balls=None, zone_html='', vs=None, pbp=None):
     """x: the season report's hitter (status, tags, lines). trk: {'rep': scoutplan.hitter_report, 'dates': [...], 'url': ...} or None."""
     import boxspray
     bats = (x.get('bt') or '')[:1] if x else ''
@@ -134,8 +165,10 @@ def hitter(x, year, trk=None, balls=None, zone_html='', vs=None):
         T = {'n': rep['n'], 'pa': s.get('pa') or 0, 'dates': trk['dates'], 'url': trk.get('url'), 'tiles': _trk_hitter_tiles(s),
              'line': (f"{_f3(s.get('b_avg'))}/{_f3(s.get('b_obp'))}/{_f3(s.get('b_slg'))} in {s['b_pa']} PA" if s.get('b_pa') else None),
              'small': rep['small']}
+    C, cr = _counts(pbp, 'h')
+    tn += cr
     lines = [l for l in (_hit_line(x or {}, year), _hit_line((x or {}).get('prev'), year - 1)) if l]
-    return {'kind': 'h', 'lines': lines, 'rec': (x or {}).get('rec'), 'form': (x or {}).get('form'), 'vs': vs,
+    return {'kind': 'h', 'counts': C, 'lines': lines, 'rec': (x or {}).get('rec'), 'form': (x or {}).get('form'), 'vs': vs,
             'spray': _spray_words(sm), 'zone': zone_html if sm and sm['n'] >= 8 else '', 'trk': T,
             'strengths': st, 'weaknesses': wk, 'tendencies': tn,
             'summary': _hitter_summary(x, sm, T)}
@@ -162,7 +195,7 @@ def _arsenal(tm, rep):
     return out
 
 
-def pitcher(x, year, trk=None, vs=None):
+def pitcher(x, year, trk=None, vs=None, pbp=None):
     """trk: {'rep': scoutplan.pitcher_report, 'tm': the TrackMan arsenal summary, 'dates', 'url'} or None."""
     st, wk, tn = _tag_split((x or {}).get('tags'))
     T = None
@@ -184,9 +217,11 @@ def pitcher(x, year, trk=None, vs=None):
                                                           ('In the zone', _pc(rep['zone_pct'], False) if rep['zone_pct'] is not None else None, f"{rep['n']} pitches"),
                                                           ('Whiff', _pc(rep['whiff'], False) if rep['whiff'] is not None else None, 'of swings'),
                                                           ('Chase', _pc(rep['chase'], False) if rep['chase'] is not None else None, 'out of the zone')) if v]}
+    C, cr = _counts(pbp, 'p')
+    tn += cr
     lines = [l for l in (_pit_line(x or {}, year), _pit_line((x or {}).get('prev'), year - 1)) if l]
     rec = (x or {}).get('last2')
-    return {'kind': 'p', 'lines': lines, 'rec': rec, 'form': (x or {}).get('form'), 'idle': (x or {}).get('idle'), 'role': (x or {}).get('role'),
+    return {'kind': 'p', 'counts': C, 'lines': lines, 'rec': rec, 'form': (x or {}).get('form'), 'idle': (x or {}).get('idle'), 'role': (x or {}).get('role'),
             'vs': vs, 'trk': T, 'strengths': st, 'weaknesses': wk, 'tendencies': tn, 'summary': _pitcher_summary(x, T)}
 
 

@@ -64,7 +64,7 @@ REPL_RUNS_600 = 20.0
 POS_RUNS_600 = {'C': 5.0, 'SS': 4.0, '2B': 0.5, '3B': 0.0, 'CF': 0.0, 'LF': -6.5, 'RF': -6.0, '1B': -9.0, 'DH': -11.5, 'P': -7.0}
 
 _SKIP = re.compile(r"( to [a-z0-9]+ for |pinch (hit|ran) for| replaces |position change|defensive substitution|pitching change|mound visit|"
-                   r"timeout|no play|violation|failed pickoff|dropped foul|catch made|^/ for|^\.$|runs?, \d+ hits?)", re.I)
+                   r"timeout|no play|violation|dropped foul|catch made|^/ for|^\.$|runs?, \d+ hits?)", re.I)
 _POSMOVE = re.compile(r"^[^;]{1,40} to (p|c|1b|2b|3b|ss|lf|cf|rf|dh)\.?$", re.I)      # 'DIAZ to lf.' (a defensive move, no play)
 _BAT = re.compile(r"\b(singled|doubled(?! off)|tripled|homered|intentionally walked|walked|hit by pitch|struck out|grounded out|flied out|lined out|"
                   r"popped up|popped out|fouled out|fouled into|reached|grounded into|hit into|lined into|flied into|sacrifice|infield fly|"
@@ -76,6 +76,8 @@ _OUTWORD = re.compile(r"\b(out at|out on|caught stealing|picked off|doubled off)
 def _skip(text):
     """A row that is not a play: substitutions, defensive moves, mound visits, the half's summary line."""
     if _SKIP.search(text):
+        return True
+    if re.search(r'failed pickoff', text, re.I) and not _RUN.search(text):     # a steal 'on a failed pickoff attempt' is still a steal
         return True
     return bool(_POSMOVE.match(text)) and not (_BAT.search(text) or _RUN.search(text))
 
@@ -192,8 +194,14 @@ def _team_of(label):
     return re.split(r'\s+-\s+(?:Top|Bottom|Pitching|Composite)|\s+\d+\s*-?\s*Composite|\s+\d+$', label or '')[0].strip()
 
 
-def parse_game(raw, program):
-    """One scraped page -> {'gid','date','opp','at','us_home','us','them','ls','bat','pit','pbp','ump','reg'} or None if it can't be read."""
+def parse_game(raw, program, names=None, home=None):
+    """One scraped page -> {'gid','date','opp','at','us_home','us','them','ls','bat','pit','pbp','ump','reg'} or None if it can't be read.
+    `names` / `home` stand in for data/sources.json when the team isn't a program there (an opponent's own box score)."""
+    if names is not None:
+        _names = tuple(n.lower() for n in names if n)
+        _is_us = lambda label, _p: any(n in (label or '').lower() for n in _names)
+    else:
+        _is_us = globals()['_is_us']
     title = raw.get('title') or ''
     m = re.search(r'on (\d{1,2})/(\d{1,2})/(\d{4})', title)
     if not m:
@@ -213,7 +221,7 @@ def parse_game(raw, program):
     sm = re.search(r'Site\s*(.+?)(?:\s+VIEW|\s+Weather|\s+Notes|$)', notes) or re.search(r'Location:\s*(.+?)(?:Venue:|Umpires:|$)', notes)
     if sm:
         site = sm.group(1).strip()
-    home_city = PROGRAMS[program]['home']
+    home_city = tuple(h.lower() for h in home) if home is not None else PROGRAMS[program]['home']
     if site and any(c in site.lower() for c in home_city):
         at = 'Home'
     elif not us_home:
@@ -563,7 +571,7 @@ def _plays(g, p):
         mh = (home - vis)
         we_b = winprob.home_we(row['inn'], row['tb'], min(outs, 2), _bits(before['bases']), mh, reg, p)
         ev = {'inn': row['inn'], 'tb': row['tb'], 'bat': bat, 'text': text, 'kind': 'pa' if is_pa else 'run', 'outs': outs,
-              'bases': before['bases'], 'we_home': we_b}
+              'bases': before['bases'], 'we_home': we_b, 'lead': mh if (bat == 'us') == us_home else -mh, 'pitcher': cur_p[fld]}
         new_outs = 0
         runner_clauses = clauses[1:] if is_pa else clauses
         res = None

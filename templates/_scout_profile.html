@@ -29,6 +29,9 @@
 {% if P.kind == 'h' and P.spray %}<h5>Where he hits it <span>box-score play-by-play</span></h5>
 <div class="pf-z"><div class="pf-zc">{{ P.zone|safe }}</div><p>{{ P.spray }}</p></div>{% endif %}
 
+{% if P.counts %}<h5>Counts <span>his play-by-play &middot; {{ P.counts.n }} {{ 'plate appearances' if P.kind == 'h' else 'batters' }} with a logged sequence</span></h5>
+<div class="pf-t">{% for lab, v, sub in P.counts.tiles %}<div><small>{{ lab }}</small><b>{{ v }}</b><i>{{ sub }}</i></div>{% endfor %}</div>{% endif %}
+
 {% if P.trk %}<h5>Tracked against {{ us }} <span>{% if P.trk.dates %}{{ P.trk.dates[0][5:].replace('-', '/') }}{% if P.trk.dates|length > 1 %}&ndash;{{ P.trk.dates[-1][5:].replace('-', '/') }}/{{ P.trk.dates[-1][2:4] }}{% else %}/{{ P.trk.dates[0][2:4] }}{% endif %}{% endif %}{% if P.trk.small %} &middot; small sample{% endif %}</span></h5>
 {% if P.trk.tiles %}<div class="pf-t">{% for lab, v, sub in P.trk.tiles %}<div><small>{{ lab }}</small><b>{{ v }}</b><i>{{ sub }}</i></div>{% endfor %}</div>{% endif %}
 {% if P.kind == 'h' and P.trk.line %}<p class="pf-note">{{ P.trk.line }} in the tracked games.</p>{% endif %}
