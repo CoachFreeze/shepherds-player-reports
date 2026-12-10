@@ -60,13 +60,6 @@
     "program_label": "Biola University",
     "role": "program"
   },
-  "joe.schaefer": {
-    "display_name": "Joe Schaefer",
-    "password_hash": "scrypt:32768:8:1$5cSXPKe8bHqCbeW3$026d613a093f46615a2f45d8ecc291f9ed01bee494f4b86e156557fc3c833cc4236760c1fa7b26083fd6634cb8ed2cd6fc23665f402adeffd4872bca15224529",
-    "program": "northwest_nazarene_university",
-    "program_label": "Northwest Nazarene University",
-    "role": "program"
-  },
   "joey.notch": {
     "active": true,
     "can_upload": true,
