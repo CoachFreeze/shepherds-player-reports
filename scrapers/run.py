@@ -54,6 +54,7 @@ def update_box(program, cfg, year, full=False, log=print):
     by_id = {sidearm.box_id(g.get('url')): g for g in old['games']}
     recent = (datetime.date.today() - datetime.timedelta(days=REFRESH_DAYS)).isoformat()
     games, new, redo, failed = [], 0, 0, 0
+    guessed = []                                              # (index in games, raw page) for games whose side no label settled
     for link in L['links']:
         bid = sidearm.box_id(link)
         have = by_id.get(bid)
@@ -79,13 +80,66 @@ def update_box(program, cfg, year, full=False, log=print):
             redo += 1
         else:
             new += 1
+        if g.get('side') == 'guess':
+            guessed.append((len(games), raw))
         games.append(g)
+    if guessed:
+        games, fixed = _settle_sides(program, year, games, guessed)
+        log(f'  {year}: {len(guessed)} box scores did not name the program; sides set from its players in {fixed}'
+            + (f', still unsure in {len(guessed) - fixed}' if fixed < len(guessed) else ''))
+    _schedule_names(program, cfg, year, games, log)
     changed = new or (redo and json.dumps(games, sort_keys=True) != json.dumps(old['games'], sort_keys=True)) or L['record'] != old.get('record')
     if changed or full:
         bx.save_season(program, year, games, L['record'], cfg['site'])
     log(f'  {year}: {len(L["links"])} box scores on the site, {new} new, {redo} re-read, {failed} unreadable, record {L["record"]}'
         + ('' if changed else ' (no change)'))
     return new
+
+
+def _known_players(program, year, games):
+    """person_key names of the program's own players around `year`: its roster (that spring and the ones next to it) and the 'us'
+    side of every game this season whose side a label settled."""
+    known = set()
+    for g in games:
+        if g.get('side') in ('name', 'roster'):
+            for p in (g.get('bat') or {}).get('us', []) + (g.get('pit') or {}).get('us', []):
+                known.add(bx.person_key(p.get('name')))
+    try:
+        ro = json.load(open(os.path.join(bx.BOX_DIR, program, 'roster.json')))
+        for p in ro.values():
+            if {str(int(year) - 1), str(int(year)), str(int(year) + 1)} & set((p.get('years') or {}).keys()):
+                known.add(bx.person_key(p.get('name')))
+    except Exception:
+        pass
+    return known - {''}
+
+
+def _settle_sides(program, year, games, guessed):
+    """Reads again the games whose box score named neither team as the program, now knowing the season's own players."""
+    known = _known_players(program, year, games)
+    fixed = 0
+    for i, raw in guessed:
+        g = bx.parse_game(raw, program, known=known)
+        if g:
+            fixed += g.get('side') == 'roster'
+            games[i] = g
+    return games, fixed
+
+
+def _schedule_names(program, cfg, year, games, log=print):
+    """Each game's opponent as the program's own schedule page names it ('Cal State LA'), in place of the box score's label
+    ('CSULA', 'WOU BB'), so one opponent reads the same all season. Best effort: the box-score label stays when the page can't be read."""
+    try:
+        own = cfg.get('names') or ()
+        items = sidearm.schedule_logos(cfg['site'], cfg.get('sport', 'baseball'), year, exclude=own)
+    except Exception as e:
+        log(f'  {year}: schedule names not read ({e})')
+        return
+    by_box = {b: it['name'].strip() for it in items if (it.get('name') or '').strip() for b in it.get('box') or ()}
+    for g in games:
+        n = by_box.get(sidearm.box_id(g.get('url')))
+        if n and not bx._is_us(n, program) and n.lower() != (g.get('us_label') or '').lower():
+            g['opp'] = n
 
 
 def update_roster(program, cfg, year, log=print):

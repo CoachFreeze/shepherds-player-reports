@@ -282,6 +282,14 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   tab icon came and went between pages. Now `app.favicon_tags` adds the icon tags to every HTML page that has none, `/favicon.ico`
   serves `static/site/brand/favicon.ico`, and the icon is the mark on a green rounded square (`favicon.svg`), so its cream ring
   doesn't vanish on a light tab bar.
+- **Box scores that don't name the program (Dec 2026).** A box score's side was ours only when a team label held one of the
+  program's names; otherwise the parser assumed we were home. Northwest Nazarene's own box scores sometimes label it "NNU", "NNU-BB"
+  or "Nighthawks", so in 12 games (Mar 15-16 and May 11, 2024; Feb 5-7 and Apr 24-25, 2026) the opponent's lines were stored as NNU's
+  and the opponent showed as NNU itself. Now: when no label matches, `boxscores.parse_game(known=...)` picks the side whose players
+  are the program's (its roster and its other games that season; `scrapers.run._settle_sides`), and a game still unsure is marked
+  `side: 'guess'`. Each game's opponent is named as the program's schedule page names it (`_schedule_names`). Onramp learns home
+  cities only from games a label settled ("los angeles" had become an NNU home city). The 12 games were swapped back by hand; all
+  four NNU springs now add up to the records on its site.
 - **New sign-ups on All Teams right away (Dec 2026).** The admin All Teams page shows a program as soon as a coach signs up for it,
   with no players yet (`_build_groups`), instead of waiting for its first Trackman upload.
 - **Current pilot schools on the site (Dec 2026).** Biola University and Long Beach State are shown with their logos as signed up for
