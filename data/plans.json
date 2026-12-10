@@ -1,8 +1,14 @@
 {
  "northwest_nazarene_university": {
+  "flag_pilot_school": true,
   "flag_trial": true,
-  "note": "Self-signup trial",
+  "note": "Pilot school, 2027 season. Founder School discount: 30% off from fall 2027.",
+  "pilot_prev": {
+   "note": "Self-signup trial",
+   "plan": "pilot",
+   "trial_ends": "2026-12-24"
+  },
   "plan": "pilot",
-  "trial_ends": "2026-12-24"
+  "trial_ends": "2027-06-30"
  }
 }
