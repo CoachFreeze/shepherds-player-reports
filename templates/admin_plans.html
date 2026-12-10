@@ -32,7 +32,7 @@
   <div class="card"><h2>Set a program's plan</h2><div class="scroll"><table>
     <tr><th>Program</th><th>Plan, trial end date, note</th></tr>
     {% for r in rows %}<tr><td><b>{{ r.label }}</b></td><td><form class="pf" method="post"><input type="hidden" name="program" value="{{ r.program }}">
-      <select name="plan">{% for k, v in plans.items() %}<option value="{{ k }}" {{ 'selected' if r.plan.plan == k }}>{{ v.label }}</option>{% endfor %}</select>
+      <select name="plan">{% for k, v in plans.items() if k in shown or r.plan.plan == k %}<option value="{{ k }}" {{ 'selected' if r.plan.plan == k }}>{{ v.label }}</option>{% endfor %}</select>
       <label style="font-size:12px;color:#76828a;">Trial ends <input type="date" name="trial_ends" value="{{ r.plan.trial_ends }}"></label>
       <input type="text" name="note" value="{{ r.plan.note }}" placeholder="Note (e.g. paid through Aug 2027)" style="min-width:210px;">
       <button type="submit">Save</button></form></td></tr>{% endfor %}
@@ -40,20 +40,20 @@
   <p class="lead" style="margin:10px 0 0;">A Pilot with an end date drops to Free after that date (only when limits are ON).</p></div>
 
   <div class="card"><h2>What each plan includes</h2><div class="scroll"><table class="tiers">
-    <tr><th></th>{% for k, v in plans.items() %}<th>{{ v.label }}</th>{% endfor %}</tr>
-    <tr><td>Players</td>{% for k, v in plans.items() %}<td>{{ v.max_players or 'Unlimited' }}</td>{% endfor %}</tr>
-    <tr><td>Coach logins</td>{% for k, v in plans.items() %}<td>{{ v.max_coaches or 'Unlimited' }}</td>{% endfor %}</tr>
-    <tr><td>Assistant coaches</td>{% for k, v in plans.items() %}<td>{{ 'Unlimited' if v.max_assistants is none else (v.max_assistants or 'None') }}</td>{% endfor %}</tr>
-    <tr><td>Outings in the profile</td>{% for k, v in plans.items() %}<td>Last {{ v.history }}</td>{% endfor %}</tr>
-    <tr><td>Download-to-send reports</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.download else 'no' }}">{{ 'Yes' if v.download else 'No' }}</td>{% endfor %}</tr>
-    <tr><td>Customizable stats</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.custom_stats else 'no' }}">{{ 'Yes' if v.custom_stats else 'No' }}</td>{% endfor %}</tr>
-    <tr><td>Roster upload</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.roster_upload else 'no' }}">{{ 'Yes' if v.roster_upload else 'No' }}</td>{% endfor %}</tr>
-    <tr><td>Schedule, game recaps, Season Stats and umpire tracking</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.games else 'no' }}">{{ 'Yes' if v.games else 'No' }}</td>{% endfor %}</tr>
-    <tr><td>Scouting from uploaded Trackman files</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.scouting else 'no' }}">{{ 'Yes' if v.scouting else 'No' }}</td>{% endfor %}</tr>
-    <tr><td>Catching reports</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.catching else 'no' }}">{{ 'Yes' if v.catching else 'No' }}</td>{% endfor %}</tr>
-    <tr><td>Bullpen availability</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.gameday else 'no' }}">{{ 'Yes' if v.gameday else 'No' }}</td>{% endfor %}</tr>
-    <tr><td>Season reports on every opponent</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.season_reports else 'no' }}">{{ 'Yes' if v.season_reports else 'No' }}</td>{% endfor %}</tr>
-    <tr><td>Advanced stats (WAR, WPA) and coach insights</td>{% for k, v in plans.items() %}<td class="{{ 'yes' if v.advanced else 'no' }}">{{ 'Yes' if v.advanced else 'No' }}</td>{% endfor %}</tr>
+    <tr><th></th>{% for k, v in shown.items() %}<th>{{ v.label }}</th>{% endfor %}</tr>
+    <tr><td>Players</td>{% for k, v in shown.items() %}<td>{{ v.max_players or 'Unlimited' }}</td>{% endfor %}</tr>
+    <tr><td>Coach logins</td>{% for k, v in shown.items() %}<td>{{ v.max_coaches or 'Unlimited' }}</td>{% endfor %}</tr>
+    <tr><td>Assistant coaches</td>{% for k, v in shown.items() %}<td>{{ 'Unlimited' if v.max_assistants is none else (v.max_assistants or 'None') }}</td>{% endfor %}</tr>
+    <tr><td>Outings in the profile</td>{% for k, v in shown.items() %}<td>Last {{ v.history }}</td>{% endfor %}</tr>
+    <tr><td>Download-to-send reports</td>{% for k, v in shown.items() %}<td class="{{ 'yes' if v.download else 'no' }}">{{ 'Yes' if v.download else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Customizable stats</td>{% for k, v in shown.items() %}<td class="{{ 'yes' if v.custom_stats else 'no' }}">{{ 'Yes' if v.custom_stats else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Roster upload</td>{% for k, v in shown.items() %}<td class="{{ 'yes' if v.roster_upload else 'no' }}">{{ 'Yes' if v.roster_upload else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Schedule, game recaps, Season Stats and umpire tracking</td>{% for k, v in shown.items() %}<td class="{{ 'yes' if v.games else 'no' }}">{{ 'Yes' if v.games else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Scouting from uploaded Trackman files</td>{% for k, v in shown.items() %}<td class="{{ 'yes' if v.scouting else 'no' }}">{{ 'Yes' if v.scouting else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Catching reports</td>{% for k, v in shown.items() %}<td class="{{ 'yes' if v.catching else 'no' }}">{{ 'Yes' if v.catching else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Bullpen availability</td>{% for k, v in shown.items() %}<td class="{{ 'yes' if v.gameday else 'no' }}">{{ 'Yes' if v.gameday else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Season reports on every opponent</td>{% for k, v in shown.items() %}<td class="{{ 'yes' if v.season_reports else 'no' }}">{{ 'Yes' if v.season_reports else 'No' }}</td>{% endfor %}</tr>
+    <tr><td>Advanced stats (WAR, WPA) and coach insights</td>{% for k, v in shown.items() %}<td class="{{ 'yes' if v.advanced else 'no' }}">{{ 'Yes' if v.advanced else 'No' }}</td>{% endfor %}</tr>
   </table></div>
-  <p class="lead" style="margin:10px 0 0;">Clubhouse, Gameday and Front Office are the plans sold since Dec 2026; the plans marked (old) are kept for programs already on them. Defined in plans.py.</p></div>
+  <p class="lead" style="margin:10px 0 0;">Pilot is the free trial; Clubhouse, Gameday and Front Office are the plans sold since Dec 2026. Defined in plans.py.</p></div>
 </div></body></html>

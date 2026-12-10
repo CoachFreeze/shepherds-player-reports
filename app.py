@@ -4082,7 +4082,7 @@ def admin_plans():
         prog = request.form.get('program', '')
         err = plans.set_plan(prog, request.form.get('plan', ''), request.form.get('trial_ends', ''), request.form.get('note', ''))
         msg = err or f'Saved plan for {store.program_label(prog)}.'
-    return render_template('admin_plans.html', rows=plans.summary(30), plans=plans.PLANS, enforcing=plans.enforcing(), msg=msg)
+    return render_template('admin_plans.html', rows=plans.summary(30), plans=plans.PLANS, shown={k: plans.PLANS[k] for k in ('pilot',) + plans.TIERS}, enforcing=plans.enforcing(), msg=msg)
 
 
 JOIN_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create your login</title>
