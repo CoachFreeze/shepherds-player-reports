@@ -405,7 +405,7 @@ def _home_from_boxes(program, site, sport, year, log):
             continue
         notes = ' '.join(raw.get('notes') or [])
         m = re.search(r'Site\s*(.+?)(?:\s+VIEW|\s+Weather|\s+Notes|$)', notes) or re.search(r'Location:\s*(.+?)(?:Venue:|Umpires:|$)', notes)
-        if g and g.get('us_home') and m:
+        if g and g.get('us_home') and g.get('side') == 'name' and m:      # a guessed side can't say where home is
             city = re.split(r'[,(]', m.group(1))[0].strip().lower()
             city = re.sub(r'\s+(?:[a-z]{2}|calif\.?|ariz\.?|ore\.?|wash\.?|colo\.?|fla\.?|tex\.?)$', '', city).strip()
             if 2 < len(city) < 40:

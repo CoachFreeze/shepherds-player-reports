@@ -194,9 +194,38 @@ def _team_of(label):
     return re.split(r'\s+-\s+(?:Top|Bottom|Pitching|Composite)|\s+\d+\s*-?\s*Composite|\s+\d+$', label or '')[0].strip()
 
 
-def parse_game(raw, program, names=None, home=None):
+def person_key(name):
+    """'Sobiesiak, Parker' / 'Parker Sobiesiak' -> 'parker sobiesiak', to compare box-score and roster names."""
+    n = (name or '').strip()
+    if ',' in n:
+        last, first = n.split(',', 1)
+        n = first.strip() + ' ' + last.strip()
+    return re.sub(r'[^a-z ]', '', n.lower()).strip()
+
+
+def _table_people(comp_rows, pit_rows):
+    out = set()
+    for r in comp_rows[1:]:
+        if len(r) > 1 and r[1] and not r[1].lower().startswith('total'):
+            pos = (r[0] or '').strip()
+            nm = r[1].strip()
+            if pos and nm.lower().startswith(pos.lower() + ' '):
+                nm = nm[len(pos) + 1:]
+            out.add(person_key(nm))
+    for r in pit_rows[1:]:
+        if r and r[0] and not r[0].lower().startswith('total'):
+            out.add(person_key(re.sub(r'\s*\([^)]*\)\s*$', '', r[0])))
+    return out - {''}
+
+
+def parse_game(raw, program, names=None, home=None, known=None):
     """One scraped page -> {'gid','date','opp','at','us_home','us','them','ls','bat','pit','pbp','ump','reg'} or None if it can't be read.
-    `names` / `home` stand in for data/sources.json when the team isn't a program there (an opponent's own box score)."""
+    `names` / `home` stand in for data/sources.json when the team isn't a program there (an opponent's own box score).
+    Our side is the team whose label holds one of the program's names. A box score can label the program some other way ('NNU',
+    'NNU-BB', its nickname 'Nighthawks'), and then neither label matches: with `known` (person_key names of the program's own
+    players, from its other games and roster) the side whose players we know wins; with neither, it guesses home and marks the game
+    'side': 'guess' so it can be read again once the season's players are known (Northwest Nazarene, Dec 2026: four games had the
+    opponent's lines as NNU's)."""
     if names is not None:
         _names = tuple(n.lower() for n in names if n)
         _is_us = lambda label, _p: any(n in (label or '').lower() for n in _names)
@@ -214,7 +243,16 @@ def parse_game(raw, program, names=None, home=None):
     top_team = next((_team_of(l) for l, _ in halves if ' - Top of ' in l), '')
     bot_team = next((_team_of(l) for l, _ in halves if ' - Bottom of ' in l), '')
     us_home = _is_us(bot_team, program) or not _is_us(top_team, program)
+    side_by = 'name' if (_is_us(bot_team, program) or _is_us(top_team, program)) else 'guess'
+    comp = [(lab, rows) for lab, rows in T if rows and len(rows[0]) > 12 and rows[0][0].upper() == 'POS' and rows[0][1] == 'Player']
+    pitt = [(lab, rows) for lab, rows in T if rows and len(rows[0]) > 8 and rows[0][0] == 'Player' and rows[0][1] == 'IP']
+    if side_by == 'guess' and known and len(comp) >= 2 and len(pitt) >= 2:
+        v = len(_table_people(comp[0][1], pitt[0][1]) & known)              # visitor's tables come first, home's second
+        h = len(_table_people(comp[1][1], pitt[1][1]) & known)
+        if max(v, h) >= 3 and v != h:
+            us_home, side_by = h > v, 'roster'
     opp = top_team if us_home else bot_team
+    us_label = re.sub(r'\s*\(\d+-\d+(-\d+)?\)\s*$', '', bot_team if us_home else top_team).strip()
     opp = re.sub(r'\s*\(\d+-\d+(-\d+)?\)\s*$', '', opp).strip() or 'Opponent'
     notes = ' '.join(raw.get('notes') or [])
     site = ''
@@ -252,8 +290,6 @@ def parse_game(raw, program, names=None, home=None):
                 ls['bot'].pop()
             break
     # batting: the composite tables (POS, Player, AB, R, H, RBI, 2B, 3B, HR, BB, SB, CS, HBP, SH, SF, SO, KL, GDP, PO, A)
-    comp = [(lab, rows) for lab, rows in T if rows and len(rows[0]) > 12 and rows[0][0].upper() == 'POS' and rows[0][1] == 'Player']
-    pitt = [(lab, rows) for lab, rows in T if rows and len(rows[0]) > 8 and rows[0][0] == 'Player' and rows[0][1] == 'IP']
     if len(comp) < 2 or len(pitt) < 2:
         return None
 
@@ -320,7 +356,8 @@ def parse_game(raw, program, names=None, home=None):
     return {'date': date, 'opp': opp, 'at': at, 'us_home': us_home, 'site': site, 'us': us, 'them': them,
             'ls': {'us': ls['bot'] if us_home else ls['top'], 'opp': ls['top'] if us_home else ls['bot']},
             'rhe': {'us': rhe['bot'] if us_home else rhe['top'], 'opp': rhe['top'] if us_home else rhe['bot']},
-            'bat': bat, 'pit': pit, 'pbp': pbp, 'ump': ump, 'innings': innings, 'url': raw.get('url'), 'abbr': hdr[1:3]}
+            'bat': bat, 'pit': pit, 'pbp': pbp, 'ump': ump, 'innings': innings, 'url': raw.get('url'), 'abbr': hdr[1:3],
+            'side': side_by, 'us_label': us_label}
 
 
 def save_season(program, year, games, record=None, source=None):
