@@ -272,6 +272,12 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   with its logo, on the website's Pilot page and the Home and Plans pilot sections (`marketing.pilot_schools()`: `PILOT_SCHOOLS`
   plus every program flagged `flag_pilot_school`). A **Hide from website** button there (`site_hide`) keeps one off until it gives
   permission, as the Pilot School Agreement requires.
+- **Live setup progress bar (Dec 2026).** A new coach's setup page (`/team/<program>/setup`) shows a bar with what is being read
+  (site, roster, each of the last four springs, each scheduled opponent), a percentage and "About N minutes left", updated every
+  15 seconds. The onramp run (GitHub Actions) posts its progress to `progress/<program>.json` on the `setup-progress` branch
+  (`onramp._post_progress`, at most every 20 s, with the workflow's own token), so nothing redeploys; the app reads it back
+  (`onramp.progress_view`, cached 12 s). Before the first report, or in a local run, the bar follows the clock. Estimates
+  (`onramp.EST`) are per step and adjusted to the run's own pace; the bar never moves backwards.
 - **New sign-ups on All Teams right away (Dec 2026).** The admin All Teams page shows a program as soon as a coach signs up for it,
   with no players yet (`_build_groups`), instead of waiting for its first Trackman upload.
 - **Current pilot schools on the site (Dec 2026).** Biola University and Long Beach State are shown with their logos as signed up for

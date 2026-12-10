@@ -44,6 +44,7 @@ jobs:
       - name: Read the program's and its opponents' athletics sites
         env:
           PROGRAM: ${{ github.event.inputs.program }}
+          SETUP_PROGRESS_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # posts progress to the setup-progress branch for the setup page's bar
         run: |
           if [ -n "$PROGRAM" ]; then python -m onramp --program "$PROGRAM"; else python -m onramp --pending; fi
 
