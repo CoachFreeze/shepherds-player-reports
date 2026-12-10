@@ -21,14 +21,6 @@
     "program_label": "Biola University",
     "role": "assistant"
   },
-  "dane.stanky": {
-    "demo_view": true,
-    "display_name": "Dane Stankiewicz",
-    "password_hash": "scrypt:32768:8:1$ZDuMCi67nyfkaZ4Z$51274bd3c0f01630977f09cbfcda6ef5ad41f34a98614e563a03fb9965c56aed5af9de2c1d91f6f844b86b98ecd3b18f3142383ddb13aee972f95a3cec25f87b",
-    "program": "demo_university",
-    "program_label": "Demo University (sample)",
-    "role": "program"
-  },
   "david.craig": {
     "display_name": "David Craig",
     "password_hash": "scrypt:32768:8:1$J17Jn5KJC7knz6El$d6a64aab4e4859fcfc1a721397d0c36bfe74a9a70d6de148402570c396e5a43159a46cc89e7480472257ed53d88b2f88c03deb59b3122ffaf96694dc3ad0c7d5",
