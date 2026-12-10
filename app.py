@@ -643,8 +643,9 @@ def _build_groups():
         priv.setdefault(p.get('program', 'shepherds'), []).append((slug, p, url_for('player_overview', slug=slug), last, first, pos))   # Shepherds is built exactly like every other team; can_view() keeps it admin-only
     key = lambda t: (t[3].lower(), t[4].lower())
     groups = [(k, store.program_label(k), sorted(v, key=key)) for k, v in sorted(priv.items(), key=lambda kv: store.program_label(kv[0]))]
-    for tk in store.list_teams():                      # teams added by hand that have no players yet
-        if tk not in priv and is_admin():
+    if is_admin():                                     # teams with no players yet: added by hand, or a coach signed up (shown right away)
+        empty = set(store.list_teams()) | {c.get('program') for c in store.list_coaches().values() if c.get('program')}
+        for tk in sorted(empty - set(priv) - {'shepherds'} - set(store.ADMIN_ONLY_PROGRAMS) - set(store.DEMO_PROGRAMS)):
             groups.append((tk, store.program_label(tk), []))
     if 'shepherds' not in priv:
         groups.append(('shepherds', 'Shepherds', []))
