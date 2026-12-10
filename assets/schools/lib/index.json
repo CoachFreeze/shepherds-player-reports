@@ -43,6 +43,10 @@
 "opp_california_state_university_at_fullerton.png",
 "#FFFFFF"
 ],
+"cal st monterey bay": [
+"opp_cal_state_monterey_bay.png",
+"#FFFFFF"
+],
 "cal st san marcos": [
 "opp_cal_state_san_marcos.png",
 "#FFFFFF"
@@ -87,6 +91,10 @@
 "opp_cedarville.png",
 "#FFFFFF"
 ],
+"central wash": [
+"opp_central_washington.png",
+"#FFFFFF"
+],
 "central washington": [
 "opp_central_washington.png",
 "#FFFFFF"
@@ -101,6 +109,10 @@
 ],
 "colorado mesa": [
 "opp_colorado_mesa.png",
+"#FFFFFF"
+],
+"colorado st pueblo": [
+"opp_colorado_state_pueblo.png",
 "#FFFFFF"
 ],
 "colorado state pueblo": [
@@ -283,6 +295,14 @@
 "opp_milwaukee.png",
 "#FFFFFF"
 ],
+"mont st billings": [
+"opp_montana_state_billings.png",
+"#FFFFFF"
+],
+"montana st billings": [
+"opp_montana_state_billings.png",
+"#FFFFFF"
+],
 "montana state billings": [
 "opp_montana_state_billings.png",
 "#FFFFFF"
@@ -309,6 +329,14 @@
 ],
 "nevada": [
 "opp_university_of_nevada.png",
+"#FFFFFF"
+],
+"nighthawks": [
+"opp_montana_state_billings.png",
+"#FFFFFF"
+],
+"nnu": [
+"opp_cal_state_los_angeles.png",
 "#FFFFFF"
 ],
 "northwest nazarene": [
@@ -443,6 +471,10 @@
 "opp_university_of_southern_california.png",
 "#FFFFFF"
 ],
+"st martins": [
+"opp_saint_martins.png",
+"#FFFFFF"
+],
 "st thomas": [
 "opp_st_thomas.png",
 "#FFFFFF"
@@ -575,6 +607,10 @@
 "opp_washington_state_university.png",
 "#FFFFFF"
 ],
+"western ore": [
+"opp_western_oregon.png",
+"#FFFFFF"
+],
 "western oregon": [
 "opp_western_oregon.png",
 "#FFFFFF"
@@ -593,6 +629,10 @@
 ],
 "wichita state university": [
 "opp_wichita_state_university.png",
+"#FFFFFF"
+],
+"wou bb": [
+"opp_western_oregon.png",
 "#FFFFFF"
 ],
 "xavier": [
