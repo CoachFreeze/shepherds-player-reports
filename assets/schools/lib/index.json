@@ -55,6 +55,14 @@
 "opp_csu_los_angeles.png",
 "#FFFFFF"
 ],
+"cal state los angeles": [
+"opp_cal_state_los_angeles.png",
+"#FFFFFF"
+],
+"cal state monterey bay": [
+"opp_cal_state_monterey_bay.png",
+"#FFFFFF"
+],
 "cal state san bernardino": [
 "opp_cal_state_san_bernardino.png",
 "#FFFFFF"
@@ -79,8 +87,24 @@
 "opp_cedarville.png",
 "#FFFFFF"
 ],
+"central washington": [
+"opp_central_washington.png",
+"#FFFFFF"
+],
 "chaminade": [
 "opp_chaminade.png",
+"#FFFFFF"
+],
+"college of southern idaho": [
+"opp_college_of_southern_idaho.png",
+"#FFFFFF"
+],
+"colorado mesa": [
+"opp_colorado_mesa.png",
+"#FFFFFF"
+],
+"colorado state pueblo": [
+"opp_colorado_state_pueblo.png",
 "#FFFFFF"
 ],
 "concordia": [
@@ -131,6 +155,26 @@
 "opp_east_carolina_university.png",
 "#FFFFFF"
 ],
+"eckerd college": [
+"opp_eckerd_college.png",
+"#FFFFFF"
+],
+"embry riddle": [
+"opp_embry_riddle.png",
+"#FFFFFF"
+],
+"erskine college": [
+"opp_erskine_college.png",
+"#FFFFFF"
+],
+"florida southern college": [
+"opp_florida_southern_college.png",
+"#FFFFFF"
+],
+"florida tech": [
+"opp_florida_tech.png",
+"#FFFFFF"
+],
 "fpu": [
 "opp_fresno_pacific.png",
 "#FFFFFF"
@@ -153,6 +197,10 @@
 ],
 "georgetown university": [
 "opp_georgetown_university.png",
+"#FFFFFF"
+],
+"gnac championships": [
+"opp_gnac_championships.png",
 "#FFFFFF"
 ],
 "golden west college": [
@@ -233,6 +281,10 @@
 ],
 "milwaukee": [
 "opp_milwaukee.png",
+"#FFFFFF"
+],
+"montana state billings": [
+"opp_montana_state_billings.png",
 "#FFFFFF"
 ],
 "montana state university billings": [
@@ -331,8 +383,20 @@
 "opp_riverside_city_college.png",
 "#FFFFFF"
 ],
+"rollins college": [
+"opp_rollins_college.png",
+"#FFFFFF"
+],
 "sacramento state": [
 "opp_sacramento_state.png",
+"#FFFFFF"
+],
+"saint leo university": [
+"opp_saint_leo_university.png",
+"#FFFFFF"
+],
+"saint martins": [
+"opp_saint_martins.png",
 "#FFFFFF"
 ],
 "san diego": [
@@ -455,6 +519,10 @@
 "opp_university_of_pittsburgh.png",
 "#FFFFFF"
 ],
+"university of portland": [
+"opp_university_of_portland.png",
+"#FFFFFF"
+],
 "university of san diego": [
 "opp_university_of_san_diego.png",
 "#FFFFFF"
@@ -505,6 +573,14 @@
 ],
 "washington state university": [
 "opp_washington_state_university.png",
+"#FFFFFF"
+],
+"western oregon": [
+"opp_western_oregon.png",
+"#FFFFFF"
+],
+"western oregon university": [
+"opp_western_oregon.png",
 "#FFFFFF"
 ],
 "westmont": [

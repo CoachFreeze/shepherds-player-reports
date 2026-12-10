@@ -1,0 +1,211 @@
+{
+ "finished": "2026-12-10T05:43:17Z",
+ "log": [
+  "Setting up Northwest Nazarene University (https://nnusports.com), 2027 season",
+  "  home city from 2 home box scores: [('los angeles', 2)]",
+  "  box-score names ['northwest nazarene', 'northwest nazarene university'], home ['los angeles', 'nampa'], level D2",
+  "  2027 logos: 15 new opponent logo(s)",
+  "  2026 logos: 3 new opponent logo(s)",
+  "  2023: 53 box scores on the site, 53 new, 0 re-read, 0 unreadable, record 24-29, 17-15",
+  "  2023 roster: 42 players (32 matched to box scores, 10 with no games yet)",
+  "  2024: 52 box scores on the site, 52 new, 0 re-read, 0 unreadable, record 36-15-1, 23-9",
+  "  2024 roster: 40 players (32 matched to box scores, 8 with no games yet)",
+  "  2025: 62 box scores on the site, 62 new, 0 re-read, 0 unreadable, record 46-16, 27-5",
+  "  2025 roster: 43 players (36 matched to box scores, 7 with no games yet)",
+  "  2026: 59 box scores on the site, 59 new, 0 re-read, 0 unreadable, record 41-18, 25-7",
+  "  2026 roster: 56 players (42 matched to box scores, 14 with no games yet)",
+  "  new opponent: Embry-Riddle (https://erauathletics.com)",
+  "  opponent Embry-Riddle (https://erauathletics.com)",
+  "  2025 stats: 24 hitters, 20 pitchers, 49 games, record [25, 24]",
+  "  2026 stats: 25 hitters, 19 pitchers, 50 games, record [25, 25]",
+  "  current roster: 2027 season, 46 players",
+  "  2025 box scores: 49 on the site, 45 with pitching lines, 45 read now",
+  "  2026 box scores: 50 on the site, 47 with pitching lines, 47 read now",
+  "  new opponent: Erskine College (https://erskinesports.com)",
+  "  opponent Erskine College (https://erskinesports.com)",
+  "  2025 stats: 16 hitters, 20 pitchers, 50 games, record [19, 31]",
+  "  2026 stats: 26 hitters, 29 pitchers, 53 games, record [27, 26]",
+  "  current roster: 2027 season, 60 players",
+  "  2025 box scores: 50 on the site, 50 with pitching lines, 50 read now",
+  "  2026 box scores: 53 on the site, 53 with pitching lines, 53 read now",
+  "  new opponent: Florida Southern College (https://fscmocs.com)",
+  "  opponent Florida Southern College (https://fscmocs.com)",
+  "  2025 stats: 20 hitters, 19 pitchers, 54 games, record [38, 15]",
+  "  2026 stats: 20 hitters, 19 pitchers, 48 games, record [26, 22]",
+  "  current roster: 2027 season, 46 players",
+  "  2025 box scores: 54 on the site, 13 with pitching lines, 13 read now",
+  "  2026 box scores: 48 on the site, 0 with pitching lines, 0 read now",
+  "  new opponent: Eckerd College (https://eckerdtritons.com)",
+  "  opponent Eckerd College (https://eckerdtritons.com)",
+  "  2025 stats: 15 hitters, 17 pitchers, 48 games, record [10, 38]",
+  "  2026 stats: 19 hitters, 21 pitchers, 48 games, record [32, 16]",
+  "  current roster: 2027 season, 47 players",
+  "  2025 box scores: 48 on the site, 0 with pitching lines, 0 read now",
+  "  2026 box scores: 48 on the site, 0 with pitching lines, 0 read now",
+  "  new opponent: Saint Leo University (https://saintleolions.com)",
+  "  opponent Saint Leo University (https://saintleolions.com)",
+  "  2025 stats: 20 hitters, 17 pitchers, 50 games, record [21, 29]",
+  "  2026 stats: 18 hitters, 16 pitchers, 50 games, record [24, 26]",
+  "  current roster: 2027 season, 38 players",
+  "  2025 box scores: 50 on the site, 0 with pitching lines, 0 read now",
+  "  2026 box scores: 50 on the site, 0 with pitching lines, 0 read now",
+  "  new opponent: Florida Tech (https://floridatechsports.com)",
+  "  opponent Florida Tech (https://floridatechsports.com)",
+  "  2025 stats: 20 hitters, 19 pitchers, 48 games, record [24, 24]",
+  "  2026 stats: 20 hitters, 18 pitchers, 46 games, record [19, 27]",
+  "  current roster: 2027 season, 40 players",
+  "  2025 box scores: 48 on the site, 0 with pitching lines, 0 read now",
+  "  2026 box scores: 46 on the site, 0 with pitching lines, 0 read now",
+  "  new opponent: Rollins College (https://rollinssports.com)",
+  "  opponent Rollins College (https://rollinssports.com)",
+  "  2025 stats: 15 hitters, 22 pitchers, 49 games, record [29, 19]",
+  "  2026 stats: 19 hitters, 15 pitchers, 52 games, record [36, 16]",
+  "  current roster: 2027 season, 40 players",
+  "  2025 box scores: 49 on the site, 0 with pitching lines, 0 read now",
+  "  2026 box scores: 52 on the site, 0 with pitching lines, 0 read now",
+  "  new opponent: Colorado Mesa (https://cmumavericks.com)",
+  "  opponent Colorado Mesa (https://cmumavericks.com)",
+  "  2025 stats: 24 hitters, 23 pitchers, 56 games, record [42, 14]",
+  "  2026 stats: 24 hitters, 21 pitchers, 60 games, record [53, 7]",
+  "  current roster: 2027 season, 30 players",
+  "  2025 box scores: 56 on the site, 0 with pitching lines, 0 read now",
+  "  2026 box scores: 60 on the site, 0 with pitching lines, 0 read now",
+  "  new opponent: Central Washington (https://wildcatsports.com)",
+  "  opponent Central Washington (https://wildcatsports.com)",
+  "  2025 stats: 19 hitters, 19 pitchers, 51 games, record [25, 26]",
+  "  2026 stats: 20 hitters, 19 pitchers, 44 games, record [18, 26]",
+  "  current roster: 2027 season, 38 players",
+  "  2025 box scores: 51 on the site, 0 with pitching lines, 0 read now",
+  "  2026 box scores: 44 on the site, 0 with pitching lines, 0 read now",
+  "  new opponent: Saint Martin's (https://smusaints.com)",
+  "  opponent Saint Martin's (https://smusaints.com)",
+  "  2025 stats: 19 hitters, 17 pitchers, 49 games, record [3, 46]",
+  "  2026 stats: 23 hitters, 15 pitchers, 51 games, record [13, 38]",
+  "  current roster: 2027 season, 47 players",
+  "  2025 box scores: 49 on the site, 0 with pitching lines, 0 read now",
+  "  2026 box scores: 51 on the site, 0 with pitching lines, 0 read now",
+  "  new opponent: Western Oregon (https://wouwolves.com)",
+  "  opponent Western Oregon (https://wouwolves.com)",
+  "  2025 stats: 19 hitters, 15 pitchers, 44 games, record [18, 26]",
+  "  2026 stats: 16 hitters, 19 pitchers, 51 games, record [24, 27]",
+  "  current roster: 2026 season, 36 players",
+  "  2025 box scores: 44 on the site, 0 with pitching lines, 0 read now",
+  "  2026 box scores: 51 on the site, 0 with pitching lines, 0 read now"
+ ],
+ "need_site": false,
+ "program": "northwest_nazarene_university",
+ "request": "2026-12-10T05:22:32Z",
+ "season": 2027,
+ "started": "2026-12-10T05:22:52Z",
+ "state": "done",
+ "steps": {
+  "opponents": {
+   "at": "2026-12-10T05:43:17Z",
+   "found": [
+    {
+     "name": "Embry-Riddle",
+     "team": "embry_riddle"
+    },
+    {
+     "name": "Erskine College",
+     "team": "erskine_college"
+    },
+    {
+     "name": "Florida Southern College",
+     "team": "florida_southern_college"
+    },
+    {
+     "name": "Eckerd College",
+     "team": "eckerd_college"
+    },
+    {
+     "name": "Saint Leo University",
+     "team": "saint_leo_university"
+    },
+    {
+     "name": "Florida Tech",
+     "team": "florida_tech"
+    },
+    {
+     "name": "Rollins College",
+     "team": "rollins_college"
+    },
+    {
+     "name": "Colorado Mesa",
+     "team": "colorado_mesa"
+    },
+    {
+     "name": "Central Washington",
+     "team": "central_washington"
+    },
+    {
+     "name": "MSU Billings",
+     "team": "msu_billings"
+    },
+    {
+     "name": "Saint Martin's",
+     "team": "saint_martin_s"
+    },
+    {
+     "name": "Western Oregon",
+     "team": "western_oregon"
+    }
+   ],
+   "missing": [],
+   "msg": "12 of 12 opponents with stats",
+   "ok": true
+  },
+  "roster": {
+   "at": "2026-12-10T05:23:19Z",
+   "msg": "2027 roster: 54 players, 41 with a photo on your site",
+   "ok": true,
+   "photos": 41,
+   "players": 54,
+   "season": 2027
+  },
+  "schedule": {
+   "at": "2026-12-10T05:23:19Z",
+   "games": 52,
+   "msg": "52 spring games read from your site",
+   "ok": true
+  },
+  "site": {
+   "at": "2026-12-10T05:22:56Z",
+   "ok": true,
+   "school": "Northwest Nazarene University",
+   "site": "https://nnusports.com"
+  },
+  "stats": {
+   "at": "2026-12-10T05:31:51Z",
+   "msg": "2023: 53 games, 2024: 52 games, 2025: 62 games, 2026: 59 games",
+   "ok": true,
+   "years": [
+    {
+     "games": 53,
+     "new": 53,
+     "record": "24-29, 17-15",
+     "year": 2023
+    },
+    {
+     "games": 52,
+     "new": 52,
+     "record": "36-15-1, 23-9",
+     "year": 2024
+    },
+    {
+     "games": 62,
+     "new": 62,
+     "record": "46-16, 27-5",
+     "year": 2025
+    },
+    {
+     "games": 59,
+     "new": 59,
+     "record": "41-18, 25-7",
+     "year": 2026
+    }
+   ]
+  }
+ },
+ "where": "github"
+}
