@@ -228,6 +228,31 @@ def brand_footer(resp):
     return resp
 
 
+_ICON_TAGS = None
+
+
+@app.after_request
+def favicon_tags(resp):
+    """The same tab icon on every page. Pages without their own icon tags used to fall back to /favicon.ico, which didn't exist,
+    so the icon came and went as you moved between pages. Adds the tags after <head> wherever a page has none."""
+    global _ICON_TAGS
+    try:
+        if ((resp.mimetype or '') != 'text/html' or resp.direct_passthrough or resp.headers.get('Content-Disposition')):
+            return resp
+        html = resp.get_data(as_text=True)
+        i = html.find('<head>')
+        if i == -1 or 'rel="icon"' in html[:html.find('</head>') if '</head>' in html else len(html)]:
+            return resp
+        if _ICON_TAGS is None:
+            st = lambda f: url_for('static', filename='site/brand/' + f)
+            _ICON_TAGS = ('<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="' + st('favicon.svg')
+                          + '"><link rel="apple-touch-icon" href="' + st('touch_icon.png') + '">')
+        resp.set_data(html[:i + 6] + _ICON_TAGS + html[i + 6:])
+    except Exception:
+        pass
+    return resp
+
+
 @app.after_request
 def prepared_for_footer(resp):
     """Every report page that can be printed or saved carries who it was prepared for, so a shared copy can be traced."""
@@ -4152,6 +4177,12 @@ def _site_gate():
     if marketing.is_public() or (session.get('coach') and is_admin()):
         return None
     return redirect(url_for('login'))
+
+
+@app.route('/favicon.ico')
+def favicon_ico():
+    resp = send_file(os.path.join(app.static_folder, 'site', 'brand', 'favicon.ico'), mimetype='image/x-icon', max_age=7 * 86400)
+    return resp
 
 
 @app.route('/robots.txt')

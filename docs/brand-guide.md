@@ -11,6 +11,7 @@ A baseball whose stitches carry a copper trend line.
 | <img src="../static/site/brand/mark_dark.svg" width="72" style="background:#15483a"> `mark_dark.svg` | On dark green |
 | <img src="../static/site/brand/mark_light.svg" width="72"> `mark_light.svg` | On cream or white |
 | <img src="../static/site/brand/touch_icon.png" width="72"> `touch_icon.png` | 180×180 app and home-screen icon (the dark mark on green) |
+| <img src="../static/site/brand/favicon.svg" width="72"> `favicon.svg`, `favicon.ico` | Browser tab icon (the mark on a green rounded square, so it shows on light and dark tab bars). Added to every page by `app.favicon_tags`; `/favicon.ico` serves the .ico |
 
 It stays readable down to 24 px.
 

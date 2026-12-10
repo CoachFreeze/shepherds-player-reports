@@ -278,6 +278,10 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   (`onramp._post_progress`, at most every 20 s, with the workflow's own token), so nothing redeploys; the app reads it back
   (`onramp.progress_view`, cached 12 s). Before the first report, or in a local run, the bar follows the clock. Estimates
   (`onramp.EST`) are per step and adjusted to the run's own pace; the bar never moves backwards.
+- **Tab icon on every page (Dec 2026).** Only the marketing pages and All Teams set an icon, and `/favicon.ico` didn't exist, so the
+  tab icon came and went between pages. Now `app.favicon_tags` adds the icon tags to every HTML page that has none, `/favicon.ico`
+  serves `static/site/brand/favicon.ico`, and the icon is the mark on a green rounded square (`favicon.svg`), so its cream ring
+  doesn't vanish on a light tab bar.
 - **New sign-ups on All Teams right away (Dec 2026).** The admin All Teams page shows a program as soon as a coach signs up for it,
   with no players yet (`_build_groups`), instead of waiting for its first Trackman upload.
 - **Current pilot schools on the site (Dec 2026).** Biola University and Long Beach State are shown with their logos as signed up for

@@ -16,7 +16,7 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;}
   @media (max-width:520px){.grid{grid-template-columns:repeat(2,1fr);gap:10px;}}
 </style><style>{{ card_css() }}</style>
-{% if mode == 'teams' %}<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='site/brand/mark_dark.svg') }}"><style>
+{% if mode == 'teams' %}<style>
   /* Admin All Teams: the Dugout Tracer site palette (site_base.html), not a team's theme */
   :root{--brand:#15483a;--accent:#9c6128;--accent-ink:#7e4e1f;--accent-dark:#7e4e1f;--accent-on-dark:#d9a066;--on-accent:#fff;--accent-teal:#7e4e1f;--border:#e4dccb;--muted:#5d6b63;}
   body{background:#f6f1e4;color:#12372c;} .hero{border-bottom:4px solid #b5763a;padding-top:22px;} .sub{color:#dcd8c6;}
