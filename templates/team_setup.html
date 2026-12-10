@@ -29,6 +29,14 @@
   .gwrap{overflow-x:auto;} .grid{min-width:640px;}
   .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:18px 0 4px;text-transform:uppercase;letter-spacing:.1em;} .or:before,.or:after{content:'';flex:1;height:1px;background:#e3e6e8;}
   .file{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;} .file input{font:inherit;font-size:14px;max-width:100%;} .file .btn{margin-top:0;}
+  .pbar{margin:14px 0 6px;} .pbar .ptop{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;}
+  .pbar .pl{font-weight:600;font-size:15px;} .pbar .pp{font:700 22px 'Oswald',sans-serif;color:var(--accent-ink,var(--accent,#5c97a8));}
+  .pbar .track{height:12px;border-radius:999px;background:#eef0f1;overflow:hidden;margin-top:8px;}
+  .pbar .fill{height:100%;border-radius:999px;background:var(--accent,#5c97a8);transition:width 1.2s ease;position:relative;overflow:hidden;}
+  .pbar .fill:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:sheen 2s linear infinite;}
+  @keyframes sheen{from{transform:translateX(-100%);}to{transform:translateX(100%);}}
+  .pbar .pleft{color:var(--muted);font-size:14px;margin-top:6px;}
+  @media (prefers-reduced-motion:reduce){.pbar .fill:after,.dot.run{animation:none;}}
   .glist{margin:8px 0 0;padding:0;list-style:none;font-size:14px;max-height:220px;overflow:auto;border:1px solid #eef0f1;border-radius:10px;}
   .glist li{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-top:1px solid #f2f3f4;} .glist li:first-child{border-top:0;} .glist span{color:var(--muted);white-space:nowrap;}
 </style></head><body>
@@ -53,7 +61,7 @@
 </div>
 <div class="card">
   <h2>What happens when you press Start</h2>
-  <p class="muted">It takes <b>about 15 minutes</b> (up to 30 with a long schedule). You don't have to wait here: keep using the site, and your tabs fill in when it's done.</p>
+  <p class="muted">It takes <b>15 to 25 minutes</b>, longer with a long schedule, and a progress bar shows how far along it is. You don't have to wait here: keep using the site, and your tabs fill in when it's done.</p>
   <ul class="steps">
     <li><div class="dot">1</div><div><b>Roster and schedule</b> <span class="est">about 1 minute</span><div class="d">Your newest roster (number, position, graduation year, height, weight, B/T) with each player's headshot shown from your site, your {{ season }} schedule, and your opponents' logos.</div></div></li>
     <li><div class="dot">2</div><div><b>Your last four seasons</b> <span class="est">5 to 15 minutes</span><div class="d">Every box score and play-by-play from {{ season - 4 }} to {{ season - 1 }}, with each season's record. It becomes your <b>Season Stats</b> tab: season lines with wOBA, wRC+, FIP, WAR and WPA, and every game's box score.</div></div></li>
@@ -65,17 +73,21 @@
 {% else %}
 <div class="card" id="progress" data-phase="{{ S.phase }}">
   <h2>{% if S.phase in ('queued','running') %}Setting up {{ team_label }}&hellip;{% elif S.phase == 'failed' %}Setup stopped{% else %}{{ team_label }} is set up{% endif %}</h2>
-  <p class="muted">{% if S.phase in ('queued','running') %}Reading {{ S.req.site.replace('https://', '') }}{% if S.req.requested %}, started <span class="when" data-utc="{{ S.req.requested }}">{{ S.req.requested[11:16] }} UTC</span>{% endif %}. It usually takes <b>about 15 minutes</b> (up to 30 with a long schedule). You don't need to keep this page open: keep using the site, and your Season Stats and Scouting tabs fill in when it's done.{% else %}From {{ (steps.site or {}).site or S.req.site }}{% if st.finished %}, finished {{ st.finished[:10] }}{% endif %}.{% endif %}</p>
+  <p class="muted">{% if S.phase in ('queued','running') %}Reading {{ S.req.site.replace('https://', '') }}{% if S.req.requested %}, started <span class="when" data-utc="{{ S.req.requested }}">{{ S.req.requested[11:16] }} UTC</span>{% endif %}. It usually takes <b>15 to 25 minutes</b>, longer with a long schedule. You don't need to keep this page open: keep using the site, and your Season Stats and Scouting tabs fill in when it's done.{% else %}From {{ (steps.site or {}).site or S.req.site }}{% if st.finished %}, finished {{ st.finished[:10] }}{% endif %}.{% endif %}</p>
   {% set busy = S.phase in ('queued','running') %}
+  {% if busy and pv %}<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pv.pct }}" aria-label="Setup progress">
+    <div class="ptop"><span class="pl" id="pv-label">{{ pv.label }}</span><span class="pp" id="pv-pct">{{ pv.pct }}%</span></div>
+    <div class="track"><div class="fill" id="pv-fill" style="width:{{ pv.pct }}%"></div></div>
+    <div class="pleft" id="pv-left">{{ pv.left }}</div></div>{% endif %}
   <ul class="steps">
     {% set r = steps.roster %}
-    <li><div class="dot {{ dots.roster }}">1</div><div><b>Roster and schedule</b>{% if busy and not r %} <span class="est">about 1 minute</span>{% endif %}
+    <li><div class="dot {{ dots.roster }}" data-step="roster">1</div><div><b>Roster and schedule</b>{% if busy and not r %} <span class="est">about 1 minute</span>{% endif %}
       <div class="d">{% if r %}{{ r.msg }}.{% if steps.schedule %} Schedule: {{ steps.schedule.msg }}.{% endif %} Opponent logos come from your schedule.{% else %}Your newest roster (with headshots shown from your site), the {{ season }} schedule and your opponents' logos.{% endif %}</div></div></li>
     {% set x = steps.stats %}
-    <li><div class="dot {{ dots.stats }}">2</div><div><b>Last four seasons</b>{% if busy and dots.stats != 'ok' %} <span class="est">5 to 15 minutes</span>{% endif %}
+    <li><div class="dot {{ dots.stats }}" data-step="stats">2</div><div><b>Last four seasons</b>{% if busy and dots.stats != 'ok' %} <span class="est">5 to 15 minutes</span>{% endif %}
       <div class="d">{% if x %}Box scores, play-by-play and records &middot; {{ x.msg }}.{% if x.ok and dots.stats != 'run' %} See them on the <a href="{{ url_for('team_box_stats', program=program) if has_box(program) else '#' }}">Season Stats</a> tab.{% endif %}{% else %}Every box score and play-by-play from {{ season - 4 }} to {{ season - 1 }}, with each season's record.{% endif %}</div></div></li>
     {% set o = steps.opponents %}
-    <li><div class="dot {{ dots.opponents }}">3</div><div><b>Scouting your opponents</b>{% if busy %} <span class="est">2 to 5 minutes</span>{% endif %}
+    <li><div class="dot {{ dots.opponents }}" data-step="opponents">3</div><div><b>Scouting your opponents</b>{% if busy %} <span class="est">2 to 5 minutes</span>{% endif %}
       <div class="d">{% if o %}{{ o.msg }}.{% if o.ok and dots.opponents != 'run' %} Season reports are on the <a href="{{ url_for('team_scouting', program=program) }}">Scouting</a> tab.{% endif %}{% else %}Last season's stats and the current roster of every team on your {{ season }} schedule.{% endif %}</div>
       {% if o and o.missing %}<ul class="miss">{% for m in o.missing %}<li>{{ m.name }}: {{ m.why }}</li>{% endfor %}</ul>{% endif %}</div></li>
     <li><div class="dot {{ 'ok' if games else ('warn' if S.need_schedule else '') }}">4</div><div><b>Your {{ season }} schedule</b>
@@ -111,9 +123,13 @@
   document.querySelectorAll('.when[data-utc]').forEach(function(el){var d=new Date(el.dataset.utc);if(!isNaN(d))el.textContent=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});});
   var p=document.getElementById('progress');
   if(p&&(p.dataset.phase==='queued'||p.dataset.phase==='running')){
-    setInterval(function(){fetch('{{ url_for('team_setup_status', program=program) }}',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
+    var tick=function(){fetch('{{ url_for('team_setup_status', program=program) }}',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
       if(j.phase!==p.dataset.phase||JSON.stringify(j.steps)!==p.dataset.steps){if(p.dataset.steps!==undefined)location.reload();p.dataset.steps=JSON.stringify(j.steps);}
-    }).catch(function(){});},15000);
+      var v=j.progress;if(v){var f=document.getElementById('pv-fill');if(f&&v.pct>=parseFloat(f.style.width||0)){f.style.width=v.pct+'%';f.parentNode.parentNode.setAttribute('aria-valuenow',v.pct);
+        document.getElementById('pv-pct').textContent=v.pct+'%';document.getElementById('pv-label').textContent=v.label;document.getElementById('pv-left').textContent=v.left;}}
+      if(j.dots){document.querySelectorAll('.dot[data-step]').forEach(function(d){d.classList.remove('ok','run','warn');if(j.dots[d.dataset.step])d.classList.add(j.dots[d.dataset.step]);});}
+    }).catch(function(){});};
+    tick();setInterval(tick,15000);
   }
 })();
 </script>

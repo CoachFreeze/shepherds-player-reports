@@ -111,6 +111,104 @@ def state(program):
             'need_site': bool((st or {}).get('need_site'))}
 
 
+_LIVE = {}                                      # program -> (time read, progress file from the setup-progress branch)
+
+
+def _live_remote(program):
+    """This program's progress file from the setup-progress branch (read at most every 12 seconds), or None."""
+    import time
+    import github_sync
+    hit = _LIVE.get(program)
+    if hit and time.time() - hit[0] < 12:
+        return hit[1]
+    d = None
+    if github_sync.GITHUB_TOKEN and github_sync.GITHUB_REPO:
+        try:
+            import requests
+            r = requests.get(f'https://api.github.com/repos/{github_sync.GITHUB_REPO}/contents/progress/{store.program_slug(program)}.json',
+                             params={'ref': PROGRESS_BRANCH}, timeout=6,
+                             headers={'Authorization': f'Bearer {github_sync.GITHUB_TOKEN}', 'Accept': 'application/vnd.github.raw'})
+            d = r.json() if r.status_code == 200 else None
+        except Exception:
+            d = None
+    _LIVE[program] = (time.time(), d)
+    return d
+
+
+def _secs(a, b):
+    try:
+        f = lambda t: datetime.datetime.strptime(t, '%Y-%m-%dT%H:%M:%SZ')
+        return max(0.0, (f(b) - f(a)).total_seconds())
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def progress_view(program, S=None, now=None):
+    """The setup page's progress bar while a setup runs: {'pct', 'left', 'label', 'stage', 'live'}, or None when nothing runs.
+    From the job's own progress when it is posted (counts of seasons and opponents read, timed with EST and the run's own pace),
+    else from the time since the request, so the bar never sits still. It stops at 97% until the results are really in."""
+    S = S or state(program)
+    if S['phase'] not in ('queued', 'running'):
+        return None
+    now = now or _now()
+    req = S['req'].get('requested') or now
+    st = S['st'] if S['st'].get('request') == req else None
+    live = (st or {}).get('progress') and st or None
+    if not live:
+        r = _live_remote(program)
+        live = r if r and r.get('request') == req else None
+    p = (live or {}).get('progress') or {}
+    stage, done, total = p.get('stage'), p.get('done') or 0, p.get('total') or 0
+    opps = p.get('opps') or (total if stage == 'opponents' else GUESS_OPPONENTS)
+    seasons = STAT_YEARS
+    plan = [('site', EST['site']), ('roster', EST['roster']), ('stats', seasons * EST['season']), ('opponents', opps * EST['opponent'])]
+    whole = sum(v for _, v in plan)
+    if not live:                                 # the job hasn't reported yet (starting up, or waiting for the nightly update to finish)
+        el = _secs(req, now)
+        if el < 300:                             # the first five minutes: a slow start, so a report arriving later never moves it back much
+            pct, left = 1 + el / 300 * 5, whole + 60 - el / 5
+        else:                                    # still nothing reported: go by the clock alone
+            pct, left = min(90, 6 + (el - 300) / (whole + 60) * 100), max(whole + 60 - (el - 300), 120)
+        return _keep(program, req, {'pct': max(2, round(pct)), 'left': _left(left), 'label': 'Getting started: reading your athletics site',
+                                    'stage': 'site', 'live': False})
+    if stage == 'done' or live.get('state') in ('done', 'failed'):
+        return _keep(program, req, {'pct': 98, 'left': 'Almost done', 'label': 'Saving everything to your team pages', 'stage': 'done', 'live': True})
+    order = [k for k, _ in plan]
+    i = order.index(stage) if stage in order else 0
+    before = sum(v for _, v in plan[:i])
+    unit = {'stats': EST['season'], 'opponents': EST['opponent']}.get(stage, dict(plan)[order[i]])
+    since = _secs(p.get('at'), now)
+    inside = done * unit + min(since / unit, 0.9) * unit if stage in ('stats', 'opponents') else min(since / unit, 0.9) * unit
+    inside = min(inside, dict(plan)[order[i]])
+    did = before + inside
+    run_el = _secs(live.get('started') or req, now)
+    pace = min(max(run_el / did, 0.6), 2.0) if did >= 90 and run_el else 1.0
+    left = (whole - did) * pace
+    pct = min(97, did / whole * 100)
+    if stage == 'stats':
+        label = f"Reading your {p.get('year') or ''} season ({min(done + 1, seasons)} of {seasons}): box scores and play-by-play".replace('your  season', 'your past seasons')
+    elif stage == 'opponents':
+        label = f"Scouting your opponents ({min(done + 1, max(total, 1))} of {max(total, 1)})" + (f": {p['team']}" if p.get('team') and done else '')
+    else:
+        label = 'Reading your roster, schedule and opponent logos' if stage == 'roster' else 'Getting started: reading your athletics site'
+    return _keep(program, req, {'pct': max(2, round(pct)), 'left': _left(left), 'label': label, 'stage': stage, 'live': True})
+
+
+_SHOWN = {}                                     # (program, request) -> the highest percent shown, so the bar never moves back
+
+
+def _keep(program, req, v):
+    k = (program, req)
+    v['pct'] = max(v['pct'], _SHOWN.get(k, 0))
+    _SHOWN[k] = v['pct']
+    return v
+
+
+def _left(secs):
+    m = round(secs / 60)
+    return 'About a minute left' if m <= 1 else f'About {m} minutes left'
+
+
 def attention_key(program):
     """What the setup page is waiting on the head coach for ('start', 'site', 'schedule:2027'), or '' when nothing. The login
     sends a head coach to the setup page once per key, so skipping it isn't asked again until something new is needed."""
@@ -187,6 +285,48 @@ def _run_safe(req):
         traceback.print_exc()
 
 
+# ----------------------------------------------------------------------------------------------------------------------- progress
+# The setup page's progress bar. On GitHub the results only reach the app when the job commits them at the end, so while it runs
+# the job also posts a small progress file to the setup-progress branch (Render deploys only from main, so these never redeploy),
+# and the app reads it from there. Locally the progress is in the status file itself.
+PROGRESS_BRANCH = 'setup-progress'
+# Seconds each piece usually takes (Northwest Nazarene's setup, Dec 2026: 21 minutes for 4 seasons and 12 opponents).
+EST = {'site': 25, 'roster': 35, 'season': 130, 'opponent': 58}
+GUESS_OPPONENTS = 15                            # before the schedule is read
+_POSTED = {}                                    # program -> time of the last post (one post every 20 seconds at most)
+
+
+def _post_progress(d, force=False):
+    """Posts this run's progress to the setup-progress branch (GitHub Actions only; best effort, never stops the setup)."""
+    import time
+    token, repo = os.environ.get('SETUP_PROGRESS_TOKEN'), os.environ.get('GITHUB_REPOSITORY')
+    if not (token and repo):
+        return
+    now = time.time()
+    if not force and now - _POSTED.get(d['program'], 0) < 20:
+        return
+    _POSTED[d['program']] = now
+    try:
+        import base64
+        import requests
+        h = {'Authorization': f'Bearer {token}', 'Accept': 'application/vnd.github+json'}
+        base = f'https://api.github.com/repos/{repo}'
+        if requests.get(f'{base}/git/ref/heads/{PROGRESS_BRANCH}', headers=h, timeout=10).status_code == 404:
+            main = requests.get(f'{base}/git/ref/heads/main', headers=h, timeout=10).json()['object']['sha']
+            requests.post(f'{base}/git/refs', headers=h, timeout=10, json={'ref': f'refs/heads/{PROGRESS_BRANCH}', 'sha': main})
+        path = f"progress/{store.program_slug(d['program'])}.json"
+        body = {k: d.get(k) for k in ('program', 'request', 'started', 'finished', 'state', 'progress')}
+        body['steps'] = {k: {'ok': v.get('ok'), 'msg': v.get('msg', '')} for k, v in (d.get('steps') or {}).items()}
+        g = requests.get(f'{base}/contents/{path}', headers=h, params={'ref': PROGRESS_BRANCH}, timeout=10)
+        payload = {'message': f"Setup progress: {d['program']}", 'branch': PROGRESS_BRANCH,
+                   'content': base64.b64encode(json.dumps(body, sort_keys=True).encode()).decode()}
+        if g.status_code == 200:
+            payload['sha'] = g.json()['sha']
+        requests.put(f'{base}/contents/{path}', headers=h, timeout=10, json=payload)
+    except Exception as e:
+        print(f'  progress post: {e}', flush=True)
+
+
 # ---------------------------------------------------------------------------------------------------------------------------- run
 class _Status:
     def __init__(self, req, path=None):
@@ -194,8 +334,16 @@ class _Status:
         old = _read(self.path) or {}
         self.d = {'program': req['program'], 'request': req['requested'], 'state': 'running', 'started': _now(), 'finished': None,
                   'season': season_now(), 'steps': dict(old.get('steps') or {}), 'log': [], 'need_site': False,
-                  'where': 'github' if os.environ.get('GITHUB_ACTIONS') else 'local'}
-        self.save()
+                  'where': 'github' if os.environ.get('GITHUB_ACTIONS') else 'local',
+                  'progress': {'stage': 'site', 'done': 0, 'total': 0, 'at': _now()}}
+        self.save(force=True)
+
+    def progress(self, stage, done=0, total=0, **extra):
+        """Where the run is: stage 'site', 'roster', 'stats' (done of total seasons), 'opponents' (done of total), 'done'."""
+        p = self.d.setdefault('progress', {})
+        changed = p.get('stage') != stage
+        p.update(extra, stage=stage, done=done, total=total, at=_now())
+        self.save(force=changed)
 
     def log(self, msg):
         print(msg, flush=True)
@@ -205,12 +353,15 @@ class _Status:
         self.d['steps'][key] = dict(v, at=_now())
         self.save()
 
-    def save(self):
+    def save(self, force=False):
         _write(self.path, self.d)
+        if 'progress' in self.d and self.d.get('request'):
+            _post_progress(self.d, force)
 
     def finish(self, state='done'):
         self.d.update(state=state, finished=_now())
-        self.save()
+        self.d.setdefault('progress', {}).update(stage='done', at=_now())
+        self.save(force=True)
 
 
 def _final_site(site):
@@ -335,6 +486,7 @@ def run(req, log=None):
         S.finish('failed')
         return S.d
     S.step('site', ok=True, site=site, school=school)
+    S.progress('roster')
 
     # 1. schedule (upcoming season) and roster, plus logos
     site_games, last_games = [], []
@@ -388,6 +540,8 @@ def run(req, log=None):
 
         # 2. the last four springs: box scores, play-by-play, records, and each season's roster
         years, rows = list(range(season - STAT_YEARS, season)), []
+        n_opp = len({g['opp'] for g in spring if not g.get('tournament')}) or GUESS_OPPONENTS
+        S.progress('stats', 0, len(years), year=years[0], opps=n_opp)
         for y in years:
             try:
                 n = box.update_box(program, cfg, y, log=S.log)
@@ -399,6 +553,7 @@ def run(req, log=None):
                 rows.append({'year': y, 'games': 0, 'record': None, 'error': str(e)[:160]})
             S.step('stats', ok=any(r['games'] for r in rows), years=rows,
                    msg=', '.join(f"{r['year']}: {r['games']} games" for r in rows))
+            S.progress('stats', len(rows), len(years), year=y + 1, opps=n_opp)
 
     # 3. opponents on the upcoming schedule: last season's stats and their rosters
     site_of = {}
@@ -418,6 +573,8 @@ def scout_opponents(games, site_of, own_site, season, sport, S, also=None):
     from scrapers import opponents, sidearm
     found, missing, seen = [], [], set()
     also = also or {}
+    n_all = len({opponents.norm(g.get('opp') or '') for g in games if not g.get('tournament')})
+    S.progress('opponents', 0, n_all)
     for g in games:
         name = g.get('opp') or ''
         if g.get('tournament') and not g.get('opp_site') and sidearm._EVENT.search(name):
@@ -449,6 +606,7 @@ def scout_opponents(games, site_of, own_site, season, sport, S, also=None):
             missing.append({'name': name, 'site': cfg_o['site'], 'why': 'no stats posted on their site'})
         S.step('opponents', ok=bool(found), found=found, missing=missing,
                msg=f'{len(found)} of {len(found) + len(missing)} opponents with stats')
+        S.progress('opponents', min(len(found) + len(missing), max(n_all, 1)), max(n_all, len(found) + len(missing)), team=cfg_o['label'])
     if not games:
         S.step('opponents', ok=False, found=[], missing=[], msg='waiting for your schedule')
     return found, missing

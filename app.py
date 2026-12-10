@@ -1212,11 +1212,22 @@ def team_setup(program):
         prev = bool(cur) and dots[k] != 'run'
         if dots[k] == 'run':
             prev = False
-    return render_template('team_setup.html', dots=dots, program=program, team_label=label, S=S, err=err, games=games, season=season,
+    pv = onramp.progress_view(program, S)
+    if pv and pv['live']:                        # the job's own progress says which step it's on (its results arrive at the end)
+        dots.update(_setup_dots(pv['stage']))
+    return render_template('team_setup.html', dots=dots, pv=pv, program=program, team_label=label, S=S, err=err, games=games, season=season,
                            site=request.form.get('site') or req.get('site') or onramp.known_site(label),
                            level=request.form.get('level') or req.get('level') or '', levels=onramp.LEVELS, msg=request.args.get('msg', '')[:200],
                            accept=','.join(_sched.UPLOAD_TYPES), is_admin=is_admin(),
                            coach_key=session.get('coach') or '', first=bool(request.args.get('welcome')))
+
+
+def _setup_dots(stage):
+    order = ['roster', 'stats', 'opponents']
+    if stage == 'done':
+        return {k: 'ok' for k in order}
+    i = order.index(stage) if stage in order else 0
+    return {k: ('ok' if j < i else 'run' if j == i else '') for j, k in enumerate(order)}
 
 
 @app.route('/team/<program>/setup/status')
@@ -1226,8 +1237,9 @@ def team_setup_status(program):
     import onramp
     _team_ok(program)
     S = onramp.state(program)
+    pv = onramp.progress_view(program, S)
     return jsonify({'phase': S['phase'], 'need_schedule': S['need_schedule'], 'steps': {k: v.get('msg', '') for k, v in (S['st'].get('steps') or {}).items()},
-                    'log': (S['st'].get('log') or [])[-1:]})
+                    'log': (S['st'].get('log') or [])[-1:], 'progress': pv, 'dots': _setup_dots(pv['stage']) if pv and pv['live'] else None})
 
 
 @app.route('/team/<program>/setup/schedule', methods=['POST'])
