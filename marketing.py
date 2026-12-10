@@ -31,8 +31,28 @@ PILOT = {
 }
 
 # Programs already in the 2027 pilot (owner, Dec 2026), shown with their logos (assets/schools/, served by the school_logo route).
-PILOT_SCHOOLS = [{'name': 'Biola University', 'logo': 'biola.png'},
-                 {'name': 'Long Beach State', 'logo': 'long_beach_state.png'}]
+# These two joined before the Make pilot school button; every program made a pilot school on the admin Activity page is added to
+# the site on its own (pilot_schools()), unless its "Hide from website" box is set there.
+PILOT_SCHOOLS = [{'program': 'biola_university', 'name': 'Biola University', 'logo': 'biola.png'},
+                 {'program': 'long_beach_state', 'name': 'Long Beach State', 'logo': 'long_beach_state.png'}]
+
+
+def pilot_schools():
+    """The pilot schools shown on the site: PILOT_SCHOOLS, then each program made a pilot school (in the order they were made one)."""
+    out = [dict(x) for x in PILOT_SCHOOLS]
+    seen = {x['program'] for x in out}
+    try:
+        import pipeline
+        import store
+        made = [(e.get('pilot_since') or '', p) for p, e in plans.all_plans().items()
+                if e.get('flag_pilot_school') and not e.get('site_hide') and p not in seen]
+        for _, p in sorted(made):
+            label = store.program_label(p)
+            badge = pipeline.school_badge_file(label, p)
+            out.append({'program': p, 'name': label, 'logo': badge[0] if badge else None})
+    except Exception:
+        pass
+    return out
 
 # The pilot's own page (/welcome/pilot), in step with docs/pilot-school-agreement.md.
 PILOT_PAGE = {
@@ -322,7 +342,7 @@ def context(page=''):
     if page == 'pilot':
         extra = dict(pp=PILOT_PAGE, founder=founder_prices(), discount=plans.FOUNDER_DISCOUNT)
     return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
-                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, pilot_schools=PILOT_SCHOOLS, plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
+                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, pilot_schools=pilot_schools() if PILOT_OPEN else [], plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
                 site_url=SITE_URL, canonical=SITE_URL + PAGES[page][0] if page in PAGES else '',
                 meta_desc=PAGES.get(page, PAGES['home'])[1], share_image=SITE_URL + SHARE_IMAGE)
 
