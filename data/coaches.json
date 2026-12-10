@@ -92,6 +92,7 @@
     "program": "northwest_nazarene_university",
     "program_label": "Northwest Nazarene University",
     "role": "program",
+    "setup_prompted": "start",
     "signup": true
   },
   "sebastian.garcia": {
