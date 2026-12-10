@@ -262,6 +262,12 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   Features and Plans, and in the footer): who does what, the steps, the Founder School price table (`marketing.founder_prices`) and
   questions, all from `marketing.PILOT_PAGE`, in step with `docs/pilot-school-agreement.md`. With `PILOT_OPEN = False` the hero goes back
   to the trial, the menu link goes, and the page redirects to Plans.
+- **Shepherds' data stays with the Shepherds (Dec 2026).** A hitter's name was matched against every program's roster, so a
+  Shepherds summer hitter (Full Swing exports) who is on a college roster showed up under that college: Carter Walsh's summer
+  sessions were on Northwest Nazarene's team page (Personal Bests), and Ryan Han's and Reagan Samples' Shepherds sessions were
+  merged into their Biola hitter pages. Now a hitter is matched only on his own program's roster, and hitters are kept one per name
+  per program (`hitting._key_by_name`): the college keeps the plain address, the Shepherds' copy is `slug--shepherds` (admin only).
+  Owner's rule: no data crosses over from the Shepherds' Full Swing exports, or between programs.
 - **Pilot schools added to the site automatically (Dec 2026).** Make pilot school on the admin Activity page also puts the school,
   with its logo, on the website's Pilot page and the Home and Plans pilot sections (`marketing.pilot_schools()`: `PILOT_SCHOOLS`
   plus every program flagged `flag_pilot_school`). A **Hide from website** button there (`site_hide`) keeps one off until it gives

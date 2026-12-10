@@ -907,6 +907,24 @@ def _all_pitch_files():
     return [(s, False) for s in real], [(s, True) for s in demo]
 
 
+def _key_by_name(out):
+    """(name slug, program) -> the hitter's key. A name in one program keeps its plain slug (the hitter's address); when the same name
+    is in more than one program, a college program's record keeps it (the first A-Z) and the others, the Shepherds' last, get
+    slug--program, so two programs' data for the same name is never merged (owner, Dec 2026: Shepherds' Full Swing data stays apart)."""
+    by = {}
+    for k in out:
+        if isinstance(k, tuple):
+            by.setdefault(k[0], []).append(k[1])
+    res = {}
+    for k, h in out.items():
+        if not isinstance(k, tuple):
+            res[k] = h
+            continue
+        progs = sorted(by[k[0]], key=lambda x: (x == 'shepherds', x))
+        res[k[0] if k[1] == progs[0] else f'{k[0]}--{k[1]}'] = h
+    return res
+
+
 @cache.memo
 def _collect(include_demo, include_hidden=False):
     """{batter slug: {'name', 'program', 'demo', 'pitches': [...]}}"""
@@ -931,13 +949,17 @@ def _collect(include_demo, include_hidden=False):
                     continue          # bullpens have no hitters; our pitchers' hitters in a game are the opponent's
                 if not p.get('p_throws'):
                     p['p_throws'] = _hand
-                key = _slug(p['batter']) + ('--demo' if is_demo else '')
+                key = _slug(p['batter']) + '--demo' if is_demo else (_slug(p['batter']), prog)   # one record per name per program
                 h = out.get(key)
                 if h is None:
-                    hit = None if is_demo else roster_mod.find_anywhere(p['batter'], rosters)
+                    # A hitter stays with the program whose data he is in: his name is matched only on that program's own roster.
+                    # (Matching every roster moved Shepherds' summer Full Swing hitters onto their college teams; owner, Dec 2026:
+                    # no data crosses over from the Shepherds' exports, or between programs.)
+                    hit = None if is_demo else roster_mod.find_anywhere(p['batter'], {prog: rosters[prog]} if prog in rosters else {})
                     h = out[key] = {'name': p['batter'], 'program': hit[0] if hit else prog, 'demo': is_demo, 'pitches': [],
                                     'roster': hit[1] if hit else None, 'on_roster': bool(hit)}
                 h['pitches'].append(p)
+    out = _key_by_name(out)
     for h in out.values():                           # a batted ball with no recorded batter side still belongs to a known hitter: fill it in so pull / oppo is judged for his handedness
         seen = {p['side'] for p in h['pitches'] if p['side']}
         fill = next(iter(seen)) if len(seen) == 1 else (None if seen else ((h.get('roster') or {}).get('bats') if (h.get('roster') or {}).get('bats') in ('L', 'R') else None))
