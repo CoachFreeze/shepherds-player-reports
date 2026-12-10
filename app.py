@@ -4374,7 +4374,7 @@ def admin_activity():
     signups = sorted(((u, c) for u, c in store.list_coaches().items() if c.get('signup')), key=lambda t: t[1].get('created', ''), reverse=True)
     trials = {c.get('program'): plans.plan_info(c.get('program'))['trial_ends'] for _u, c in signups}
     return render_template('admin_activity.html', flags=plans.flags(), log=log, coaches=store.list_coaches(), signups=signups, trials=trials, plans_expired=plans.trial_expired,
-                           is_pilot=plans.is_pilot_school, pilot_ends=plans.PILOT_SEASON_ENDS, msg=request.args.get('msg'))
+                           is_pilot=plans.is_pilot_school, site_hidden=lambda p: (plans.all_plans().get(p) or {}).get('site_hide'), pilot_ends=plans.PILOT_SEASON_ENDS, msg=request.args.get('msg'))
 
 
 @app.route('/admin/pilot/<program>', methods=['POST'])
@@ -4389,6 +4389,19 @@ def admin_pilot_school(program):
     label = store.program_label(program)
     return redirect(url_for('admin_activity', msg=(f'{label} is a pilot school, with full access through June 30, 2027.' if on
                                                    else f'{label} is back on its trial.')))
+
+
+@app.route('/admin/pilot/<program>/site', methods=['POST'])
+@admin_required
+def admin_pilot_site(program):
+    """Shows a pilot school on the public site's list of pilot schools, or hides it (e.g. until the school gives permission)."""
+    if not plans.is_pilot_school(program):
+        abort(404)
+    hide = request.form.get('hide') == '1'
+    plans.set_site_hide(program, hide)
+    label = store.program_label(program)
+    return redirect(url_for('admin_activity', msg=(f'{label} is hidden from the website.' if hide
+                                                   else f'{label} is shown on the website\'s Pilot page.')))
 
 
 @app.route('/admin/status')

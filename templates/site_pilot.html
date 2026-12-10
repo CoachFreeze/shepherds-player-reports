@@ -9,7 +9,7 @@
 
 {% if pilot_schools %}<section class="s" style="padding:44px 0 0;"><div class="wrap"><div class="psband"><div><p class="eyebrow">Signed up for the 2027 pilot</p><h2>{% for sch in pilot_schools %}{{ sch.name }}{{ ' and ' if loop.revindex == 2 else (', ' if not loop.last) }}{% endfor %}</h2>
   <p>{{ pilot_schools|length == 1 and 'is' or 'are' }} already piloting {{ brand }} for 2027. We are choosing 2–3 more programs to join them.</p></div>
-  <div class="pslist">{% for sch in pilot_schools %}<div class="psc big"><img src="{{ url_for('school_logo', fname=sch.logo) }}" alt="{{ sch.name }} logo"><span>{{ sch.name }}</span></div>{% endfor %}</div></div></div></section>{% endif %}
+  <div class="pslist">{% for sch in pilot_schools %}<div class="psc big">{% if sch.logo %}<img src="{{ url_for('school_logo', fname=sch.logo) }}" alt="{{ sch.name }} logo">{% endif %}<span>{{ sch.name }}</span></div>{% endfor %}</div></div></div></section>{% endif %}
 
 <section class="s"><div class="wrap"><div class="head"><p class="eyebrow">Who does what</p><h2>You bring the Trackman data. We do the rest.</h2><p>The pilot asks very little of your staff: the files you already record, and your honest feedback.</p></div>
   <div class="two"><div class="card"><h3><span class="tag cu">Your staff</span></h3><ol>{% for t, d in pp.you %}<li><b>{{ t }}</b><span>{{ d }}</span></li>{% endfor %}</ol></div>

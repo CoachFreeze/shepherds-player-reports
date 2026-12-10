@@ -330,11 +330,21 @@ def make_pilot_school(program, on=True):
     if on:
         if not e.get('flag_pilot_school'):
             e['pilot_prev'] = {'plan': e.get('plan') or DEFAULT_PLAN, 'trial_ends': e.get('trial_ends') or '', 'note': e.get('note') or ''}
+        e.setdefault('pilot_since', datetime.date.today().isoformat())
         e.update(plan='pilot', trial_ends=PILOT_SEASON_ENDS, flag_pilot_school=True,
                  note=f'Pilot school, 2027 season. Founder School discount: {FOUNDER_DISCOUNT}% off from fall 2027.')
     else:
         e.update(e.pop('pilot_prev', None) or {'plan': 'pilot', 'trial_ends': e.get('trial_ends') or '', 'note': 'Self-signup trial'})
         e['flag_pilot_school'] = False
+    d[program] = e
+    _save(PLANS_PATH, d, 'data/plans.json')
+
+
+def set_site_hide(program, hide):
+    """Keeps a pilot school off the public site's list of pilot schools (e.g. until it gives permission), or shows it again."""
+    d = all_plans()
+    e = dict(d.get(program) or {})
+    e['site_hide'] = bool(hide)
     d[program] = e
     _save(PLANS_PATH, d, 'data/plans.json')
 

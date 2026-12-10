@@ -262,6 +262,10 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   Features and Plans, and in the footer): who does what, the steps, the Founder School price table (`marketing.founder_prices`) and
   questions, all from `marketing.PILOT_PAGE`, in step with `docs/pilot-school-agreement.md`. With `PILOT_OPEN = False` the hero goes back
   to the trial, the menu link goes, and the page redirects to Plans.
+- **Pilot schools added to the site automatically (Dec 2026).** Make pilot school on the admin Activity page also puts the school,
+  with its logo, on the website's Pilot page and the Home and Plans pilot sections (`marketing.pilot_schools()`: `PILOT_SCHOOLS`
+  plus every program flagged `flag_pilot_school`). A **Hide from website** button there (`site_hide`) keeps one off until it gives
+  permission, as the Pilot School Agreement requires.
 - **New sign-ups on All Teams right away (Dec 2026).** The admin All Teams page shows a program as soon as a coach signs up for it,
   with no players yet (`_build_groups`), instead of waiting for its first Trackman upload.
 - **Current pilot schools on the site (Dec 2026).** Biola University and Long Beach State are shown with their logos as signed up for
