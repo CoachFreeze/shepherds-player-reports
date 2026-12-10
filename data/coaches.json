@@ -83,6 +83,17 @@
     "program_label": "Biola University",
     "role": "assistant"
   },
+  "jschaefer1981": {
+    "created": "2026-12-10",
+    "display_name": "Joe Schaefer",
+    "email": "josephschaefer@nnu.edu",
+    "password_hash": "scrypt:32768:8:1$xEYHXHvdMHTyrFI9$2753da742996e522b75de1d981e26f4d7326b5eb6648d8587840916e009b46d23e784e48a48b45ab57ba5bdba81496f93571f3aa9f70739ee252e5a910074ecc",
+    "pilot_request": "2026-12-10",
+    "program": "northwest_nazarene_university",
+    "program_label": "Northwest Nazarene University",
+    "role": "program",
+    "signup": true
+  },
   "sebastian.garcia": {
     "display_name": "Sebastian Garcia",
     "password_hash": "scrypt:32768:8:1$DltZjQ0tOoPyOO2D$bd2cc4e80fb1bc49b2cbf82911f33f33cbbf5433912f610e207f81d2911ea38463ce607c6f314da99e0c11ec82eff54ccf7c20941583e113b20349af083a28d7",
