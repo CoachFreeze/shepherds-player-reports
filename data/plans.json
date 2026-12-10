@@ -1,5 +1,6 @@
 {
  "northwest_nazarene_university": {
+  "flag_trial": true,
   "note": "Self-signup trial",
   "plan": "pilot",
   "trial_ends": "2026-12-24"
