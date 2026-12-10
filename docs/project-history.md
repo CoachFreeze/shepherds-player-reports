@@ -290,6 +290,10 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   `side: 'guess'`. Each game's opponent is named as the program's schedule page names it (`_schedule_names`). Onramp learns home
   cities only from games a label settled ("los angeles" had become an NNU home city). The 12 games were swapped back by hand; all
   four NNU springs now add up to the records on its site.
+- **Logos for past seasons' opponents (Dec 2026).** Setup read logos only from the two newest schedule pages, and before any box
+  score was stored, so opponents met only in earlier springs (Northwest Nazarene: Stanislaus State, Chico State, Tampa, ...) had none,
+  nor did the box scores' own spellings ("Central Wash.", "WOU BB"). Setup now reads each past season's logos right after its box
+  scores. NNU's known spellings were added to the library by hand; the rest come with a full scrape of its 2023-2026 seasons.
 - **New sign-ups on All Teams right away (Dec 2026).** The admin All Teams page shows a program as soon as a coach signs up for it,
   with no players yet (`_build_groups`), instead of waiting for its first Trackman upload.
 - **Current pilot schools on the site (Dec 2026).** Biola University and Long Beach State are shown with their logos as signed up for

@@ -532,11 +532,10 @@ def run(req, log=None):
                    msg=f'{rseason or season} roster: {len(players)} players, {photos} with a photo on your site')
         else:
             S.step('roster', ok=False, season=rseason, players=0, msg='your roster page has no players listed yet')
-        for y in (season, season - 1):
-            try:
-                box.update_logos(program, cfg, y, log=S.log)
-            except Exception as e:
-                S.log(f'  {y} logos: {e}')
+        try:                                    # the coming season's opponents; past seasons' come with their box scores below
+            box.update_logos(program, cfg, season, log=S.log)
+        except Exception as e:
+            S.log(f'  {season} logos: {e}')
 
         # 2. the last four springs: box scores, play-by-play, records, and each season's roster
         years, rows = list(range(season - STAT_YEARS, season)), []
@@ -546,6 +545,10 @@ def run(req, log=None):
             try:
                 n = box.update_box(program, cfg, y, log=S.log)
                 box.update_roster(program, cfg, y, log=S.log)
+                try:                            # after the box scores, so the logos learn the box scores' spellings too
+                    box.update_logos(program, cfg, y, log=S.log)
+                except Exception as e:
+                    S.log(f'  {y} logos: {e}')
                 st = bx.stored_season_raw(program, y) or {}
                 rows.append({'year': y, 'games': len(st.get('games') or []), 'record': st.get('record'), 'new': n})
             except Exception as e:
