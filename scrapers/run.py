@@ -183,8 +183,9 @@ def update_logos(program, cfg, year, log=print):
         if x.get('name'):
             names.add(x['name'])
         for b in x.get('box') or []:
-            if opp_by_id.get(b):
-                names.add(opp_by_id[b])
+            n = opp_by_id.get(b)
+            if n and not any(o in n.lower() for o in own):        # a box score that named the program itself is no spelling of the opponent
+                names.add(n)
     for img, names in by_img.items():
         keys = {pipeline._lib_norm(n) for n in names} - {''}
         keys = {k for k in keys if k not in ('ncaa', 'tbd', 'tba')}

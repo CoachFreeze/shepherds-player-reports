@@ -365,6 +365,23 @@ def _box_filled(key):
         return 0, key
 
 
+READ_ORDER = os.path.join(OUT_DIR, '.read_order')   # {team key: when last read}; no .json ending, so it is never taken for a team
+
+
+def _read_order():
+    try:
+        with open(READ_ORDER) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_read_order(d):
+    os.makedirs(OUT_DIR, exist_ok=True)
+    with open(READ_ORDER, 'w') as f:
+        json.dump(d, f, indent=0, sort_keys=True)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--team', action='append', help='only this team key from data/opponent_sites.json (repeatable)')
@@ -372,10 +389,17 @@ def main(argv=None):
     ap.add_argument('--no-box', action='store_true', help="skip reading box scores for pitcher usage")
     a = ap.parse_args(argv)
     S = sites()
-    keys = a.team or sorted(scheduled_teams(), key=_box_filled)       # the teams with the fewest games read go first
+    last = _read_order()
+    keys = a.team or sorted(scheduled_teams(), key=lambda k: (last.get(k, ''), _box_filled(k)))   # never read, then longest ago
     years = a.years or stat_years()
     ok = True
-    for k in keys:
+    stop = time.time() + 60 * float(os.environ.get('OPP_MINUTES') or 24)   # whole pass: stop cleanly inside the workflow step's limit
+    for i, k in enumerate(keys):
+        if time.time() > stop:
+            print(f'Out of time: {len(keys) - i} team(s) left for the next run, which reads them first: {", ".join(keys[i:])}')
+            break
+        last[k] = datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M')
+        _save_read_order(last)
         if k not in S:
             print(f'{k}: not in data/opponent_sites.json')
             ok = False

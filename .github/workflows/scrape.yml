@@ -73,7 +73,9 @@ jobs:
 
       - name: Read upcoming opponents' stats and rosters (scouting reports)
         if: always()
-        timeout-minutes: 28           # box scores stop at 18 minutes (OPP_BOX_MINUTES), leaving time for every team's stats and rosters
+        timeout-minutes: 28           # box scores stop at 18 minutes (OPP_BOX_MINUTES); the whole pass stops at 24 (OPP_MINUTES)
+        env:
+          PYTHONUNBUFFERED: '1'       # the log shows each team as it is read, so a slow site shows up
         run: python -m scrapers.opponents
 
       - name: Transfers' stats at their previous schools (season reports' Roster tab)

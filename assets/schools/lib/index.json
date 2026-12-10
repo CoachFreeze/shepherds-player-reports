@@ -135,6 +135,10 @@
 "opp_csu_los_angeles.png",
 "#FFFFFF"
 ],
+"csu pueblo": [
+"opp_colorado_state_pueblo.png",
+"#FFFFFF"
+],
 "csu san bernardino": [
 "opp_csu_san_bernardino.png",
 "#FFFFFF"
@@ -143,12 +147,20 @@
 "opp_cal_state_san_marcos.png",
 "#FFFFFF"
 ],
+"csumb": [
+"opp_cal_state_monterey_bay.png",
+"#FFFFFF"
+],
 "csun": [
 "opp_csun.png",
 "#FFFFFF"
 ],
 "cui golden eagles": [
 "opp_concordia_university_irvine.png",
+"#FFFFFF"
+],
+"cwu": [
+"opp_central_washington.png",
 "#FFFFFF"
 ],
 "dartmouth": [
@@ -329,14 +341,6 @@
 ],
 "nevada": [
 "opp_university_of_nevada.png",
-"#FFFFFF"
-],
-"nighthawks": [
-"opp_montana_state_billings.png",
-"#FFFFFF"
-],
-"nnu": [
-"opp_cal_state_los_angeles.png",
 "#FFFFFF"
 ],
 "northwest nazarene": [
@@ -629,6 +633,10 @@
 ],
 "wichita state university": [
 "opp_wichita_state_university.png",
+"#FFFFFF"
+],
+"wou": [
+"opp_western_oregon.png",
 "#FFFFFF"
 ],
 "wou bb": [

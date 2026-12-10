@@ -290,6 +290,16 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   `side: 'guess'`. Each game's opponent is named as the program's schedule page names it (`_schedule_names`). Onramp learns home
   cities only from games a label settled ("los angeles" had become an NNU home city). The 12 games were swapped back by hand; all
   four NNU springs now add up to the records on its site.
+- **Logos for past seasons' opponents (Dec 2026).** Setup read logos only from the two newest schedule pages, and before any box
+  score was stored, so opponents met only in earlier springs (Northwest Nazarene: Stanislaus State, Chico State, Tampa, ...) had none,
+  nor did the box scores' own spellings ("Central Wash.", "WOU BB"). Setup now reads each past season's logos right after its box
+  scores. NNU's known spellings were added to the library by hand; the rest come with a full scrape of its 2023-2026 seasons.
+  The scrape that ran before the side fix had taught the library "nnu" (Cal State LA's logo) and "nighthawks" (MSU Billings');
+  both were removed, and `update_logos` never takes a box-score label holding the program's own name as an opponent's spelling.
+- **Opponent pass time budget (Dec 2026).** With Northwest Nazarene's opponents added (~120 teams), `scrapers.opponents` outran its
+  28-minute workflow step and was cut off mid-team. It now stops cleanly at `OPP_MINUTES` (24) and reads teams in order of when it
+  last read them (`data/opponents/.read_order`, never read first), so a run that runs out of time leaves different teams each time
+  and the next run starts with them.
 - **New sign-ups on All Teams right away (Dec 2026).** The admin All Teams page shows a program as soon as a coach signs up for it,
   with no players yet (`_build_groups`), instead of waiting for its first Trackman upload.
 - **Current pilot schools on the site (Dec 2026).** Biola University and Long Beach State are shown with their logos as signed up for
