@@ -20,6 +20,11 @@ PAUSE = 1.5                      # seconds between requests
 TIMEOUT = 30
 
 _session = None
+DEADLINE = None                  # a caller with a time limit sets this (time.time() value): no request starts or runs past it
+
+
+class OutOfTime(RuntimeError):
+    """Raised instead of starting (or retrying) a request once DEADLINE has passed."""
 
 
 def _s():
@@ -35,8 +40,11 @@ def fetch(url, binary=False):
     and lets the next one through, so a 403 is tried again too (a 404 isn't)."""
     last = None
     for attempt in range(3):
+        left = (DEADLINE - time.time()) if DEADLINE else TIMEOUT
+        if left <= 1:
+            raise OutOfTime(f'out of time before {url}')
         try:
-            r = _s().get(url, timeout=TIMEOUT)
+            r = _s().get(url, timeout=min(TIMEOUT, left))
             if r.status_code == 200:
                 time.sleep(PAUSE)
                 return r.content if binary else r.text
@@ -45,6 +53,8 @@ def fetch(url, binary=False):
                 break
         except requests.RequestException as e:
             last = e
+        if DEADLINE and time.time() + PAUSE * 3 * (attempt + 1) > DEADLINE:
+            break
         time.sleep(PAUSE * 3 * (attempt + 1))
     raise last
 

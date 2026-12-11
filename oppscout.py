@@ -9,6 +9,7 @@ import datetime
 import json
 import os
 import re
+import threading
 
 import store
 from boxscores import W, WOBA_SCALE
@@ -21,6 +22,7 @@ MIN_BF = 60          # a pitcher needs this many batters faced
 SENIOR = re.compile(r'\b(sr|senior|gr|grad|graduate|5th|fifth|r-sr|rs-sr)\b', re.I)
 
 _cache = {}
+_LOAD_LOCK = threading.Lock()   # one thread reads the files; the others wait for its copy instead of each building their own
 
 
 # ------------------------------------------------------------------ loading
@@ -36,9 +38,25 @@ def _files():
 
 
 def _load_all():
-    """{team key: stored file} for every opponent we have, cached until a file changes."""
+    """{team key: stored file} for every opponent we have, cached until a file changes.
+
+    Every opponent file together is about 100 MB once read (Dec 2026), on a 512 MB server. So only one thread reads them, the old
+    copy is let go before the new one is built, and threads that arrive meanwhile wait and use that one copy."""
+    return _loaded()[0]
+
+
+def _loaded():
+    """(data, sites), cached together under one key so a reader never sees half of a reload."""
     sig = tuple((f, _mt(os.path.join(DIR, f))) for f in _files()) + (('sites', _mt(SITES)),)
-    if _cache.get('sig') != sig:
+    hit = _cache.get('all')
+    if hit and hit[0] == sig:
+        return hit[1], hit[2]
+    with _LOAD_LOCK:
+        hit = _cache.get('all')
+        if hit and hit[0] == sig:               # another thread read them while this one waited
+            return hit[1], hit[2]
+        _cache.clear()                          # let the old copy go first (pages still using it keep it until they finish)
+        hit = None
         out = {}
         for f in _files():
             try:
@@ -51,14 +69,12 @@ def _load_all():
                 sites = {k: v for k, v in json.load(fh).items() if not k.startswith('_')}
         except (OSError, ValueError):
             sites = {}
-        _cache.clear()
-        _cache.update(sig=sig, data=out, sites=sites)
-    return _cache['data']
+        _cache['all'] = (sig, out, sites)
+        return out, sites
 
 
 def _sites():
-    _load_all()
-    return _cache.get('sites') or {}
+    return _loaded()[1] or {}
 
 
 def _norm(s):
@@ -418,10 +434,11 @@ def strength(year):
     """{team: {'w', 'l', 'rs', 'ra', 'g', 'pyth', 'xw', 'xl', 'luck', 'sos', 'sos_g', 'sos_rank', 'of'}} for every opponent we hold.
     sos: the average expected win share of the opponents it played that we also hold (sos_g of its g games), so it covers only
     part of a schedule; sos_rank ranks it among the teams at its level with 8+ such games (1 = toughest)."""
-    key = ('strength', year, _cache.get('sig'))
+    D = _load_all()
+    key = ('strength', year, (_cache.get('all') or (None,))[0])
     if _cache.get('strength_key') == key:
         return _cache['strength']
-    G = {k: _spring_games(d, year) for k, d in _load_all().items()}
+    G = {k: _spring_games(d, year) for k, d in D.items()}
     out = {}
     for k, L in G.items():
         if not L:
@@ -629,7 +646,8 @@ def _where_now():
     """{player name key: [entry]} from every roster we hold: each opponent's season rosters, the programs' uploaded rosters, their
     box-score rosters, and the players they track in the app (this spring's roster). Entry: {'sid', 'label', 'season', 'throws',
     'cls', 'kind', 'ht', 'wt', 'prev'} ('prev': the 'Previous School' the roster lists, when it does)."""
-    sig = _cache.get('sig')
+    D = _load_all()
+    sig = (_cache.get('all') or (None,))[0]
     if _cache.get('where_sig') == sig and 'where' in _cache:
         return _cache['where']
     out = {}
@@ -640,7 +658,7 @@ def _where_now():
                                                      'cls': _cls_rank(cls), 'kind': _kind(pos), 'ht': _inches(ht), 'wt': _lbs(wt),
                                                      'prev': prev or ''})
 
-    for k, d in _load_all().items():
+    for k, d in D.items():
         for y, r in (d.get('rosters') or {}).items():
             for p in r.get('players') or []:
                 add(p.get('name'), k, d.get('label') or k, y, _hand(p.get('bt')), p.get('cls'), p.get('pos'), p.get('ht'), p.get('wt'),

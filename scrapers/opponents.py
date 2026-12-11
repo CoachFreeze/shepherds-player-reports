@@ -394,10 +394,14 @@ def main(argv=None):
     years = a.years or stat_years()
     ok = True
     stop = time.time() + 60 * float(os.environ.get('OPP_MINUTES') or 24)   # whole pass: stop cleanly inside the workflow step's limit
+    # A team that starts just before the stop can still take minutes (a slow site waits up to 30 s a request, three tries each),
+    # so no request starts after the hard stop either. A team cut off there keeps its stored copy and goes first next run.
+    sidearm.DEADLINE = stop + 60 * float(os.environ.get('OPP_HARD_MINUTES') or 2)
     for i, k in enumerate(keys):
         if time.time() > stop:
             print(f'Out of time: {len(keys) - i} team(s) left for the next run, which reads them first: {", ".join(keys[i:])}')
             break
+        before = last.get(k)
         last[k] = datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M')
         _save_read_order(last)
         if k not in S:
@@ -408,9 +412,20 @@ def main(argv=None):
         try:
             update(k, S[k], years, box=not a.no_box)
         except Exception as e:
-            ok = False
-            print(f'  FAILED: {e}')
-            traceback.print_exc(limit=2)
+            if time.time() < sidearm.DEADLINE:
+                ok = False
+                print(f'  FAILED: {e}')
+                traceback.print_exc(limit=2)
+        if time.time() >= sidearm.DEADLINE:
+            if before is None:
+                last.pop(k, None)
+            else:
+                last[k] = before
+            _save_read_order(last)
+            left = keys[i:]
+            print(f'Out of time while reading {S[k]["label"]}: its stored copy is kept. {len(left)} team(s) left for the next run, '
+                  f'which reads them first: {", ".join(left)}')
+            break
     return 0 if ok else 1
 
 
