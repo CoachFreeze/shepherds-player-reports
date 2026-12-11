@@ -42,6 +42,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main                  # a run that waited in the queue starts from the newest main, not the one it was started from
 
       - uses: actions/setup-python@v5
         with:
@@ -99,7 +101,12 @@ jobs:
           fi
           git commit -m "Stats update from athletics sites ($(date -u +%Y-%m-%d))"
           for i in 1 2 3; do
-            git pull --rebase --autostash origin main && git push origin HEAD:main && exit 0
+            # -X theirs: where main changed the same file meanwhile, keep this run's copy (it was just read from the sites)
+            if git pull --rebase --autostash -X theirs origin main; then
+              git push origin HEAD:main && exit 0
+            else
+              git rebase --abort || true
+            fi
             sleep 10
           done
           exit 1
