@@ -34,6 +34,11 @@ The app's own settings are environment variables named `DUGOUT_TRACER_<NAME>` (s
 `BACKUP_BRANCH`. The live service keeps them under the product's old prefix (`LEGACY_PREFIX` in settings.py), which is read just
 the same; a new service can use either.
 
+Emails to the owner when a coach uploads a CSV or signs up (`notify.py`) are off until `NOTIFY_TO` (where they go),
+`SMTP_USER` (the sending mailbox) and `SMTP_PASSWORD` (its app password) are set. `SMTP_HOST` and `SMTP_PORT` default to Gmail
+(smtp.gmail.com, 587); `SITE_URL` sets the address used in the emails' links. Render's free plan blocks outgoing mail ports;
+the Starter plan does not.
+
 Either way, the free plan means the app may take 30-60 seconds to "wake up"
 the first time it's opened after a period of no traffic — normal for a free
 host, not a bug.
