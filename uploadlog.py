@@ -4,6 +4,7 @@ import os
 import time
 
 import github_sync
+import notify
 import store
 
 PATH = os.path.join(store.DATA_DIR, 'upload_log.json')
@@ -32,6 +33,7 @@ def record(user, program, filename, source, rows, players, upload_id='', new_pla
         github_sync.put_file('data/upload_log.json', text.encode('utf-8'))
     except Exception as exc:
         print(f'WARNING: upload not logged: {exc}')
+    notify.upload(user, program, filename, source, rows, players, new_players)      # emails the owner (off unless set up; never raises)
 
 
 def entries(program=None):

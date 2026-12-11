@@ -25,6 +25,7 @@ import overview
 import outings as outings_mod
 import fullswing
 import uploadlog
+import notify
 import shares
 import cleanup
 import scouting
@@ -4273,6 +4274,7 @@ def welcome_signup():
                                **({'pilot_request': datetime.date.today().isoformat()} if f['pilot'] and marketing.PILOT_OPEN else {}))
             end = plans.start_trial(pslug)
             plans.track('signup', u, pslug, email=f['email'], **({'pilot': True} if f['pilot'] and marketing.PILOT_OPEN else {}))
+            notify.signup(u, f['name'], f['email'], f['school'], pslug, bool(f['pilot'] and marketing.PILOT_OPEN))
             session.clear()
             session['coach'] = u
             return redirect(url_for('team_setup', program=pslug, welcome=1))
