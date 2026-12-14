@@ -3,7 +3,9 @@ name: conference-probe
 on:
   push:
     branches: [claude/kind-archimedes-x98h7u]
-    paths: [data/conferences.json, scrapers/conferences.py, .github/workflows/conf-probe.yml]
+    paths: [data/conferences.json, scrapers/conferences.py, .github/workflows/conf-probe.yml, .github/probe/layout.py]
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -18,7 +20,15 @@ jobs:
         env:
           PYTHONUNBUFFERED: '1'
         run: python -m scrapers.conferences --years 2025 2026 || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: conferences
-          path: data/conferences
+      - name: Layouts the reader missed
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: PYTHONPATH=. python .github/probe/layout.py mw wac meac ciaa gmac gsc || true
+      - name: Commit the conference files to this branch
+        run: |
+          git config user.name "dugout-tracer-stats-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/conferences
+          git diff --cached --quiet && exit 0
+          git commit -m "Conference stats pages read from GitHub's runners (probe)"
+          git push origin HEAD:claude/kind-archimedes-x98h7u
