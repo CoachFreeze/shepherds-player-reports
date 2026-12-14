@@ -1,7 +1,7 @@
 {% extends 'site_base.html' %}
-{% block title %}Start your free trial | {{ brand }}{% endblock %}
+{% block title %}{% if pilot and f.pilot %}Apply to be a pilot school{% else %}Start your free trial{% endif %} | {{ brand }}{% endblock %}
 {% block body %}
-<section class="s" style="padding:48px 0 70px;"><div class="wrap"><div class="head" style="text-align:center;margin:0 auto 26px;"><p class="eyebrow">Free trial</p><h2>Start your {{ trial_days }}-day free trial</h2><p>Every feature, on your own data. No card needed.</p></div>
+<section class="s" style="padding:48px 0 70px;"><div class="wrap"><div class="head" style="text-align:center;margin:0 auto 26px;">{% if pilot and f.pilot %}<p class="eyebrow">2027 pilot</p><h2>Apply to be a pilot school</h2><p>Create your account with the pilot box ticked. You can use every feature on your own data while we review applications.</p>{% else %}<p class="eyebrow">Free trial</p><h2>Start your {{ trial_days }}-day free trial</h2><p>Every feature, on your own data. No card needed.</p>{% endif %}</div>
 <form class="su" method="post" autocomplete="off">
   {% if error %}<div class="err">{{ error }}</div>{% endif %}
   <label for="name" style="margin-top:0;">Your name</label><input id="name" type="text" name="name" value="{{ f.name }}" required maxlength="60">
