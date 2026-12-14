@@ -7,6 +7,7 @@ from flask import g, Flask, Response, make_response, render_template, request, s
 
 import github_sync
 import plans
+import ranks
 import store
 import pipeline
 import extract as e_mod
@@ -2104,6 +2105,7 @@ def team_games(program):
             logos[x['opp']] = _opp_logo_url(program, store.slugify(x['opp']) or 'unlabeled', x['opp'], mark=True)
         x['logo'] = logos[x['opp']]
         x['initials'] = ''.join(w[0] for w in x['opp'].replace('-', ' ').split() if w[:1].isalpha() and w.lower() not in ('of', 'the', 'at'))[:3].upper()
+        x['rank'] = ranks.of_game(program, x['date'], x['opp'])
     items.sort(key=lambda x: (x['date'], 0 if x['kind'] == 'played' else 1))
     nxt = next((x for x in items if x['kind'] == 'sched' and x['date'] >= today), None)
     if nxt:
@@ -2801,6 +2803,7 @@ def team_scouting(program):
         o['logo'] = _opp_logo_url(program, store.slugify(o['sched_name']) or o['team'], o['sched_name'])
         o['initials'] = ''.join(w[0] for w in o['label'].split()[:3]).upper()
         o['next_pretty'] = _dt_mod.date.fromisoformat(o['next']).strftime('%b %-d') if o['next'] else None
+        o['rank'] = ranks.of_game(program, o['next'], o['sched_name']) if o['next'] else None
     return render_template('scouting.html', program=program, team_label=store.program_label(program), opps=opps, opp=None, ump=(None if is_player() else umpire.ledger(program)),
                            season_opps=season_opps)
 
@@ -2830,6 +2833,7 @@ def team_scouting_season(program, team, tab='overview'):
     for gm in R['upcoming']:
         d = _dt_mod.date.fromisoformat(gm['date'])
         gm['pretty'] = d.strftime('%a %b %-d')
+        gm['rank'] = ranks.of_game(program, gm['date'], name)
     for gm in R['vs_games']:
         gm['pretty'] = _dt_mod.date.fromisoformat(gm['date']).strftime('%b %-d')
     T = _season_trk(program, team, R)

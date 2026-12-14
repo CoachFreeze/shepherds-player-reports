@@ -300,6 +300,13 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   28-minute workflow step and was cut off mid-team. It now stops cleanly at `OPP_MINUTES` (24) and reads teams in order of when it
   last read them (`data/opponents/.read_order`, never read first), so a run that runs out of time leaves different teams each time
   and the next run starts with them.
+- **Opponents' national ranks on schedules (Dec 2026).** The "#4" a program's own schedule page prints in front of an opponent is
+  kept instead of dropped (`ranks.py`, `data/ranks/<program>/<year>.json`; `sidearm.schedule_games` reads it as `rank`). Read for
+  every season the scrape reads (`scrapers.run.update_ranks`), at setup, and twice a day in the spring with the schedule refresh, so
+  a played game keeps the rank the opponent held that day and an upcoming game shows the newest one. A "#3" on a conference
+  tournament or NCAA game is the bracket seed, so those are skipped (`ranks.SEEDED`). Shown as a badge before the opponent's name
+  on the Schedule, Team Home's upcoming games, the Scouting tab cards and a season report's upcoming games. NNU's 2023-2025
+  regular-season ranks were filled from the names stored before the Dec 14 cleaning; the next full read fills the rest.
 - **Clean opponent names from schedule pages (Dec 2026).** Schedule pages decorate names with ranks, seeds and doubleheader marks
   ("#4 Point Loma (DH)", "1-seed Tampa"), so one opponent showed under several names. `_schedule_names` now cleans each name
   (`schedule._clean_opp`, which also drops seeds) and `scrapers.run.same_team` gives each opponent one spelling per season, treating
