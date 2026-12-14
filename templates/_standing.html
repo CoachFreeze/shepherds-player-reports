@@ -35,5 +35,5 @@
       {% if W.conf and W.n_conf >= 3 %}<td class="c">{{ r.conf_txt or '—' }}</td>{% endif %}</tr>{% endfor %}</table></div>{% endif %}{% endfor %}
   </div>
   <p class="wys-ft">Percentiles run from 1st to 99th, and higher is always better: a low ERA ranks high. Conference columns rank the team among its conference's teams (1st is best).
-    Against {{ W.n_div }} {{ lv }} team-seasons: {% if W.from_conf %}every team in the {{ W.from_conf|join(' and ') }} from the conference's own stats page, {% endif %}plus scheduled opponents' own stat sheets{% if W_who == 'you' %} and your box scores (spring games only){% endif %}. More conferences are being added, so the {{ lv }} percentiles widen over time.</p>
+    Against {{ W.n_div }} {{ lv }} team-seasons: {% if W.from_conf %}every team in {{ W.from_conf|length }} {{ lv }} conferences, from each conference's own stats page, {% endif %}plus scheduled opponents' own stat sheets{% if W_who == 'you' %} and your box scores (spring games only){% endif %}.{% if W.not_read %} Not read: the {{ W.not_read|join(', ') }} (their sites turn away automated requests or post no stats page we can read), except their teams on your schedule.{% endif %}</p>
 </div>

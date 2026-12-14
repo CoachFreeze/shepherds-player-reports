@@ -306,9 +306,13 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   level's teams (1st to 99th, higher always better) and a place in the conference ("2nd of 12"). The pool is every team-season we
   hold at that level: each conference's own season stats page (`scrapers/conferences.py`, `data/conferences.json`, read in the
   scheduled scrape), then scheduled opponents' stat sheets, then a set-up program's own box scores (spring only), which replace its
-  conference row and use the school's own record line. First conferences: the GNAC and the PacWest (one page each per season,
-  every member's team totals and records). The Big West's stats pages turn away automated requests, so they are not read; its
-  members' own sites stand in. NNU's conference set to GNAC, and 11 opponents NNU's setup added with no level or conference got
+  conference row and use the school's own record line. Every D2 and D1 baseball conference is in `data/conferences.json`; 45 read
+  (19 D2, 26 D1: about 230 D2 and 275 D1 teams for 2026). Not read, each with its reason in the file: the Big West and WAC (turn
+  away automated requests), G-MAC and Gulf South (drop or time out automated requests), Mountain West and CIAA (the newer Sidearm
+  stats layout, not parsed yet), MEAC (no stats page) and SEC (not a Sidearm site); their teams on a schedule come from their own
+  sites. A finished spring is read once; the spring under way twice a day. Teams are matched across sources by name less
+  "University"/"College" and within the same conference (`benchmark._k`); the pool is kept 10 minutes. The conference sites were
+  first tested from GitHub's runners (a temporary workflow, removed), since this environment allows at most 20 new hosts per change. NNU's conference set to GNAC, and 11 opponents NNU's setup added with no level or conference got
   theirs; setup now takes an opponent's conference and level from the conference pages when it is on one (`benchmark.conference_of`).
  The "#4" a program's own schedule page prints in front of an opponent is
   kept instead of dropped (`ranks.py`, `data/ranks/<program>/<year>.json`; `sidearm.schedule_games` reads it as `rank`). Read for

@@ -75,7 +75,9 @@ jobs:
 
       - name: Conference stats pages (division and conference benchmarks)
         if: always()
-        timeout-minutes: 8
+        timeout-minutes: 15          # about 45 pages in the spring (finished seasons are read once)
+        env:
+          PYTHONUNBUFFERED: '1'
         run: python -m scrapers.conferences
 
       - name: Read upcoming opponents' stats and rosters (scouting reports)

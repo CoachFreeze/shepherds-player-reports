@@ -6,7 +6,7 @@ fielding totals for the season, with each team's overall and conference record. 
 facts; only the team rows and records are kept, no player lines. A conference whose site turns away automated requests is not
 read (its entry says so); its members' own sites stand in (data/opponents).
 
-    python -m scrapers.conferences                      # every conference, the current season and the one before
+    python -m scrapers.conferences                      # every conference: the spring under way, and finished ones not read yet
     python -m scrapers.conferences --conf gnac --years 2025 2026
 """
 import argparse
@@ -126,6 +126,8 @@ def main(argv=None):
     ap.add_argument('--years', type=int, nargs='+')
     a = ap.parse_args(argv)
     years = a.years or current_years()
+    today = datetime.date.today()
+    playing = today.year if today.month <= 7 else None           # the spring under way (or none, August to December)
     ok = True
     for key, cfg in directory().items():
         if a.conf and key not in a.conf:
@@ -135,6 +137,8 @@ def main(argv=None):
             print(f"  not read: {cfg.get('why') or 'turned off'}")
             continue
         for y in years:
+            if not a.years and y != playing and os.path.exists(os.path.join(OUT_DIR, key, f'{y}.json')):
+                continue                                         # a finished spring already read: its page doesn't change
             try:
                 read(key, cfg, y)
             except Exception as e:

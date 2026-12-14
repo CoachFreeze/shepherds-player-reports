@@ -141,9 +141,32 @@ def _same(a, b):
     return (ka and ka == kb) or so.norm(a) == so.norm(b)
 
 
+_POOL = {}
+POOL_SECONDS = 600
+
+
+def _k(name):
+    """A school's name for matching across sources: letters and digits, less 'University', 'College' and 'The'."""
+    import re
+    w = re.sub(r"[^a-z0-9 ]", '', (name or '').lower().replace('hawaiʻi', 'hawaii').replace('-', ' ')).split()
+    return ''.join(x for x in w if x not in ('university', 'college', 'the', 'of'))
+
+
 def pool(level, year, program=None):
-    """[team-season rates] at this level and season, one per team (see the module note for the order of sources)."""
+    """[team-season rates] at this level and season, one per team (see the module note for the order of sources). Kept for
+    POOL_SECONDS: building it reads every conference file and opponent sheet."""
+    import time
+    hit = _POOL.get((level, int(year)))
+    if hit and time.time() - hit[0] < POOL_SECONDS:
+        return hit[1]
+    P = _pool(level, year)
+    _POOL[(level, int(year))] = (time.time(), P)
+    return P
+
+
+def _pool(level, year):
     import scrapers.opponents as so
+    sites = so.load_sites() if hasattr(so, 'load_sites') else _sites()
     out = []
     for d in _conf_files(level, year):
         for name, t in d['teams'].items():
@@ -151,7 +174,9 @@ def pool(level, year, program=None):
     for key, d in oppscout._load_all().items():
         if d.get('level') != level or str(year) not in (d.get('seasons') or {}):
             continue
-        hit = next((e for e in out if so.team_for(e['name']) == key or so.norm(e['name']) == so.norm(d.get('label'))), None)
+        mine = {_k(n) for n in [d.get('label'), key.replace('_', ' ')] + list((sites.get(key) or {}).get('names') or [])} - {''}
+        hit = next((e for e in out if e['src'] == 'conference' and _k(e['name']) in mine
+                    and (not d.get('conf') or e['conf'] == d.get('conf'))), None)
         if hit is not None:
             hit['opp_key'] = key
             hit['conf_rec'] = hit.get('conf_rec') or ((d['seasons'][str(year)].get('conf_record') or None))
@@ -174,6 +199,13 @@ def pool(level, year, program=None):
         else:
             out.append(e)
     return [e for e in out if (e.get('g') or 0) >= MIN_GAMES]
+
+
+def _sites():
+    try:
+        return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'opponent_sites.json')))
+    except (OSError, ValueError):
+        return {}
 
 
 def _rank(v, arr, sign):
@@ -217,7 +249,16 @@ def stand(me, P, level, year):
             'standing': st, 'win_rank': _rank(me['wpct'], [e['wpct'] for e in others if e.get('wpct') is not None], 1) if me.get('wpct') is not None else None,
             'n_win': len(wp), 'rows': rows, 'groups': GROUPS,
             'n_confs': len({e['conf'] for e in P if e.get('conf')}),
-            'from_conf': sorted({e['conf'] for e in P if e['src'] == 'conference'})}
+            'from_conf': sorted({e['conf'] for e in P if e['src'] == 'conference'}),
+            'not_read': sorted(c['label'] for c in _directory().values() if c.get('level') == level and not c.get('read', True))}
+
+
+def _directory():
+    try:
+        d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'conferences.json')))
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in d.items() if not k.startswith('_') and isinstance(v, dict)}
 
 
 def for_program(program, year):
