@@ -300,6 +300,13 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   28-minute workflow step and was cut off mid-team. It now stops cleanly at `OPP_MINUTES` (24) and reads teams in order of when it
   last read them (`data/opponents/.read_order`, never read first), so a run that runs out of time leaves different teams each time
   and the next run starts with them.
+  A team started just before 24 minutes could still run past 28 on a slow site (UCLA's stats pages took over 5 minutes on Dec 10),
+  so no request starts after a hard stop 2 minutes later (`sidearm.DEADLINE`, `OPP_HARD_MINUTES`); a team cut off there keeps its
+  stored copy, goes first next run and doesn't fail the step. Queued runs check out the newest `main`, and the commit step keeps
+  the run's own copy when main changed the same file (two runs started a minute apart clashed on Dec 9).
+- **Opponent files in memory (Dec 2026).** Every opponent file, read, is about 100 MB of the server's 512 MB. `oppscout._load_all`
+  lets one thread read them while the others wait, and drops the old copy first: four page requests reloading at once used to
+  hold four copies (about 480 MB, the likely cause of the Dec 10 memory restart on Render).
 - **New sign-ups on All Teams right away (Dec 2026).** The admin All Teams page shows a program as soon as a coach signs up for it,
   with no players yet (`_build_groups`), instead of waiting for its first Trackman upload.
 - **Current pilot schools on the site (Dec 2026).** Biola University and Long Beach State are shown with their logos as signed up for
