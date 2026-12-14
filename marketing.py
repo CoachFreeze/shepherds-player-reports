@@ -132,23 +132,23 @@ def is_public():
 
 # The four things the product does for a staff (in the owner's order), shown near the top of the home page. Keep in step with the coach email.
 PILLARS = [
-    ('Walk into every series prepared', 'A scouting report on every opponent on your schedule.', [
+    ('Opponent Scouting', 'A scouting report on every opponent on your schedule.', [
         'Built from their own published stats, rosters and box scores, with nothing for you to enter',
         'Their likely weekend rotation, and which relievers they have been leaning on lately',
         'Which hitters to attack and how, and who is gone or new since last season',
         'Prints on one page for the dugout',
     ]),
-    ('See which way every player is trending', 'Live profiles that update with each Trackman session.', [
+    ('Player Development and Reporting', 'Live profiles that update with each Trackman session.', [
         'Biggest gains, week-by-week trends and personal bests, so progress is easy to show a player',
         'Pitch grades, swing decisions and hot zones that point to the next thing to work on',
         'A clean one-page report you can send to any player',
     ]),
-    ('Know who is ready to go', 'Team Home follows the calendar.', [
+    ('Built-in Data Analyst', 'Team Home follows the calendar.', [
         'Fall: development, biggest gains and a ready-for-spring checklist',
         'Spring: your record, who is hot and cold, and which arms are rested and available',
         'Your whole staff sees the same picture, with logins you control',
     ]),
-    ('Ready on day one', 'Setup reads your athletics site.', [
+    ('Ready on Day One', 'Setup reads your athletics site.', [
         'Your roster, your schedule, your last four springs of box scores and reports on the teams you play',
         'No data entry, and season numbers that match what your school publishes',
         'Upload the Trackman CSV you already have; players are matched for you',
