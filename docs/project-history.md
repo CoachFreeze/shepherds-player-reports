@@ -310,6 +310,11 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
 - **Pilot School Agreement (Dec 2026).** `docs/pilot-school-agreement.md`, a draft for attorney review: the pilot school must have
   a Trackman available for its games and exports and uploads its own CSVs; Dugout Tracer does the rest (setup, scouting data, data
   management, reporting, support). Free through June 30, 2027; Founder School discount 30% off from fall 2027.
+- **Emails for uploads and sign-ups (Dec 2026).** The owner gets an email when a coach (not an admin) uploads a CSV
+  (`uploadlog.record` calls `notify.upload`, so every upload path is covered) and when someone signs up, with the subject saying
+  whether they ticked the pilot school box (`notify.signup`). Sent with Python's own `smtplib` on a background thread, so a mail
+  problem never slows or breaks an upload or a sign-up (it is printed to the log). Off until the `NOTIFY_TO`, `SMTP_USER` and
+  `SMTP_PASSWORD` settings are set (DEPLOY.md section 2).
 
 ## Open next steps
 See "Next upgrades" in `docs/upgrade-runbook.md`: compute-on-arrival, one teams table, a database later, a methodology page.
