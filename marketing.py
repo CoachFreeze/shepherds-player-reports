@@ -143,7 +143,7 @@ PILLARS = [
         'Pitch grades, swing decisions and hot zones that point to the next thing to work on',
         'A clean one-page report you can send to any player',
     ]),
-    ('Built-in Data Analyst', 'Plain-language answers, not just tables.', [
+    ('In-House Data Analyst', 'Plain-language answers, not just tables.', [
         'Coach Insights on every player: the few patterns worth a conversation, shown only once the sample is big enough to trust',
         'Game recaps that pick out the plays that swung the game, and team grades against the rest of your level',
         'Who is hot and cold, and which arms are rested and available, on Team Home',
