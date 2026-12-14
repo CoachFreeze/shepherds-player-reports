@@ -1,4 +1,52 @@
 {
+"1 seed tampa": [
+"opp_1_seed_tampa.png",
+"#FFFFFF"
+],
+"1 seed western oregon": [
+"opp_western_oregon.png",
+"#FFFFFF"
+],
+"2 seed cal state monterey bay": [
+"opp_2_seed_cal_state_monterey_bay.png",
+"#FFFFFF"
+],
+"2 seed msu billings": [
+"opp_montana_state_billings.png",
+"#FFFFFF"
+],
+"2 seed western ore": [
+"opp_western_oregon.png",
+"#FFFFFF"
+],
+"3 seed cal st monterey bay": [
+"opp_3_seed_cal_st_monterey_bay.png",
+"#FFFFFF"
+],
+"3 seed central wash": [
+"opp_central_washington.png",
+"#FFFFFF"
+],
+"3 seed central washington": [
+"opp_central_washington_university.png",
+"#FFFFFF"
+],
+"4 seed point loma": [
+"opp_4_seed_point_loma.png",
+"#FFFFFF"
+],
+"4 seed ut tyler": [
+"opp_4_seed_ut_tyler.png",
+"#FFFFFF"
+],
+"5 seed msu billings": [
+"opp_montana_state_billings.png",
+"#FFFFFF"
+],
+"6 seed san francisco state": [
+"opp_6_seed_san_francisco_state.png",
+"#FFFFFF"
+],
 "academy of art": [
 "opp_academy_of_art.png",
 "#FFFFFF"
@@ -17,6 +65,10 @@
 ],
 "azusa pacific university": [
 "opp_azusa_pacific_university.png",
+"#FFFFFF"
+],
+"biola": [
+"opp_biola.png",
 "#FFFFFF"
 ],
 "brigham young university": [
@@ -99,8 +151,20 @@
 "opp_central_washington.png",
 "#FFFFFF"
 ],
+"central washington university": [
+"opp_central_washington_university.png",
+"#FFFFFF"
+],
 "chaminade": [
 "opp_chaminade.png",
+"#FFFFFF"
+],
+"chico state": [
+"opp_chico_state.png",
+"#FFFFFF"
+],
+"college of idaho": [
+"opp_college_of_idaho.png",
 "#FFFFFF"
 ],
 "college of southern idaho": [
@@ -109,6 +173,10 @@
 ],
 "colorado mesa": [
 "opp_colorado_mesa.png",
+"#FFFFFF"
+],
+"colorado mesa university": [
+"opp_colorado_mesa_university.png",
 "#FFFFFF"
 ],
 "colorado st pueblo": [
@@ -403,6 +471,10 @@
 "opp_point_loma.png",
 "#FFFFFF"
 ],
+"point loma vs 5 msu billings": [
+"opp_point_loma_vs_5_msu_billings.png",
+"#FFFFFF"
+],
 "redlands": [
 "opp_redlands.png",
 "#FFFFFF"
@@ -429,6 +501,10 @@
 ],
 "saint martins": [
 "opp_saint_martins.png",
+"#FFFFFF"
+],
+"saint martins university": [
+"opp_saint_martins_university.png",
 "#FFFFFF"
 ],
 "san diego": [
@@ -467,6 +543,10 @@
 "opp_seattle_university.png",
 "#FFFFFF"
 ],
+"sonoma state": [
+"opp_sonoma_state.png",
+"#FFFFFF"
+],
 "south florida": [
 "opp_university_of_south_florida.png",
 "#FFFFFF"
@@ -491,12 +571,20 @@
 "opp_stanford_university.png",
 "#FFFFFF"
 ],
+"stanislaus state": [
+"opp_stanislaus_state.png",
+"#FFFFFF"
+],
 "texas aandm corpus christi": [
 "opp_texas_aandm_corpus_christi.png",
 "#FFFFFF"
 ],
 "texas am corpus christi": [
 "opp_texas_aandm_corpus_christi.png",
+"#FFFFFF"
+],
+"the college of idaho": [
+"opp_the_college_of_idaho.png",
 "#FFFFFF"
 ],
 "tulane": [
@@ -537,6 +625,10 @@
 ],
 "university of hawaii": [
 "opp_university_of_hawaii.png",
+"#FFFFFF"
+],
+"university of hawaii at hilo": [
+"opp_university_of_hawaii_at_hilo.png",
 "#FFFFFF"
 ],
 "university of michigan": [
@@ -589,6 +681,14 @@
 ],
 "utah": [
 "opp_university_of_utah.png",
+"#FFFFFF"
+],
+"utah valley": [
+"opp_utah_valley.png",
+"#FFFFFF"
+],
+"utah valley university": [
+"opp_utah_valley_university.png",
 "#FFFFFF"
 ],
 "vanguard": [
