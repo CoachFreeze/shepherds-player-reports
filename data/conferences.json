@@ -1,0 +1,6 @@
+{
+ "_about": "Conferences whose season stats page scrapers/conferences.py reads (every member's team batting, pitching and fielding totals and records) for the division and conference benchmarks (benchmark.py). label = the conference as data/sources.json and data/opponent_sites.json spell it (conf). read: false = the site turns away automated requests, so it is not read; its members' own sites (data/opponents) stand in.",
+ "gnac": {"label": "GNAC", "name": "Great Northwest Athletic Conference", "level": "D2", "site": "https://gnacsports.com", "sport": "baseball"},
+ "pacwest": {"label": "PacWest", "name": "Pacific West Conference", "level": "D2", "site": "https://thepacwest.com", "sport": "baseball"},
+ "bigwest": {"label": "Big West", "name": "Big West Conference", "level": "D1", "site": "https://bigwest.org", "sport": "baseball", "read": false, "why": "the site's stats pages turn away automated requests (checked 2026-12-14)"}
+}

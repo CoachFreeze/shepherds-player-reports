@@ -335,8 +335,8 @@
  "embry_riddle": {
   "label": "Embry-Riddle",
   "site": "https://erauathletics.com",
-  "conf": "",
-  "level": "",
+  "conf": "SSC",
+  "level": "D2",
   "names": [
    "Embry-Riddle",
    "Embry-Riddle Aeronautical University"
@@ -345,8 +345,8 @@
  "erskine_college": {
   "label": "Erskine College",
   "site": "https://erskinesports.com",
-  "conf": "",
-  "level": "",
+  "conf": "Conference Carolinas",
+  "level": "D2",
   "names": [
    "Erskine College"
   ]
@@ -354,8 +354,8 @@
  "florida_southern_college": {
   "label": "Florida Southern College",
   "site": "https://fscmocs.com",
-  "conf": "",
-  "level": "",
+  "conf": "SSC",
+  "level": "D2",
   "names": [
    "Florida Southern College"
   ]
@@ -363,8 +363,8 @@
  "eckerd_college": {
   "label": "Eckerd College",
   "site": "https://eckerdtritons.com",
-  "conf": "",
-  "level": "",
+  "conf": "SSC",
+  "level": "D2",
   "names": [
    "Eckerd College"
   ]
@@ -372,8 +372,8 @@
  "saint_leo_university": {
   "label": "Saint Leo University",
   "site": "https://saintleolions.com",
-  "conf": "",
-  "level": "",
+  "conf": "SSC",
+  "level": "D2",
   "names": [
    "Saint Leo University"
   ]
@@ -381,8 +381,8 @@
  "florida_tech": {
   "label": "Florida Tech",
   "site": "https://floridatechsports.com",
-  "conf": "",
-  "level": "",
+  "conf": "SSC",
+  "level": "D2",
   "names": [
    "Florida Tech",
    "Florida Tech Panthers"
@@ -391,8 +391,8 @@
  "rollins_college": {
   "label": "Rollins College",
   "site": "https://rollinssports.com",
-  "conf": "",
-  "level": "",
+  "conf": "SSC",
+  "level": "D2",
   "names": [
    "Rollins College"
   ]
@@ -400,8 +400,8 @@
  "colorado_mesa": {
   "label": "Colorado Mesa",
   "site": "https://cmumavericks.com",
-  "conf": "",
-  "level": "",
+  "conf": "RMAC",
+  "level": "D2",
   "names": [
    "Colorado Mesa",
    "Colorado Mesa University"
@@ -410,8 +410,8 @@
  "central_washington": {
   "label": "Central Washington",
   "site": "https://wildcatsports.com",
-  "conf": "",
-  "level": "",
+  "conf": "GNAC",
+  "level": "D2",
   "names": [
    "Central Washington",
    "Central Washington University"
@@ -420,8 +420,8 @@
  "saint_martin_s": {
   "label": "Saint Martin's",
   "site": "https://smusaints.com",
-  "conf": "",
-  "level": "",
+  "conf": "GNAC",
+  "level": "D2",
   "names": [
    "Saint Martin's",
    "Saint Martin's University"
@@ -430,8 +430,8 @@
  "western_oregon": {
   "label": "Western Oregon",
   "site": "https://wouwolves.com",
-  "conf": "",
-  "level": "",
+  "conf": "GNAC",
+  "level": "D2",
   "names": [
    "Western Oregon",
    "Western Oregon University"

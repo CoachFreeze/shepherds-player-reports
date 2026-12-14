@@ -652,7 +652,9 @@ def find_opponent(name, raw_site, own_site, sport='baseball', log=print):
     key = store.slugify(name)[:40]
     while key in sites and clean_site(sites[key]['site']) != osite:
         key += '_'
-    _add_opponent(key, {'label': name, 'site': osite, 'conf': '', 'level': '', 'names': sorted({name, oschool})})
+    import benchmark
+    conf, level = benchmark.conference_of(name, oschool)            # from the conference pages we read, when it is on one
+    _add_opponent(key, {'label': name, 'site': osite, 'conf': conf, 'level': level, 'names': sorted({name, oschool})})
     log(f'  new opponent: {name} ({osite})')
     return key, None
 

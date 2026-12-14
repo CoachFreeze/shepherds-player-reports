@@ -2191,8 +2191,14 @@ def team_box_stats(program):
     except Exception:
         app.logger.exception('team identity')
         I = None
+    import benchmark
+    try:
+        W = benchmark.for_program(program, year)
+    except Exception:
+        app.logger.exception('benchmark')
+        W = None
     return render_template('box_stats.html', program=program, team_label=store.program_label(program), year=year, years=ys, view=view, L=L,
-                           games=games, rd=rd, level=_bx.level(program), minpa=minpa, bio=_bx.bio, I=I)
+                           games=games, rd=rd, level=_bx.level(program), minpa=minpa, bio=_bx.bio, I=I, W=W)
 
 
 @app.route('/team/<program>/stats/player/<pid>')
@@ -2845,6 +2851,11 @@ def team_scouting_season(program, team, tab='overview'):
             ctx['I'] = identity.for_opponent(R)
         except Exception:
             app.logger.exception('team identity')
+        import benchmark
+        try:
+            ctx['W'] = benchmark.for_opponent(team, R['year'], R.get('level') or (oppscout._load_all().get(team) or {}).get('level') or 'D1')
+        except Exception:
+            app.logger.exception('benchmark')
         import umpire
         ump_series = umpire.series(program, team, R['upcoming']) if (R['upcoming'] and not is_player() and plans.allowed(program, 'games')) else None
         ctx.update(ump_series=ump_series, ump_names=(umpire.names(program) if ump_series is not None else []), ump_msg=request.args.get('ump_msg'))

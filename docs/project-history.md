@@ -300,7 +300,17 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   28-minute workflow step and was cut off mid-team. It now stops cleanly at `OPP_MINUTES` (24) and reads teams in order of when it
   last read them (`data/opponents/.read_order`, never read first), so a run that runs out of time leaves different teams each time
   and the next run starts with them.
-- **Opponents' national ranks on schedules (Dec 2026).** The "#4" a program's own schedule page prints in front of an opponent is
+- **Where you stand: division and conference benchmarks (Dec 2026).** A "Where you stand" panel tops Season Stats and each
+  season report's Overview tab (`benchmark.py`, `templates/_standing.html`): the record, its place by win % among the level's
+  teams, the conference standing, and 20 team stats (results, hitting, pitching and defense), each with a percentile among the
+  level's teams (1st to 99th, higher always better) and a place in the conference ("2nd of 12"). The pool is every team-season we
+  hold at that level: each conference's own season stats page (`scrapers/conferences.py`, `data/conferences.json`, read in the
+  scheduled scrape), then scheduled opponents' stat sheets, then a set-up program's own box scores (spring only), which replace its
+  conference row and use the school's own record line. First conferences: the GNAC and the PacWest (one page each per season,
+  every member's team totals and records). The Big West's stats pages turn away automated requests, so they are not read; its
+  members' own sites stand in. NNU's conference set to GNAC, and 11 opponents NNU's setup added with no level or conference got
+  theirs; setup now takes an opponent's conference and level from the conference pages when it is on one (`benchmark.conference_of`).
+ The "#4" a program's own schedule page prints in front of an opponent is
   kept instead of dropped (`ranks.py`, `data/ranks/<program>/<year>.json`; `sidearm.schedule_games` reads it as `rank`). Read for
   every season the scrape reads (`scrapers.run.update_ranks`), at setup, and twice a day in the spring with the schedule refresh, so
   a played game keeps the rank the opponent held that day and an upcoming game shows the newest one. A "#3" on a conference
