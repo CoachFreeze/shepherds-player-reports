@@ -135,11 +135,35 @@ def _schedule_names(program, cfg, year, games, log=print):
     except Exception as e:
         log(f'  {year}: schedule names not read ({e})')
         return
-    by_box = {b: it['name'].strip() for it in items if (it.get('name') or '').strip() for b in it.get('box') or ()}
+    import collections
+    import schedule as sched
+    by_box = {b: sched._clean_opp(it['name']) for it in items if (it.get('name') or '').strip() for b in it.get('box') or ()}
     for g in games:
         n = by_box.get(sidearm.box_id(g.get('url')))
         if n and not bx._is_us(n, program) and n.lower() != (g.get('us_label') or '').lower():
             g['opp'] = n
+    same_team(games)
+
+
+def _team_key(name):
+    """Names with the same logo in the library are the same team ('Central Wash.', 'CWU'); otherwise the words, less
+    'University', 'College' and 'The'."""
+    import pipeline
+    b = pipeline.school_badge_file(name, None)
+    if b:
+        return 'logo:' + b[0]
+    return ' '.join(w for w in re.sub(r'[^a-z0-9 ]', ' ', (name or '').lower()).split() if w not in ('university', 'the', 'college'))
+
+
+def same_team(games):
+    """One spelling per opponent in a season: 'Central Wash.' and 'Central Washington', or 'Western Oregon' and 'Western Oregon
+    University', become the more common one."""
+    import collections
+    by_key = collections.defaultdict(collections.Counter)
+    for g in games:
+        by_key[_team_key(g['opp'])][g['opp']] += 1
+    for g in games:
+        g['opp'] = by_key[_team_key(g['opp'])].most_common(1)[0][0]
 
 
 def update_roster(program, cfg, year, log=print):
@@ -186,7 +210,9 @@ def update_logos(program, cfg, year, log=print):
             n = opp_by_id.get(b)
             if n and not any(o in n.lower() for o in own):        # a box score that named the program itself is no spelling of the opponent
                 names.add(n)
+    import schedule as sched
     for img, names in by_img.items():
+        names = set(names) | {sched._clean_opp(n) for n in names}        # '1-seed Tampa' is also learned as 'Tampa'
         keys = {pipeline._lib_norm(n) for n in names} - {''}
         keys = {k for k in keys if k not in ('ncaa', 'tbd', 'tba')}
         if not keys:

@@ -300,6 +300,10 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   28-minute workflow step and was cut off mid-team. It now stops cleanly at `OPP_MINUTES` (24) and reads teams in order of when it
   last read them (`data/opponents/.read_order`, never read first), so a run that runs out of time leaves different teams each time
   and the next run starts with them.
+- **Clean opponent names from schedule pages (Dec 2026).** Schedule pages decorate names with ranks, seeds and doubleheader marks
+  ("#4 Point Loma (DH)", "1-seed Tampa"), so one opponent showed under several names. `_schedule_names` now cleans each name
+  (`schedule._clean_opp`, which also drops seeds) and `scrapers.run.same_team` gives each opponent one spelling per season, treating
+  names with the same library logo as one team. `update_logos` learns the clean name too. NNU's 2023-2026 files were cleaned in place.
   A team started just before 24 minutes could still run past 28 on a slow site (UCLA's stats pages took over 5 minutes on Dec 10),
   so no request starts after a hard stop 2 minutes later (`sidearm.DEADLINE`, `OPP_HARD_MINUTES`); a team cut off there keeps its
   stored copy, goes first next run and doesn't fail the step. Queued runs check out the newest `main`, and the commit step keeps
