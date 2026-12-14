@@ -18,9 +18,10 @@ PLAN_SIGNUPS_OPEN = False
 # Pilot schools for the 2027 season (owner, Dec 2026). Set PILOT_OPEN to False once the spots are filled: the home page section,
 # the plans page note and the sign-up checkbox all go away.
 PILOT_OPEN = True
+PILOT_TOTAL = 5               # pilot programs for 2027, counting the ones already signed up (owner, Dec 2026)
 PILOT = {
     'eyebrow': 'Pilot schools · 2027 season',
-    'title': 'We are looking for 2–3 more college programs to pilot Dugout Tracer in 2027',
+    'title': f'We are choosing {PILOT_TOTAL} college programs to pilot Dugout Tracer in 2027',
     'body': 'Pilot schools use Dugout Tracer through the 2027 season at no cost, a $2,400+ value, and help shape what we build next. '
             'Pilot schools that come on board for fall 2027 get a Founder School discount: 30% off.',
     'points': ['Every feature, set up from your athletics site and your Trackman files',
@@ -56,7 +57,7 @@ def pilot_schools():
 
 # The pilot's own page (/welcome/pilot), in step with docs/pilot-school-agreement.md.
 PILOT_PAGE = {
-    'lead': 'We are choosing 2–3 more college baseball programs to use Dugout Tracer through the 2027 season at no cost, a $2,400+ value. '
+    'lead': f'We are choosing {PILOT_TOTAL} college baseball programs in all to use Dugout Tracer through the 2027 season at no cost, a $2,400+ value. '
             'You bring your Trackman data; we do everything else, and your staff tells us what to build next.',
     'you': [('A Trackman for your games', 'Your own unit, or one you can use regularly at your home field. Game data comes only from Trackman.'),
             ('Upload your CSV files', 'Export your Trackman files after each game, and any bullpens, scrimmages or practices you want included, '
@@ -104,7 +105,7 @@ PAGES = {   # page: (path, description)
                                       'from your Trackman sessions, catching reports and a printable one-page sheet for the dugout.'),
     'catching': ('/welcome/catching', 'See how each catcher calls a game, pitch by pitch and count by count, before the next series: '
                                       'in-season catching reports for baseball coaching staffs.'),
-    'pilot': ('/welcome/pilot', 'Pilot Dugout Tracer in 2027 at no cost: we are choosing 2–3 college baseball programs. Bring your '
+    'pilot': ('/welcome/pilot', f'Pilot Dugout Tracer in 2027 at no cost: we are choosing {PILOT_TOTAL} college baseball programs. Bring your '
                                 'Trackman data and we do the rest. Founder School discount of 30% off for fall 2027.'),
     'plans': ('/welcome/plans', f'Plans for every baseball staff: Clubhouse, Gameday and Front Office. Start with a free {TRIAL_DAYS}-day trial.'),
     'signup': ('/welcome/signup', f'Start a free {TRIAL_DAYS}-day trial of {BRAND}. Give us your athletics site and we set up your '
@@ -131,23 +132,23 @@ def is_public():
 
 # The four things the product does for a staff (in the owner's order), shown near the top of the home page. Keep in step with the coach email.
 PILLARS = [
-    ('Walk into every series prepared', 'A scouting report on every opponent on your schedule.', [
+    ('Opponent Scouting', 'A scouting report on every opponent on your schedule.', [
         'Built from their own published stats, rosters and box scores, with nothing for you to enter',
         'Their likely weekend rotation, and which relievers they have been leaning on lately',
         'Which hitters to attack and how, and who is gone or new since last season',
         'Prints on one page for the dugout',
     ]),
-    ('See which way every player is trending', 'Live profiles that update with each Trackman session.', [
+    ('Player Development and Reporting', 'Live profiles that update with each Trackman session.', [
         'Biggest gains, week-by-week trends and personal bests, so progress is easy to show a player',
         'Pitch grades, swing decisions and hot zones that point to the next thing to work on',
         'A clean one-page report you can send to any player',
     ]),
-    ('Know who is ready to go', 'Team Home follows the calendar.', [
-        'Fall: development, biggest gains and a ready-for-spring checklist',
-        'Spring: your record, who is hot and cold, and which arms are rested and available',
-        'Your whole staff sees the same picture, with logins you control',
+    ('In-House Data Analyst', 'Plain-language answers, not just tables.', [
+        'Coach Insights on every player: the few patterns worth a conversation, shown only once the sample is big enough to trust',
+        'Game recaps that pick out the plays that swung the game, and team grades against the rest of your level',
+        'Who is hot and cold, and which arms are rested and available, on Team Home',
     ]),
-    ('Ready on day one', 'Setup reads your athletics site.', [
+    ('Ready on Day One', 'Setup reads your athletics site.', [
         'Your roster, your schedule, your last four springs of box scores and reports on the teams you play',
         'No data entry, and season numbers that match what your school publishes',
         'Upload the Trackman CSV you already have; players are matched for you',
@@ -342,7 +343,7 @@ def context(page=''):
     if page == 'pilot':
         extra = dict(pp=PILOT_PAGE, founder=founder_prices(), discount=plans.FOUNDER_DISCOUNT)
     return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
-                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, pilot_schools=pilot_schools() if PILOT_OPEN else [], plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
+                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, pilot_total=PILOT_TOTAL, pilot_schools=pilot_schools() if PILOT_OPEN else [], plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
                 site_url=SITE_URL, canonical=SITE_URL + PAGES[page][0] if page in PAGES else '',
                 meta_desc=PAGES.get(page, PAGES['home'])[1], share_image=SITE_URL + SHARE_IMAGE)
 

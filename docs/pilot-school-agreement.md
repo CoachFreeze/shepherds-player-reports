@@ -13,7 +13,7 @@ This Pilot School Agreement (the "Agreement") is made on \[date\] between:
 - **Dugout Tracer**, operated by \[legal entity name, e.g. the LLC being formed\], a product of Shepherds Baseball ("Dugout Tracer," "we"); and
 - **\[University or college name\]**, on behalf of its baseball program (the "Pilot School," "you"), represented by \[head coach name and title\].
 
-The purpose of the pilot is for the Pilot School to use Dugout Tracer during the 2027 season and help shape the product through regular feedback. Dugout Tracer is selecting 2 to 3 college programs as pilot schools. Pilot schools are chosen by Dugout Tracer from the applications it receives; signing up for an account or applying does not by itself make a program a Pilot School.
+The purpose of the pilot is for the Pilot School to use Dugout Tracer during the 2027 season and help shape the product through regular feedback. Dugout Tracer is selecting 5 college programs in all as pilot schools. Pilot schools are chosen by Dugout Tracer from the applications it receives; signing up for an account or applying does not by itself make a program a Pilot School.
 
 ## 2. Pilot term and cost
 
