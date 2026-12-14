@@ -391,6 +391,10 @@
 "opp_montana_state_university_billings.png",
 "#FFFFFF"
 ],
+"msu billings": [
+"opp_montana_state_billings.png",
+"#FFFFFF"
+],
 "msu denver": [
 "opp_metro_state_denver.png",
 "#FFFFFF"
@@ -523,6 +527,10 @@
 "opp_san_diego_state_university.png",
 "#FFFFFF"
 ],
+"san francisco state": [
+"opp_6_seed_san_francisco_state.png",
+"#FFFFFF"
+],
 "san jose state": [
 "opp_san_jose_state_university.png",
 "#FFFFFF"
@@ -573,6 +581,10 @@
 ],
 "stanislaus state": [
 "opp_stanislaus_state.png",
+"#FFFFFF"
+],
+"tampa": [
+"opp_1_seed_tampa.png",
 "#FFFFFF"
 ],
 "texas aandm corpus christi": [
@@ -677,6 +689,10 @@
 ],
 "usc": [
 "opp_university_of_southern_california.png",
+"#FFFFFF"
+],
+"ut tyler": [
+"opp_4_seed_ut_tyler.png",
 "#FFFFFF"
 ],
 "utah": [

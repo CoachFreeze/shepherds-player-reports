@@ -191,6 +191,7 @@ def _clean_opp(s):
     s = _clean(s)
     s = re.sub(r'^(?:vs\.?|at|@)\s+', '', s, flags=re.I)
     s = re.sub(r'^(?:#|No\.\s*)\d+\s+', '', s)
+    s = re.sub(r'^\d+(?:st|nd|rd|th)?[-\s]seed(?:ed)?\s+', '', s, flags=re.I)     # tournament seeds: '1-seed Tampa', '3rd seed ...'
     s = re.sub(r'^(?:RV|NR)\s+(?=[A-Z])', '', s)                       # poll marks: receiving votes, not ranked
     s = re.sub(r'\s*\((?:[A-Z][a-z]{1,5}\.?|[A-Z]{2}|Calif\.|Fla\.|Miss\.|Ariz\.|Ore\.|Wash\.|Idaho|Utah|Texas|Ohio|Iowa)\)\s*', ' ', s)
     s = re.sub(r'\s*\*+$', '', s)
