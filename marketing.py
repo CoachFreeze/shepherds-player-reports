@@ -143,10 +143,10 @@ PILLARS = [
         'Pitch grades, swing decisions and hot zones that point to the next thing to work on',
         'A clean one-page report you can send to any player',
     ]),
-    ('Built-in Data Analyst', 'Team Home follows the calendar.', [
-        'Fall: development, biggest gains and a ready-for-spring checklist',
-        'Spring: your record, who is hot and cold, and which arms are rested and available',
-        'Your whole staff sees the same picture, with logins you control',
+    ('Built-in Data Analyst', 'Plain-language answers, not just tables.', [
+        'Coach Insights on every player: the few patterns worth a conversation, shown only once the sample is big enough to trust',
+        'Game recaps that pick out the plays that swung the game, and team grades against the rest of your level',
+        'Who is hot and cold, and which arms are rested and available, on Team Home',
     ]),
     ('Ready on Day One', 'Setup reads your athletics site.', [
         'Your roster, your schedule, your last four springs of box scores and reports on the teams you play',
