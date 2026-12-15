@@ -26,5 +26,5 @@
 <section class="s alt"><div class="wrap"><div class="head"><p class="eyebrow">Questions</p><h2>About the pilot</h2></div>
   {% for q, a in pp.faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</div></section>
 
-<section class="band"><p class="eyebrow" style="color:#d9a066;margin:0 0 10px;">Pilot programs for 2027</p><h2>Apply to be a pilot school</h2><p>Create your account, tick the pilot box, and we will be in touch.</p><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;"><a class="btn cu" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a><a class="btn alt" href="{{ url_for('welcome_features') }}">See the features</a></div></section>
+<section class="band"><p class="eyebrow" style="color:#d9a066;margin:0 0 10px;">Pilot programs for 2027</p><h2>Apply to be a pilot school</h2><p>Create your account, tick the pilot box, and we will be in touch. Applying means accepting the <a href="{{ url_for('welcome_pilot_terms') }}" style="color:#e9c79a;">Pilot School Terms and Conditions</a>.</p><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;"><a class="btn cu" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a><a class="btn alt" href="{{ url_for('welcome_features') }}">See the features</a></div></section>
 {% endblock %}

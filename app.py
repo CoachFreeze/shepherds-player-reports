@@ -4274,6 +4274,13 @@ def welcome_pilot():
     return _site_gate() or render_template('site_pilot.html', **marketing.context('pilot'))
 
 
+@app.route('/welcome/pilot/terms')
+def welcome_pilot_terms():
+    """The Pilot School Terms and Conditions an applicant accepts on sign-up (marketing.PILOT_TERMS). Kept open even after the pilot
+    closes, so programs that accepted them can still read them."""
+    return _site_gate() or render_template('site_pilot_terms.html', **marketing.context('pilot_terms'))
+
+
 @app.route('/welcome/plans')
 def welcome_plans():
     return _site_gate() or render_template('site_plans.html', **marketing.context('plans'))
@@ -4322,6 +4329,8 @@ def welcome_signup():
             error = 'The passwords do not match.'
         elif not request.form.get('agree'):
             error = 'Please confirm the checkbox to continue.'
+        elif f['pilot'] and marketing.PILOT_OPEN and not request.form.get('pilot_terms'):
+            error = 'To apply as a pilot school, read and accept the Pilot School Terms and Conditions.'
         elif pslug in store.ADMIN_ONLY_PROGRAMS or pslug in store.DEMO_PROGRAMS or any(c.get('program') == pslug for c in existing.values()) \
                 or pslug in {p for p, _ in store.list_programs()}:
             error = 'A team with that name already exists. Ask your head coach to add you as an assistant, or use a more specific name.'
@@ -4329,7 +4338,9 @@ def welcome_signup():
             _SIGNUPS.setdefault(ip, []).append(now)
             store.add_coach(u, f['name'], pw, role='program', program=pslug, program_label=f['school'], push=False)
             store.update_coach(u, email=f['email'], signup=True, created=datetime.date.today().isoformat(),
-                               **({'pilot_request': datetime.date.today().isoformat()} if f['pilot'] and marketing.PILOT_OPEN else {}))
+                               **({'pilot_request': datetime.date.today().isoformat(), 'pilot_terms': marketing.PILOT_TERMS_VERSION,
+                                  'pilot_terms_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')}
+                                 if f['pilot'] and marketing.PILOT_OPEN else {}))
             end = plans.start_trial(pslug)
             plans.track('signup', u, pslug, email=f['email'], **({'pilot': True} if f['pilot'] and marketing.PILOT_OPEN else {}))
             notify.signup(u, f['name'], f['email'], f['school'], pslug, bool(f['pilot'] and marketing.PILOT_OPEN))
