@@ -166,6 +166,18 @@ def same_team(games):
         g['opp'] = by_key[_team_key(g['opp'])].most_common(1)[0][0]
 
 
+def update_ranks(program, cfg, year, log=print):
+    """Opponents' national ranks as the season's schedule page prints them ('#4 Point Loma'): data/ranks/ (ranks.py)."""
+    import ranks
+    try:
+        games = sidearm.schedule_games(cfg['site'], cfg.get('sport', 'baseball'), year)
+    except Exception as e:
+        log(f'  {year} ranks: schedule not available ({e})')
+        return
+    n = ranks.save(program, year, games)
+    log(f'  {year} ranks: {n} game(s) against a ranked opponent')
+
+
 def update_roster(program, cfg, year, log=print):
     try:
         players = sidearm.roster(cfg['site'], cfg.get('sport', 'baseball'), year)
@@ -250,9 +262,9 @@ def main(argv=None):
     ap.add_argument('--program', action='append', help='only this program (repeatable)')
     ap.add_argument('--years', type=int, nargs='+', help='seasons to read (default: the current one)')
     ap.add_argument('--full', action='store_true', help='re-read every box score, not just new and recent ones')
-    ap.add_argument('--only', action='append', choices=['box', 'roster', 'logos'], help='just these parts (repeatable)')
+    ap.add_argument('--only', action='append', choices=['box', 'roster', 'logos', 'ranks'], help='just these parts (repeatable)')
     a = ap.parse_args(argv)
-    parts = set(a.only or ['box', 'roster', 'logos'])
+    parts = set(a.only or ['box', 'roster', 'logos', 'ranks'])
     years = a.years or current_years()
     progs = {k: v for k, v in bx.PROGRAMS.items() if not a.program or k in a.program}
     ok = True
@@ -267,6 +279,8 @@ def main(argv=None):
                     update_roster(program, cfg, year)
                 if 'logos' in parts:
                     update_logos(program, cfg, year)
+                if 'ranks' in parts:
+                    update_ranks(program, cfg, year)
             except Exception as e:
                 ok = False
                 print(f'  {year}: FAILED: {e}')

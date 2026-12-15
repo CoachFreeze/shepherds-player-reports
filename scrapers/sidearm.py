@@ -610,6 +610,22 @@ def _site_root(href):
     return f'{u.scheme}://{u.netloc}'
 
 
+def _rank(el, name_el=None, opp=''):
+    """The opponent's national rank as the schedule prints it: '#4' or 'No. 4' in front of the name, or an element of its own whose
+    class says rank. None when there is none (seeds and 'RV' are not ranks)."""
+    import ranks
+    if name_el is not None:                                        # older Sidearm: the line holds one team, the opponent
+        for r in el.select('[class*="opponent"] [class*="rank"], [class*="opponent-rank"], [class*="opponent-ranking"]'):
+            n = ranks.parse(_txt(r)) or ranks.parse('#' + _txt(r))
+            if n:
+                return n
+        return ranks.parse(_txt(name_el))
+    if opp:                                                        # newer cards: '#4' just before the opponent's name in the card text
+        m = re.search(r'(?:#|No\.\s*)(\d{1,2})\s+' + re.escape(opp.split()[0]), _txt(el))
+        return ranks.parse('#' + m.group(1)) if m else None
+    return None
+
+
 def schedule_games(site, sport_path, year):
     """[{'date','time','at','opp','loc','tournament','result','opp_site'}] for every game on the season's schedule page, in page
     order. opp_site is the opponent's own athletics site when the page links to it (most Sidearm schedules do). Raises when the
@@ -626,6 +642,7 @@ def schedule_games(site, sport_path, year):
         aria = ' '.join(x.get('aria-label') or '' for x in li.select('a[aria-label]'))
         opp = _txt(a) if a is not None else _txt(name_el)
         opp = re.sub(r'\s*\((?:DH|dh)\)\s*$', '', opp).strip()
+        rank = _rank(li, name_el)
         locs = li.select_one('.sidearm-schedule-game-location')
         loc = ' / '.join(_txt(s) for s in locs.find_all('span', recursive=False) if _txt(s)) if locs is not None else ''
         at = ('Neutral' if 'sidearm-schedule-neutral-game' in cls else 'Away' if 'sidearm-schedule-away-game' in cls
@@ -643,7 +660,7 @@ def schedule_games(site, sport_path, year):
         out.append({'date': date, 'time': _sched_time(spans[1] if len(spans) > 1 else ''), 'at': at, 'opp': opp[:60], 'loc': loc[:120],
                     'tournament': tour[:80], 'result': _txt(res).replace(' ,', ',') if res is not None else '',
                     'opp_site': _site_root(a.get('href') if a is not None else ''),
-                    'conf': bool(li.select_one('.sidearm-schedule-game-conference'))})
+                    'conf': bool(li.select_one('.sidearm-schedule-game-conference')), 'rank': rank})
     if out:
         return out
     for card in d.select('.c-schedulepage__games .s-game-card, .s-game-card'):   # newer Sidearm (Nuxt): best effort
@@ -662,7 +679,8 @@ def schedule_games(site, sport_path, year):
         low = txt.lower()
         out.append({'date': date, 'time': _sched_time(txt), 'at': 'Away' if re.search(r'\bat\b', low) and ' vs' not in low else 'Home',
                     'opp': opp[:60], 'loc': '', 'tournament': '', 'result': '',
-                    'opp_site': _site_root(opp_a.get('href')) if opp_a is not None else '', 'conf': False})
+                    'opp_site': _site_root(opp_a.get('href')) if opp_a is not None else '', 'conf': False,
+                    'rank': _rank(card, None, opp)})
     return out
 
 

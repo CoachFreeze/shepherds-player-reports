@@ -430,7 +430,8 @@ def _games(program, win, today, all_played):
     t = len(played) - w - l_
     form = ['W' if g['us'] > g['them'] else ('L' if g['us'] < g['them'] else 'T') for g in played[-10:]]
     _m, rest = sched.split(program, played)
-    upcoming = [dict(s, date_s=_fmt_date(s['date'])) for s in rest if s['date'] >= today.isoformat()][:5]
+    import ranks
+    upcoming = [dict(s, date_s=_fmt_date(s['date']), rank=ranks.of_game(program, s['date'], s['opp'])) for s in rest if s['date'] >= today.isoformat()][:5]
     return {'played': played[::-1], 'w': w, 'l': l_, 't': t, 'form': form, 'last': played[-1] if played else None, 'upcoming': upcoming}
 
 

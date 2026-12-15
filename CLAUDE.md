@@ -39,6 +39,11 @@ width, and check the server log for tracebacks.
   Team identity (`identity.py`: grades vs the level's opponent team-seasons) tops Season Stats and each season report's Overview tab.
   Our players' profiles show a spring Season Stats line above Coach Insights (`cardstats.py`: box scores, else tracked games).
   Run by hand: `pip install -r scrapers/requirements.txt && python -m scrapers.run --program biola_university`.
+- `benchmark.py` "Where you stand" on Season Stats and season reports: record and 20 team stats as percentiles among the level's
+  teams and places in the conference. Pool: conference stats pages (`scrapers/conferences.py`, `data/conferences.json`), then opponents'
+  stat sheets, then our box scores. A conference whose site blocks automated requests is marked `read: false`, never worked around.
+- `ranks.py` opponents' national ranks as each program's own schedule page prints them ("#4 Point Loma"; `data/ranks/`), shown before
+  opponent names on schedules and scouting cards. Seeds on postseason games are skipped.
 - `onramp.py` sets up a new program from its athletics site (roster, schedule, last four springs, scheduled opponents); requests in
   `data/onramp/requests/`, progress in `data/onramp/<program>.json`, run by `.github/workflows/onramp.yml` (or a local thread without GitHub sync).
   Setup page: `/team/<program>/setup`. Schedule uploads (Excel/CSV/PDF): `schedule.parse_upload`.

@@ -300,6 +300,29 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   28-minute workflow step and was cut off mid-team. It now stops cleanly at `OPP_MINUTES` (24) and reads teams in order of when it
   last read them (`data/opponents/.read_order`, never read first), so a run that runs out of time leaves different teams each time
   and the next run starts with them.
+- **Where you stand: division and conference benchmarks (Dec 2026).** A "Where you stand" panel tops Season Stats and each
+  season report's Overview tab (`benchmark.py`, `templates/_standing.html`): the record, its place by win % among the level's
+  teams, the conference standing, and 20 team stats (results, hitting, pitching and defense), each with a percentile among the
+  level's teams (1st to 99th, higher always better) and a place in the conference ("2nd of 12"). The pool is every team-season we
+  hold at that level: each conference's own season stats page (`scrapers/conferences.py`, `data/conferences.json`, read in the
+  scheduled scrape), then scheduled opponents' stat sheets, then a set-up program's own box scores (spring only), which replace its
+  conference row and use the school's own record line. Every D2 and D1 baseball conference is in `data/conferences.json`; 45 read
+  (19 D2, 26 D1: about 230 D2 and 275 D1 teams for 2026). Not read, each with its reason in the file: the Big West and WAC (turn
+  away automated requests), G-MAC and Gulf South (drop or time out automated requests), CIAA and MEAC (no baseball stats page)
+  and SEC (not a Sidearm site); their teams on a schedule come from their own sites. The Mountain West posts no baseball stats on
+  its own site either, so its entry lists its 9 members' sites (`members`, with the springs each played in it) and each member's
+  own stats page gives its team row (`scrapers.conferences._members`; at least 3 must read). Tested here on UNLV; the scheduled
+  scrape reads the rest from GitHub's runners. A finished spring is read once; the spring under way twice a day. Teams are matched across sources by name less
+  "University"/"College" and within the same conference (`benchmark._k`); the pool is kept 10 minutes. The conference sites were
+  first tested from GitHub's runners (a temporary workflow, removed), since this environment allows at most 20 new hosts per change. NNU's conference set to GNAC, and 11 opponents NNU's setup added with no level or conference got
+  theirs; setup now takes an opponent's conference and level from the conference pages when it is on one (`benchmark.conference_of`).
+ The "#4" a program's own schedule page prints in front of an opponent is
+  kept instead of dropped (`ranks.py`, `data/ranks/<program>/<year>.json`; `sidearm.schedule_games` reads it as `rank`). Read for
+  every season the scrape reads (`scrapers.run.update_ranks`), at setup, and twice a day in the spring with the schedule refresh, so
+  a played game keeps the rank the opponent held that day and an upcoming game shows the newest one. A "#3" on a conference
+  tournament or NCAA game is the bracket seed, so those are skipped (`ranks.SEEDED`). Shown as a badge before the opponent's name
+  on the Schedule, Team Home's upcoming games, the Scouting tab cards and a season report's upcoming games. NNU's 2023-2025
+  regular-season ranks were filled from the names stored before the Dec 14 cleaning; the next full read fills the rest.
 - **Clean opponent names from schedule pages (Dec 2026).** Schedule pages decorate names with ranks, seeds and doubleheader marks
   ("#4 Point Loma (DH)", "1-seed Tampa"), so one opponent showed under several names. `_schedule_names` now cleans each name
   (`schedule._clean_opp`, which also drops seeds) and `scrapers.run.same_team` gives each opponent one spelling per season, treating

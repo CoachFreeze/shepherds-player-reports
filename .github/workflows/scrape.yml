@@ -73,6 +73,13 @@ jobs:
         if: always()
         run: python -m onramp --schedules
 
+      - name: Conference stats pages (division and conference benchmarks)
+        if: always()
+        timeout-minutes: 15          # about 45 pages in the spring (finished seasons are read once)
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: python -m scrapers.conferences
+
       - name: Read upcoming opponents' stats and rosters (scouting reports)
         if: always()
         timeout-minutes: 28           # box scores stop at 18 minutes (OPP_BOX_MINUTES); the whole pass stops at 24 (OPP_MINUTES)
@@ -94,7 +101,7 @@ jobs:
         run: |
           git config user.name "dugout-tracer-stats-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f data/boxscores data/opponents data/prior data/draft assets/schools/lib data/onramp data/schedules data/sources.json data/opponent_sites.json
+          git add -f data/boxscores data/ranks data/conferences data/opponents data/prior data/draft assets/schools/lib data/onramp data/schedules data/sources.json data/opponent_sites.json
           if git diff --cached --quiet; then
             echo "Nothing new on the sites."
             exit 0

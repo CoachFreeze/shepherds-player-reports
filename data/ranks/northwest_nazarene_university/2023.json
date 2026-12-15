@@ -1,0 +1,35 @@
+{
+ "updated": "2026-12-14",
+ "games": [
+  {
+   "date": "2023-02-03",
+   "opp": "Point Loma",
+   "rank": 4
+  },
+  {
+   "date": "2023-02-04",
+   "opp": "Point Loma",
+   "rank": 4
+  },
+  {
+   "date": "2023-02-06",
+   "opp": "Point Loma",
+   "rank": 4
+  },
+  {
+   "date": "2023-02-23",
+   "opp": "Colorado Mesa University",
+   "rank": 6
+  },
+  {
+   "date": "2023-02-24",
+   "opp": "Colorado Mesa University",
+   "rank": 6
+  },
+  {
+   "date": "2023-02-25",
+   "opp": "Colorado Mesa University",
+   "rank": 6
+  }
+ ]
+}

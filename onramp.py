@@ -498,6 +498,7 @@ def run(req, log=None):
         last_games = sidearm.schedule_games(site, sport, season - 1)
     except Exception as e:
         S.log(f'  {season - 1} schedule: not available ({e})')
+    raw_site, raw_last = [dict(g) for g in site_games], [dict(g) for g in last_games]     # names still carry '#4' ranks
     for g in site_games + last_games:                       # 'Cedarville (Ohio)' -> 'Cedarville', as an uploaded schedule spells it
         if not g.get('tournament'):
             g['opp'] = sched._clean_opp(g['opp'])[:60] or g['opp']
@@ -536,6 +537,12 @@ def run(req, log=None):
             box.update_logos(program, cfg, season, log=S.log)
         except Exception as e:
             S.log(f'  {season} logos: {e}')
+        try:                                    # opponents' ranks as the schedule prints them ('#4 Point Loma'), this season and last
+            import ranks
+            ranks.save(program, season, raw_site)
+            ranks.save(program, season - 1, raw_last)
+        except Exception as e:
+            S.log(f'  ranks: {e}')
 
         # 2. the last four springs: box scores, play-by-play, records, and each season's roster
         years, rows = list(range(season - STAT_YEARS, season)), []
@@ -545,6 +552,8 @@ def run(req, log=None):
             try:
                 n = box.update_box(program, cfg, y, log=S.log)
                 box.update_roster(program, cfg, y, log=S.log)
+                if y < season - 1:
+                    box.update_ranks(program, cfg, y, log=S.log)
                 try:                            # after the box scores, so the logos learn the box scores' spellings too
                     box.update_logos(program, cfg, y, log=S.log)
                 except Exception as e:
@@ -643,7 +652,9 @@ def find_opponent(name, raw_site, own_site, sport='baseball', log=print):
     key = store.slugify(name)[:40]
     while key in sites and clean_site(sites[key]['site']) != osite:
         key += '_'
-    _add_opponent(key, {'label': name, 'site': osite, 'conf': '', 'level': '', 'names': sorted({name, oschool})})
+    import benchmark
+    conf, level = benchmark.conference_of(name, oschool)            # from the conference pages we read, when it is on one
+    _add_opponent(key, {'label': name, 'site': osite, 'conf': conf, 'level': level, 'names': sorted({name, oschool})})
     log(f'  new opponent: {name} ({osite})')
     return key, None
 
@@ -724,6 +735,11 @@ def refresh_schedule(program, cfg, log=print):
         log('  no schedule on file: skipped')
         return []
     games = sidearm.schedule_games(site, sport, season)
+    try:
+        import ranks
+        ranks.save(program, season, games)                  # before the names are cleaned: '#4 Point Loma' carries the rank
+    except Exception as e:
+        log(f'  {season} ranks: not saved ({e})')
     for g in games:
         if not g.get('tournament'):
             g['opp'] = sched._clean_opp(g['opp'])[:60] or g['opp']
