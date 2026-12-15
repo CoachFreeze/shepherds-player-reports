@@ -1,0 +1,30 @@
+{
+ "updated": "2026-12-15",
+ "games": [
+  {
+   "date": "2023-02-21",
+   "opp": "Cal Poly Pomona",
+   "rank": 11
+  },
+  {
+   "date": "2023-03-02",
+   "opp": "Hawaii Hilo",
+   "rank": 23
+  },
+  {
+   "date": "2023-03-07",
+   "opp": "Cal Poly Pomona",
+   "rank": 15
+  },
+  {
+   "date": "2023-04-07",
+   "opp": "Point Loma",
+   "rank": 24
+  },
+  {
+   "date": "2023-04-08",
+   "opp": "Point Loma",
+   "rank": 24
+  }
+ ]
+}

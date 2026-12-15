@@ -1,0 +1,45 @@
+{
+ "updated": "2026-12-15",
+ "games": [
+  {
+   "date": "2025-03-07",
+   "opp": "UC Irvine",
+   "rank": 18
+  },
+  {
+   "date": "2025-03-08",
+   "opp": "UC Irvine",
+   "rank": 18
+  },
+  {
+   "date": "2025-03-09",
+   "opp": "UC Irvine",
+   "rank": 18
+  },
+  {
+   "date": "2025-04-08",
+   "opp": "UCLA",
+   "rank": 10
+  },
+  {
+   "date": "2025-05-06",
+   "opp": "UCLA",
+   "rank": 17
+  },
+  {
+   "date": "2025-05-15",
+   "opp": "Oregon State University",
+   "rank": 7
+  },
+  {
+   "date": "2025-05-16",
+   "opp": "Oregon State University",
+   "rank": 7
+  },
+  {
+   "date": "2025-05-17",
+   "opp": "Oregon State University",
+   "rank": 7
+  }
+ ]
+}

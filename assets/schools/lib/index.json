@@ -551,6 +551,14 @@
 "opp_seattle_university.png",
 "#FFFFFF"
 ],
+"seed hawaii pacific": [
+"opp_hawaii_pacific.png",
+"#FFFFFF"
+],
+"seed westmont": [
+"opp_westmont.png",
+"#FFFFFF"
+],
 "sonoma state": [
 "opp_sonoma_state.png",
 "#FFFFFF"

@@ -1,0 +1,35 @@
+{
+ "updated": "2026-12-15",
+ "games": [
+  {
+   "date": "2025-02-15",
+   "opp": "Point Loma",
+   "rank": 6
+  },
+  {
+   "date": "2025-02-17",
+   "opp": "Point Loma",
+   "rank": 6
+  },
+  {
+   "date": "2025-04-04",
+   "opp": "Westmont",
+   "rank": 4
+  },
+  {
+   "date": "2025-04-05",
+   "opp": "Westmont",
+   "rank": 4
+  },
+  {
+   "date": "2025-05-07",
+   "opp": "Westmont",
+   "rank": 1
+  },
+  {
+   "date": "2025-05-08",
+   "opp": "Hawaii Pacific (Elimination Game)",
+   "rank": 3
+  }
+ ]
+}

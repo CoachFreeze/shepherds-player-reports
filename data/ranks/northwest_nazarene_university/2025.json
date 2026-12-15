@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14",
+ "updated": "2026-12-15",
  "games": [
   {
    "date": "2025-02-21",
@@ -10,6 +10,16 @@
    "date": "2025-02-22",
    "opp": "Colorado Mesa",
    "rank": 24
+  },
+  {
+   "date": "2025-05-15",
+   "opp": "Point Loma vs. #5 MSU Billings",
+   "rank": 4
+  },
+  {
+   "date": "2025-05-16",
+   "opp": "Point Loma vs. #5 MSU Billings",
+   "rank": 4
   }
  ]
 }
