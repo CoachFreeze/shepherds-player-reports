@@ -1,0 +1,15 @@
+/* Shared by the 5 x 7 in pilot flyer drafts (draft_a/b/c.html). Brand tokens match templates/site_base.html. */
+@page{size:5in 7in;margin:0;}
+:root{--ink:#12372c;--dark:#15483a;--dark2:#0f3a2e;--cream:#f6f1e4;--copper:#b5763a;--copper-l:#e9c79a;--muted:#5d6b63;--line:#e4dccb;--card:#fffdf8;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:#888;}
+body{font-family:'Barlow',Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.3;}
+.page{width:5in;height:7in;overflow:hidden;position:relative;margin:0 auto 20px;break-after:page;}
+.page:last-child{break-after:auto;}
+@media print{html,body{background:none;} .page{margin:0;}}
+h1,h2,h3,.ey,.num{font-family:'Oswald',Arial,sans-serif;}
+.ey{text-transform:uppercase;letter-spacing:.16em;font-weight:600;font-size:8pt;color:var(--copper-l);}
+.shot{border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.28);}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block;}
+.qr{background:#fff;border-radius:6px;padding:.05in;}
+.qr img{width:100%;height:100%;display:block;}
