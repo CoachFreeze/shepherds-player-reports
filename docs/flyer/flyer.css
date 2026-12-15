@@ -1,4 +1,4 @@
-/* Shared by the 5 x 7 in pilot flyer drafts (draft_a/b/c.html). Brand tokens match templates/site_base.html. */
+/* Shared by the 5 x 7 in pilot flyer drafts (draft_a.html, draft_c.html). Brand tokens match templates/site_base.html. */
 @page{size:5in 7in;margin:0;}
 :root{--ink:#12372c;--dark:#15483a;--dark2:#0f3a2e;--cream:#f6f1e4;--copper:#b5763a;--copper-l:#e9c79a;--muted:#5d6b63;--line:#e4dccb;--card:#fffdf8;}
 *{box-sizing:border-box;margin:0;padding:0;}

@@ -1,9 +1,10 @@
 // Builds the 5 x 7 in pilot flyers into PDFs (page 1 front, page 2 back) and a PNG of each side.
-//   node docs/flyer/build.js                 builds every flyer: pilot_flyer.html and draft_a/b/c.html
-//   node docs/flyer/build.js draft_b         builds one
+//   node docs/flyer/build.js                 builds every flyer: pilot_flyer.html and draft_a.html and draft_c.html
+//   node docs/flyer/build.js draft_c         builds one
 // Needs Playwright with Chromium. The QR code (qr_home.svg) points at https://dugouttracer.shepherdsbaseball.org. To remake it:
 //   pip install segno && python -c "import segno; segno.make('https://dugouttracer.shepherdsbaseball.org', error='q').save('docs/flyer/qr_home.svg', scale=10, border=0, dark='#12372c', light=None)"
-// The screenshots in img/ are crops of static/site/*.jpg (sample data only).
+// The screenshots in img/ are Long Beach State fall 2026 Trackman pages with every player name, the school's name and logo, and its home
+// field's name and distances removed (owner, Dec 15 2026). Don't add named players.
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
