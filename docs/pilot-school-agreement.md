@@ -18,7 +18,7 @@ The purpose of the pilot is for the Pilot School to use Dugout Tracer during the
 ## 2. Pilot term and cost
 
 - **Term.** The pilot starts on the date both parties sign and ends on **June 30, 2027** (the "Pilot Term"), unless ended earlier under Section 7.
-- **No cost.** The Pilot School pays nothing for Dugout Tracer during the Pilot Term. This is a value of more than $2,400, the list price of the Front Office plan for one year.
+- **No cost.** The Pilot School pays nothing for Dugout Tracer during the Pilot Term. The Pilot School uses the Front Office plan, the highest plan, with every feature, a value of $2,495, the list price of the Front Office plan for one year.
 - **Access.** During the Pilot Term the Pilot School has every Dugout Tracer feature, with unlimited players and coaching staff logins.
 - **After the pilot.** When the Pilot Term ends, access continues only if the Pilot School signs up for a paid plan (see Section 5). Nothing in this Agreement commits the Pilot School to buy a plan.
 
