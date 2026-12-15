@@ -57,7 +57,8 @@ def pilot_schools():
 
 # The pilot's own page (/welcome/pilot), in step with docs/pilot-school-agreement.md.
 PILOT_PAGE = {
-    'lead': f'We are choosing {PILOT_TOTAL} college baseball programs in all to use Dugout Tracer through the 2027 season at no cost, a $2,400+ value. '
+    'lead': f'We are choosing {PILOT_TOTAL} college baseball programs in all to use Dugout Tracer through the 2027 season at no cost. '
+            'For this first year, pilot schools are on Front Office, our highest plan, with every feature: a $2,495 value. '
             'You bring your Trackman data; we do everything else, and your staff tells us what to build next.',
     'you': [('A Trackman for your games', 'Your own unit, or one you can use regularly at your home field. Game data comes only from Trackman.'),
             ('Upload your CSV files', 'Export your Trackman files after each game, and any bullpens, scrimmages or practices you want included, '
@@ -74,9 +75,10 @@ PILOT_PAGE = {
     'steps': [('Apply', 'Create your account and tick the pilot box. Your staff can start the free trial right away.'),
               ('We choose', 'We read every application and pick the pilot schools ourselves.'),
               ('Sign the agreement', 'A short pilot agreement sets out what each side does, and how your data is kept private.'),
-              ('Coach with it', 'Full access through June 30, 2027. Stay on for fall 2027 and you are a Founder School, 30% off.')],
+              ('Coach with it', 'Front Office, our highest plan, through June 30, 2027. Stay on for fall 2027 and you are a Founder School, 30% off.')],
     'faq': [('Who can apply?', 'College baseball programs with a Trackman available for their games.'),
-            ('What does it cost?', 'Nothing. Pilot schools use every feature through June 30, 2027 at no cost, and are not committed to buy a plan afterward.'),
+            ('Which plan do pilot schools get?', 'Front Office, our highest plan, with every feature, for this first year as a pilot school (through June 30, 2027).'),
+            ('What does it cost?', 'Nothing. Pilot schools use Front Office through June 30, 2027 at no cost, and are not committed to buy a plan afterward.'),
             ('What is the Founder School discount?', 'Pilot schools that sign up for a paid plan starting in fall 2027 get 30% off that plan\'s list price.'),
             ('Who sees our data?', 'Only the logins your head coach approves. Your Trackman data stays yours, is never shown to other programs '
                                   'and is never sold. If you do not continue, we delete it on request.'),
