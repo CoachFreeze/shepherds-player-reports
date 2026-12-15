@@ -1,0 +1,45 @@
+{
+ "updated": "2026-12-15",
+ "games": [
+  {
+   "date": "2026-05-07",
+   "opp": "Montana State University Billings",
+   "rank": 2
+  },
+  {
+   "date": "2026-05-07",
+   "opp": "Western Oregon University",
+   "rank": 3
+  },
+  {
+   "date": "2026-05-08",
+   "opp": "Western Oregon",
+   "rank": 3
+  },
+  {
+   "date": "2026-05-14",
+   "opp": "Cal State San Marcos",
+   "rank": 4
+  },
+  {
+   "date": "2026-05-15",
+   "opp": "Cal State Monterey Bay",
+   "rank": 1
+  },
+  {
+   "date": "2026-05-16",
+   "opp": "Cal State Monterey Bay",
+   "rank": 1
+  },
+  {
+   "date": "2026-05-21",
+   "opp": "Point Loma",
+   "rank": 2
+  },
+  {
+   "date": "2026-05-22",
+   "opp": "Point Loma",
+   "rank": 2
+  }
+ ]
+}
