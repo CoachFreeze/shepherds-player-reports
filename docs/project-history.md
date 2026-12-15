@@ -308,9 +308,11 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   scheduled scrape), then scheduled opponents' stat sheets, then a set-up program's own box scores (spring only), which replace its
   conference row and use the school's own record line. Every D2 and D1 baseball conference is in `data/conferences.json`; 45 read
   (19 D2, 26 D1: about 230 D2 and 275 D1 teams for 2026). Not read, each with its reason in the file: the Big West and WAC (turn
-  away automated requests), G-MAC and Gulf South (drop or time out automated requests), Mountain West and CIAA (the newer Sidearm
-  stats layout, not parsed yet), MEAC (no stats page) and SEC (not a Sidearm site); their teams on a schedule come from their own
-  sites. A finished spring is read once; the spring under way twice a day. Teams are matched across sources by name less
+  away automated requests), G-MAC and Gulf South (drop or time out automated requests), CIAA and MEAC (no baseball stats page)
+  and SEC (not a Sidearm site); their teams on a schedule come from their own sites. The Mountain West posts no baseball stats on
+  its own site either, so its entry lists its 9 members' sites (`members`, with the springs each played in it) and each member's
+  own stats page gives its team row (`scrapers.conferences._members`; at least 3 must read). Tested here on UNLV; the scheduled
+  scrape reads the rest from GitHub's runners. A finished spring is read once; the spring under way twice a day. Teams are matched across sources by name less
   "University"/"College" and within the same conference (`benchmark._k`); the pool is kept 10 minutes. The conference sites were
   first tested from GitHub's runners (a temporary workflow, removed), since this environment allows at most 20 new hosts per change. NNU's conference set to GNAC, and 11 opponents NNU's setup added with no level or conference got
   theirs; setup now takes an opponent's conference and level from the conference pages when it is on one (`benchmark.conference_of`).

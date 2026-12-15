@@ -4,7 +4,8 @@ conference benchmarks (benchmark.py).
 A Sidearm conference site's stats page (stats.aspx?path=baseball&year=YYYY) lists every member's team batting, pitching and
 fielding totals for the season, with each team's overall and conference record. Those are school- and conference-published
 facts; only the team rows and records are kept, no player lines. A conference whose site turns away automated requests is not
-read (its entry says so); its members' own sites stand in (data/opponents).
+read (its entry says so). A conference that posts no stats page lists its members' sites instead (`members`), and each member's
+own season stats page is read for its team row.
 
     python -m scrapers.conferences                      # every conference: the spring under way, and finished ones not read yet
     python -m scrapers.conferences --conf gnac --years 2025 2026
@@ -95,7 +96,41 @@ def read(key, cfg, year, log=print):
     if not teams:
         log(f'  {year}: no team totals on the page yet')
         return None
-    out = {'conf': key, 'label': cfg.get('label') or key, 'level': cfg.get('level'), 'year': int(year), 'source': url,
+    return _save(key, cfg, year, teams, url, log)
+
+
+def _members(key, cfg, year, log=print):
+    """A conference that posts no stats page of its own: each member's own season stats page (cfg['members']: label, site, and
+    the first and last spring it played in the conference), kept as the same team rows. A member whose page can't be read is left
+    out and named in the log."""
+    teams, missed = {}, []
+    for m in cfg.get('members') or []:
+        if not (m.get('from', 0) <= int(year) <= m.get('to', 9999)):
+            continue
+        try:
+            S = sidearm.stats_page(m['site'], cfg.get('sport', 'baseball'), year)
+        except Exception as e:
+            missed.append(f"{m['label']} ({str(e)[:60]})")
+            continue
+        T = S.get('totals') or {}
+        bat, pit = (T.get('bat') or {}).get('team'), (T.get('pit') or {}).get('team')
+        if not (bat and pit):
+            missed.append(f"{m['label']} (no team totals)")
+            continue
+        cp = (T.get('conf_pit') or {}).get('team') or {}
+        rec = [pit.get('W'), pit.get('L'), 0] if isinstance(pit.get('W'), int) else None
+        teams[m['label']] = {'bat': bat, 'pit': pit, 'fld': (T.get('fld') or {}).get('team') or {}, 'overall': rec,
+                             'conf': [cp.get('W'), cp.get('L'), 0] if isinstance(cp.get('W'), int) else None, 'site': m['site']}
+    if missed:
+        log(f"  {year}: not read for {', '.join(missed)}")
+    if len(teams) < 3:
+        log(f'  {year}: only {len(teams)} member page(s) read; not saved')
+        return None
+    return _save(key, cfg, year, teams, 'members\' own stats pages', log)
+
+
+def _save(key, cfg, year, teams, source, log=print):
+    out = {'conf': key, 'label': cfg.get('label') or key, 'level': cfg.get('level'), 'year': int(year), 'source': source,
            'updated': datetime.date.today().isoformat(), 'teams': teams}
     p = os.path.join(OUT_DIR, key, f'{int(year)}.json')
     try:
@@ -140,7 +175,7 @@ def main(argv=None):
             if not a.years and y != playing and os.path.exists(os.path.join(OUT_DIR, key, f'{y}.json')):
                 continue                                         # a finished spring already read: its page doesn't change
             try:
-                read(key, cfg, y)
+                (_members if cfg.get('members') else read)(key, cfg, y)
             except Exception as e:
                 ok = False
                 print(f'  {y}: FAILED ({e})')
