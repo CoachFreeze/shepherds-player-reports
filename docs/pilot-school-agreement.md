@@ -4,6 +4,8 @@ Draft of Dec 9, 2026. The working copy is the Claude Doc https://claude.ai/artif
 
 This agreement gives a selected college baseball program free use of Dugout Tracer through June 30, 2027, in return for running its Trackman game data through the platform and giving feedback.
 
+> Applicants accept a short public version of these terms on sign-up: the Pilot School Terms and Conditions (`marketing.PILOT_TERMS`, /welcome/pilot/terms). Keep the two in step.
+
 > **Draft for attorney review.** This is a working draft, not legal advice. Have an attorney review it before anyone signs, especially the data, privacy and liability sections. Items in \[brackets\] are to be filled in for each school.
 
 ## 1. Parties and purpose

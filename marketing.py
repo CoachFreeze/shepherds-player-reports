@@ -81,8 +81,70 @@ PILOT_PAGE = {
             ('What is the Founder School discount?', 'Pilot schools that sign up for a paid plan starting in fall 2027 get 30% off that plan\'s list price.'),
             ('Who sees our data?', 'Only the logins your head coach approves. Your Trackman data stays yours, is never shown to other programs '
                                   'and is never sold. If you do not continue, we delete it on request.'),
-            ('How are pilot schools chosen?', 'From the applications, by us. Signing up or applying does not by itself make a program a pilot school.')],
+            ('How are pilot schools chosen?', 'From the applications, by us. Signing up or applying does not by itself make a program a pilot school.'),
+            ('What do we agree to when we apply?', 'The Pilot School Terms and Conditions, linked from the sign-up form and the foot of every page. A program that is chosen then signs a short Pilot School Agreement with the same commitments.')],
 }
+
+
+# Pilot School Terms and Conditions (/welcome/pilot/terms), which an applicant must accept when ticking the pilot box on sign-up.
+# Drawn from docs/pilot-school-agreement.md: keep the two in step. The signed Pilot School Agreement governs once a school is chosen.
+# Bump PILOT_TERMS_VERSION whenever the wording changes; each applicant's account records the version and time it accepted.
+PILOT_TERMS_VERSION = '2026-12-15'
+PILOT_TERMS = [
+    ('About these terms', [
+        'These terms apply to every program that applies to the Dugout Tracer 2027 pilot. By ticking the pilot box and the terms box when '
+        'you create your account, you confirm that you have read them and agree to them on behalf of your baseball program.',
+        'Applying does not by itself make your program a pilot school. We read every application and choose the pilot schools ourselves. '
+        'A program that is chosen signs a short Pilot School Agreement with the same commitments; where the two differ, the signed agreement governs.',
+    ]),
+    ('Pilot term and cost', [
+        'The pilot runs through June 30, 2027. Pilot schools use Front Office, our highest plan, with every feature, unlimited players and '
+        'staff logins, at no cost (a $2,495 value).',
+        'Nothing in the pilot commits you to buy a plan. When the pilot ends, access continues only if you sign up for a paid plan.',
+        'Pilot schools that sign up for a paid plan starting in fall 2027 get a Founder School discount of 30% off that plan\'s list price.',
+    ]),
+    ('What your program does', [
+        'Trackman for game data: your program has a Trackman unit available for its games in the 2027 season, its own or one it can use '
+        'regularly at its home field. Game data comes only from Trackman.',
+        'Upload your CSV files: your staff exports its Trackman files and uploads them, for games and any bullpens, scrimmages or practices '
+        'you want included. Uploading within 48 hours of each game keeps reports current.',
+        'Your athletics website: you give us its address so we can read your roster, schedule and box scores.',
+        'Staff logins: your head coach decides who gets a login. Each login is for one person and is kept private; the head coach removes '
+        'logins for staff who leave.',
+        'Feedback: a short check-in about every two weeks by phone, video or email, and a note when something looks wrong.',
+        'Permission to share: you confirm your program may upload its Trackman data to a third-party service under its Trackman agreement '
+        'and its school\'s policies.',
+    ]),
+    ('What Dugout Tracer does', [
+        'We set up your team from your athletics website, gather opponents\' published stats, rosters, box scores and play-by-play from '
+        'their official athletics websites, and build a season report on every opponent on your schedule.',
+        'We process, store, organize and back up your Trackman data, and provide player profiles, development trends, game recaps, bullpen '
+        'availability, season stats, scouting reports and a printable one-page scouting sheet.',
+        'We answer questions within one business day during the season, and keep improving the product, including changes you ask for '
+        'where we judge them practical.',
+        'We use only public, published information about opponents.',
+    ]),
+    ('Your data and privacy', [
+        'Your program owns its data. The Trackman files and other information you upload stay yours, and we use them only to provide the '
+        'service to your program.',
+        'Your data and reports are shown only to the logins your program approves and to Dugout Tracer staff who need them to run and support '
+        'the service. They are never shown to other programs, including opponents, and are never sold.',
+        'We may use your data in combined form, with no player or school named, to calibrate league-wide measures such as run environments.',
+        'Your program handles any player consent its school requires. We tell you within 72 hours of learning of any unauthorized access to '
+        'your data.',
+        'If you do not continue after the pilot, you can download your reports and ask us to delete your data, and we delete it within 30 days '
+        'of that request.',
+    ]),
+    ('General', [
+        'We may use your suggestions to improve the product, with no payment owed for them. We name your program as a pilot or Founder School, '
+        'or quote your coaches, only with your written permission.',
+        'Either side may end the pilot with 14 days\' notice by email. We may end it sooner if logins are shared or misused, or if your program '
+        'stops uploading Trackman data for 30 days during the season.',
+        'Dugout Tracer is provided as it is during the pilot. Its reports support coaching decisions and do not guarantee results, and opponents\' '
+        'data comes from their own published stats and may contain their errors.',
+        'Questions about these terms: reply to any email from us, or ask during your check-in.',
+    ]),
+]
 
 
 def founder_prices():
@@ -108,6 +170,8 @@ PAGES = {   # page: (path, description)
                                       'in-season catching reports for baseball coaching staffs.'),
     'pilot': ('/welcome/pilot', 'Pilot Dugout Tracer in 2027 at no cost: we are welcoming college baseball programs. Bring your '
                                 'Trackman data and we do the rest. Founder School discount of 30% off for fall 2027.'),
+    'pilot_terms': ('/welcome/pilot/terms', 'The terms every program accepts when it applies to the Dugout Tracer 2027 pilot: what each side '
+                                          'does, the pilot term and cost, and how your data is kept private.'),
     'plans': ('/welcome/plans', f'Plans for every baseball staff: Clubhouse, Gameday and Front Office. Start with a free {TRIAL_DAYS}-day trial.'),
     'signup': ('/welcome/signup', f'Start a free {TRIAL_DAYS}-day trial of {BRAND}. Give us your athletics site and we set up your '
                                   'roster, schedule and opponents for you.'),
@@ -344,7 +408,7 @@ def context(page=''):
     if page == 'pilot':
         extra = dict(pp=PILOT_PAGE, founder=founder_prices(), discount=plans.FOUNDER_DISCOUNT)
     return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
-                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, pilot_schools=pilot_schools() if PILOT_OPEN else [], plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
+                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, pilot_terms=PILOT_TERMS, pilot_terms_version=PILOT_TERMS_VERSION, pilot_schools=pilot_schools() if PILOT_OPEN else [], plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
                 site_url=SITE_URL, canonical=SITE_URL + PAGES[page][0] if page in PAGES else '',
                 meta_desc=PAGES.get(page, PAGES['home'])[1], share_image=SITE_URL + SHARE_IMAGE)
 
@@ -358,6 +422,6 @@ def robots_txt():
 
 def sitemap_xml():
     import datetime
-    urls = ''.join(f'<url><loc>{SITE_URL}{path}</loc></url>' for k, (path, _) in PAGES.items() if PILOT_OPEN or k != 'pilot') if is_public() else ''
+    urls = ''.join(f'<url><loc>{SITE_URL}{path}</loc></url>' for k, (path, _) in PAGES.items() if PILOT_OPEN or k not in ('pilot', 'pilot_terms')) if is_public() else ''
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
             + urls + '</urlset>\n')

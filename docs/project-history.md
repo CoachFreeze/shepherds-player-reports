@@ -355,6 +355,12 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   sign-up form leaves the demo. The owner removed the 5-school cap: the site now says it is welcoming pilot programs (no count, no
   "spots left"). `docs/flyer/`: a 5 x 7 in two-sided pilot flyer (front: welcome and what pilot schools get; back: the four pillars
   and a QR code to the home page), built with `node docs/flyer/build.js`.
+- **Pilot School Terms and Conditions (Dec 15 2026).** `/welcome/pilot/terms` (`marketing.PILOT_TERMS`, drawn from
+  `docs/pilot-school-agreement.md`; keep them in step). Ticking the pilot box on sign-up shows a required "I have read and agree"
+  box; the account records `pilot_terms` (the `PILOT_TERMS_VERSION` accepted) and `pilot_terms_at` (UTC time), shown on the admin
+  Activity page and in the sign-up email. Bump the version whenever the wording changes. Linked from the pilot page, its FAQ and
+  the site footer. Bracketed values in the draft were filled with its suggested defaults (48 hours, two weeks, one business day,
+  72 hours, 30 days, 14 days); the liability cap and governing state were left out pending the attorney's review.
 - **Emails for uploads and sign-ups (Dec 2026).** The owner gets an email when a coach (not an admin) uploads a CSV
   (`uploadlog.record` calls `notify.upload`, so every upload path is covered) and when someone signs up, with the subject saying
   whether they ticked the pilot school box (`notify.signup`). Sent with Python's own `smtplib` on a background thread, so a mail

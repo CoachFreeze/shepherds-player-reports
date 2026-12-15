@@ -92,6 +92,14 @@ def upload(user, program, filename, source, rows, players, new_players=()):
         print(f'WARNING: upload notification skipped: {exc}')
 
 
+def _terms():
+    try:
+        import marketing
+        return marketing.PILOT_TERMS_VERSION
+    except Exception:
+        return '?'
+
+
 def signup(user, name, email, school, program, pilot):
     """A coach created an account on the sign-up page; pilot is True when they ticked the pilot school box."""
     try:
@@ -102,7 +110,7 @@ def signup(user, name, email, school, program, pilot):
         lines = [f'{name} {what} on Dugout Tracer.', '',
                  f'Coach: {name} ({user}), {_one_line(email)}',
                  f'Team: {school}',
-                 f'Pilot school application: {"yes" if pilot else "no"}',
+                 f'Pilot school application: {"yes, and accepted the Pilot School Terms and Conditions (version " + _terms() + ")" if pilot else "no"}',
                  f'When: {_now()}', '',
                  f'Activity page: {_site()}/admin/activity']
         send(f'Dugout Tracer: {name} ({school}) {what}', '\n'.join(lines))
