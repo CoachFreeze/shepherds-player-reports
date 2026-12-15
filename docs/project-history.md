@@ -312,7 +312,9 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   and SEC (not a Sidearm site); their teams on a schedule come from their own sites. The Mountain West posts no baseball stats on
   its own site either, so its entry lists its 9 members' sites (`members`, with the springs each played in it) and each member's
   own stats page gives its team row (`scrapers.conferences._members`; at least 3 must read). Tested here on UNLV; the scheduled
-  scrape reads the rest from GitHub's runners. A finished spring is read once; the spring under way twice a day. Teams are matched across sources by name less
+  scrape reads the rest from GitHub's runners. New Mexico, San Diego State and San José State run WMT Digital sites, where a
+  spring's stats page is `/stats/season/2026` (or `/stats/season/2025-26`), framing WMT Stats; `sidearm.stats_page` tries
+  those after Sidearm's `/stats/2026`, so all 9 members read (Dec 2026). A finished spring is read once; the spring under way twice a day. Teams are matched across sources by name less
   "University"/"College" and within the same conference (`benchmark._k`); the pool is kept 10 minutes. The conference sites were
   first tested from GitHub's runners (a temporary workflow, removed), since this environment allows at most 20 new hosts per change. NNU's conference set to GNAC, and 11 opponents NNU's setup added with no level or conference got
   theirs; setup now takes an opponent's conference and level from the conference pages when it is on one (`benchmark.conference_of`).

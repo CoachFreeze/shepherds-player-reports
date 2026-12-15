@@ -261,11 +261,25 @@ def _num(v):
         return v
 
 
+def _season_stats_html(site, sport_path, year):
+    """The season's stats page: Sidearm's /stats/2026, else the WMT Digital address (/stats/season/2026, or /stats/season/2025-26 on
+    sites that label a spring by its academic year), whose page frames the season on WMT Stats."""
+    y = int(year)
+    urls = [f'{site}/sports/{sport_path}/stats/{y}', f'{site}/sports/{sport_path}/stats/season/{y}',
+            f'{site}/sports/{sport_path}/stats/season/{y - 1}-{y % 100:02d}']
+    for i, u in enumerate(urls):
+        try:
+            return fetch(u)
+        except Exception as e:
+            if i == len(urls) - 1 or '404' not in str(e):
+                raise
+
+
 def stats_page(site, sport_path, year):
     """{'record', 'bat', 'pit', 'fld', 'conf_bat', 'conf_pit', 'games', 'totals'} from the season's cumulative stats page
     (the older Sidearm layout; sites whose stats page frames WMT Stats are read from there). Player rows carry 'name' ('Last, First'), 'num', 'link' and every
     column under its own header; 'a-b' columns (GP-GS, SB-ATT, W-L, APP-GS) are split into two numbers."""
-    html = fetch(f'{site}/sports/{sport_path}/stats/{year}')
+    html = _season_stats_html(site, sport_path, year)
     if 'Individual Overall Batting Statistics' not in html:
         m = re.search(r'wmt\.games/[\w-]+/stats/season/(\d+)', html)
         if m:
