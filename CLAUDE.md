@@ -50,7 +50,8 @@ width, and check the server log for tracebacks.
   Programs set up before the onramp (Biola, Long Beach State) get `onramp.scout` when they upload a schedule: opponent logos, stats and
   rosters (requests in `data/onramp/scouting/requests/`).
   `python -m onramp --schedules` (in `scrape.yml`) re-reads set-up programs' schedules for postseason opponents (`refresh_schedule`).
-- `demo/` the simulated Demo University (read-only; never real players).
+- `demo/` the simulated Demo University (read-only; never real players). Anyone can open it without a login from the website's
+  View Demo tab (`/demo`, a built-in view-only guest); its pages carry a pilot application button.
 
 ## Rules
 - Licensing (see the project doc "Data sources and licensing"): never commit raw third-party data (Baseball Savant CSVs, MLB

@@ -348,6 +348,13 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   management, reporting, support). Free through June 30, 2027; Founder School discount 30% off from fall 2027.
   Pilot schools are on Front Office, the highest plan, for the first pilot year (owner, Dec 2026); the Pilot page's lead, step 4
   and FAQ say so (`marketing.PILOT_PAGE`).
+- **Public demo, no pilot cap, pilot flyer (Dec 15 2026).** The website's View Demo tab (`/demo`, also in the footer and the login
+  page's menu) opens Demo University without a login: the visitor gets a built-in view-only identity (`app.DEMO_GUEST`, not in
+  coaches.json, no password), so the demo viewer rules hold (sample program only, nothing saves). Every page a demo viewer opens
+  carries a "Sign Up for our Pilot Program" button to the pilot application (`demo_pilot_button`, `_demo_pilot.html`); opening the
+  sign-up form leaves the demo. The owner removed the 5-school cap: the site now says it is welcoming pilot programs (no count, no
+  "spots left"). `docs/flyer/`: a 5 x 7 in two-sided pilot flyer (front: welcome and what pilot schools get; back: the four pillars
+  and a QR code to the home page), built with `node docs/flyer/build.js`.
 - **Emails for uploads and sign-ups (Dec 2026).** The owner gets an email when a coach (not an admin) uploads a CSV
   (`uploadlog.record` calls `notify.upload`, so every upload path is covered) and when someone signs up, with the subject saying
   whether they ticked the pilot school box (`notify.signup`). Sent with Python's own `smtplib` on a background thread, so a mail

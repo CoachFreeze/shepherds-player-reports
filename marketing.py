@@ -15,14 +15,13 @@ TRIAL_DAYS = plans.TRIAL_DAYS
 # The plan tiers' sign-up buttons say Coming Soon until plans are sold (owner, Dec 2026); True restores "Start free trial".
 PLAN_SIGNUPS_OPEN = False
 
-# Pilot schools for the 2027 season (owner, Dec 2026). Set PILOT_OPEN to False once the spots are filled: the home page section,
+# Pilot schools for the 2027 season (owner, Dec 2026; no cap on the number since Dec 15). Set PILOT_OPEN to False to close it: the home page section,
 # the plans page note and the sign-up checkbox all go away.
 PILOT_OPEN = True
-PILOT_TOTAL = 5               # pilot programs for 2027, counting the ones already signed up (owner, Dec 2026)
 PILOT = {
     'eyebrow': 'Pilot schools · 2027 season',
-    'title': f'We are choosing {PILOT_TOTAL} college programs to pilot Dugout Tracer in 2027',
-    'body': 'Pilot schools use Dugout Tracer through the 2027 season at no cost, a $2,400+ value, and help shape what we build next. '
+    'title': 'We are welcoming college programs to pilot Dugout Tracer in 2027',
+    'body': 'Pilot schools use Dugout Tracer on Front Office, our highest plan, through the 2027 season at no cost, a $2,495 value, and help shape what we build next. '
             'Pilot schools that come on board for fall 2027 get a Founder School discount: 30% off.',
     'points': ['Every feature, set up from your athletics site and your Trackman files',
                'A direct line to us: tell us what your staff needs and see it built',
@@ -57,7 +56,7 @@ def pilot_schools():
 
 # The pilot's own page (/welcome/pilot), in step with docs/pilot-school-agreement.md.
 PILOT_PAGE = {
-    'lead': f'We are choosing {PILOT_TOTAL} college baseball programs in all to use Dugout Tracer through the 2027 season at no cost. '
+    'lead': 'We are welcoming college baseball programs to use Dugout Tracer through the 2027 season at no cost. '
             'For this first year, pilot schools are on Front Office, our highest plan, with every feature: a $2,495 value. '
             'You bring your Trackman data; we do everything else, and your staff tells us what to build next.',
     'you': [('A Trackman for your games', 'Your own unit, or one you can use regularly at your home field. Game data comes only from Trackman.'),
@@ -107,7 +106,7 @@ PAGES = {   # page: (path, description)
                                       'from your Trackman sessions, catching reports and a printable one-page sheet for the dugout.'),
     'catching': ('/welcome/catching', 'See how each catcher calls a game, pitch by pitch and count by count, before the next series: '
                                       'in-season catching reports for baseball coaching staffs.'),
-    'pilot': ('/welcome/pilot', f'Pilot Dugout Tracer in 2027 at no cost: we are choosing {PILOT_TOTAL} college baseball programs. Bring your '
+    'pilot': ('/welcome/pilot', 'Pilot Dugout Tracer in 2027 at no cost: we are welcoming college baseball programs. Bring your '
                                 'Trackman data and we do the rest. Founder School discount of 30% off for fall 2027.'),
     'plans': ('/welcome/plans', f'Plans for every baseball staff: Clubhouse, Gameday and Front Office. Start with a free {TRIAL_DAYS}-day trial.'),
     'signup': ('/welcome/signup', f'Start a free {TRIAL_DAYS}-day trial of {BRAND}. Give us your athletics site and we set up your '
@@ -345,7 +344,7 @@ def context(page=''):
     if page == 'pilot':
         extra = dict(pp=PILOT_PAGE, founder=founder_prices(), discount=plans.FOUNDER_DISCOUNT)
     return dict(**extra,brand=BRAND, trial_days=TRIAL_DAYS, pillars=PILLARS, seasons=SEASONS, benefits=BENEFITS, steps=STEPS, features=FEATURES, faq=FAQ, cards=plan_cards(), bullets=plan_bullets(),
-                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, pilot_total=PILOT_TOTAL, pilot_schools=pilot_schools() if PILOT_OPEN else [], plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
+                cmp=comparison(), year=datetime.date.today().year, page=page, pilot=PILOT if PILOT_OPEN else None, pilot_schools=pilot_schools() if PILOT_OPEN else [], plans_open=PLAN_SIGNUPS_OPEN, public=is_public(), tagline=TAGLINE,
                 site_url=SITE_URL, canonical=SITE_URL + PAGES[page][0] if page in PAGES else '',
                 meta_desc=PAGES.get(page, PAGES['home'])[1], share_image=SITE_URL + SHARE_IMAGE)
 

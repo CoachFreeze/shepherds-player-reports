@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Dugout Tracer pilot flyer</title>
+<!-- 5 x 7 in, two-sided pilot-school flyer. Print or export to PDF with: python docs/flyer/build.py (writes pilot_flyer.pdf). -->
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page{size:5in 7in;margin:0;}
+  :root{--ink:#12372c;--dark:#15483a;--dark2:#0f3a2e;--cream:#f6f1e4;--copper:#b5763a;--copper-l:#e9c79a;--muted:#5d6b63;--line:#e4dccb;--card:#fffdf8;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:#888;}
+  body{font-family:'Barlow',Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35;}
+  .page{width:5in;height:7in;overflow:hidden;position:relative;margin:0 auto 20px;page-break-after:always;break-after:page;}
+  .page:last-child{page-break-after:auto;break-after:auto;}
+  @media print{html,body{background:none;} .page{margin:0;}}
+  h1,h2,h3,.ey{font-family:'Oswald',Arial,sans-serif;}
+
+  /* front */
+  .front{background:var(--dark);color:var(--cream);padding:.34in .36in .3in;display:flex;flex-direction:column;}
+  .front .logo{height:.62in;width:auto;align-self:flex-start;}
+  .ey{text-transform:uppercase;letter-spacing:.14em;font-weight:600;font-size:8.5pt;color:var(--copper-l);}
+  .front .ey{margin-top:.2in;}
+  .front h1{font-size:25pt;line-height:1.04;font-weight:700;margin-top:.05in;color:#fff;}
+  .front .lead{font-size:10pt;color:#dcd6c4;margin-top:.09in;}
+  .shot{margin-top:.15in;border-radius:9px;overflow:hidden;border:2px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.3);height:1.62in;}
+  .shot img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block;}
+  .offer{margin-top:.17in;background:var(--dark2);border-left:4px solid var(--copper);border-radius:8px;padding:.12in .15in;}
+  .offer h2{font-size:12.5pt;font-weight:600;color:#fff;letter-spacing:.01em;}
+  .offer ul{list-style:none;margin-top:.05in;}
+  .offer li{font-size:9.2pt;color:#e6e1d0;padding-left:.17in;position:relative;margin-top:.04in;}
+  .offer li::before{content:'';position:absolute;left:0;top:.06in;width:.07in;height:.07in;border-radius:50%;background:var(--copper);}
+  .offer b{color:#fff;font-weight:600;}
+  .front .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font-size:8pt;color:#b8c2b9;}
+  .front .foot .tag{font-family:'Oswald',Arial,sans-serif;font-size:10pt;letter-spacing:.04em;color:var(--copper-l);}
+
+  /* back */
+  .back{background:var(--cream);padding:.3in .34in .26in;display:flex;flex-direction:column;}
+  .back .top{display:flex;align-items:center;justify-content:space-between;}
+  .back .mark{height:.42in;width:auto;}
+  .back h2{font-size:17pt;line-height:1.08;font-weight:700;margin-top:.04in;}
+  .pts{margin-top:.14in;display:flex;flex-direction:column;gap:.11in;}
+  .pt{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.11in .12in .11in .1in;display:grid;grid-template-columns:.3in 1fr;gap:.06in;}
+  .pt .n{font-family:'Oswald',Arial,sans-serif;font-weight:700;font-size:15pt;color:var(--copper);line-height:1;}
+  .pt h3{font-size:11pt;font-weight:600;line-height:1.1;}
+  .pt .s{font-size:8.6pt;color:var(--muted);font-weight:500;margin-top:.01in;}
+  .pt ul{list-style:none;margin-top:.03in;}
+  .pt li{font-size:8.4pt;padding-left:.12in;position:relative;margin-top:.015in;}
+  .pt li::before{content:'';position:absolute;left:0;top:.055in;width:.05in;height:.05in;border-radius:50%;background:var(--dark);}
+  .scan{margin-top:auto;margin-bottom:.02in;display:grid;grid-template-columns:1.05in 1fr;gap:.15in;align-items:center;background:var(--dark);color:var(--cream);border-radius:10px;padding:.12in .15in;}
+  .scan .qr{background:#fff;border-radius:6px;padding:.06in;width:1.05in;height:1.05in;}
+  .scan .qr img{width:100%;height:100%;display:block;}
+  .scan h3{font-size:12pt;font-weight:600;color:#fff;}
+  .scan p{font-size:8.6pt;color:#dcd6c4;margin-top:.03in;}
+  .scan .url{font-weight:700;color:var(--copper-l);font-size:8.6pt;margin-top:.05in;word-break:break-all;}
+</style></head>
+<body>
+
+<section class="page front">
+  <img class="logo" src="../../static/site/brand/logo_dark_full.svg" alt="Dugout Tracer">
+  <p class="ey">2027 Pilot Schools</p>
+  <h1>Welcome to the Dugout Tracer pilot.</h1>
+  <p class="lead">You bring your Trackman files. We turn them, and your athletics site, into scouting reports, live player profiles and a season home for your staff.</p>
+  <div class="shot"><img src="../../static/site/scouting.jpg" alt="A Dugout Tracer scouting report on sample data"></div>
+  <div class="offer">
+    <h2>What pilot schools get</h2>
+    <ul>
+      <li><b>Front Office, our highest plan,</b> with every feature, free through June 30, 2027 (a $2,495 value)</li>
+      <li><b>Set up for you</b> from your athletics site: roster, schedule, recent seasons and every opponent</li>
+      <li><b>A direct line to us:</b> tell us what your staff needs and see it built</li>
+      <li><b>Founder School pricing,</b> 30% off, if you stay on for fall 2027</li>
+    </ul>
+  </div>
+  <div class="foot"><span class="tag">See it in action: scan the code on the back</span><span>A product of Shepherds Baseball</span></div>
+</section>
+
+<section class="page back">
+  <div class="top"><div><p class="ey" style="color:var(--copper);">What it does for your staff</p><h2>Four things, done really well.</h2></div>
+    <img class="mark" src="../../static/site/brand/mark_light.svg" alt=""></div>
+  <div class="pts">
+    <div class="pt"><span class="n">1</span><div><h3>Opponent Scouting</h3><p class="s">A scouting report on every opponent on your schedule.</p>
+      <ul><li>Their likely weekend rotation and the relievers they lean on</li><li>Which hitters to attack and how; prints on one page for the dugout</li></ul></div></div>
+    <div class="pt"><span class="n">2</span><div><h3>Player Development and Reporting</h3><p class="s">Live profiles that update with each Trackman session.</p>
+      <ul><li>Biggest gains, week-by-week trends and personal bests</li><li>A clean one-page report you can send to any player</li></ul></div></div>
+    <div class="pt"><span class="n">3</span><div><h3>In-House Data Analyst</h3><p class="s">Plain-language answers, not just tables.</p>
+      <ul><li>Coach Insights on every player, shown only once the sample is big enough to trust</li><li>Game recaps, who is hot and cold, and which arms are rested</li></ul></div></div>
+    <div class="pt"><span class="n">4</span><div><h3>Ready on Day One</h3><p class="s">Setup reads your athletics site.</p>
+      <ul><li>Your roster, schedule and last four springs, with no data entry</li><li>Season numbers that match what your school publishes</li></ul></div></div>
+  </div>
+  <div class="scan">
+    <div class="qr"><img src="qr_home.svg" alt="QR code to the Dugout Tracer website"></div>
+    <div><h3>Scan to see it in action</h3><p>Open the demo program, no login needed, and apply to be a pilot school.</p><p class="url">dugouttracer.shepherdsbaseball.org</p></div>
+  </div>
+</section>
+
+</body></html>

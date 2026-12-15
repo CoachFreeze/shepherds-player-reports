@@ -1,14 +1,14 @@
 {% extends 'site_base.html' %}{% from 'site_macros.html' import pilot_schools_row %}
 {% block title %}2027 Pilot Schools | {{ brand }}{% endblock %}
 {% block body %}
-<section class="hero" style="padding:60px 0;"><div class="wrap"><a class="pbadge" href="{{ url_for('welcome_signup', pilot=1) }}"><b>Now selecting</b> {{ pilot_total }} pilot programs for 2027</a>
+<section class="hero" style="padding:60px 0;"><div class="wrap"><a class="pbadge" href="{{ url_for('welcome_signup', pilot=1) }}"><b>Now welcoming</b> pilot programs for 2027</a>
   <h1>Pilot {{ brand }} in 2027, at no cost.</h1>
   <p class="lead" style="max-width:680px;">{{ pp.lead }}</p>
   <div class="cta"><a class="btn cu" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a><a class="btn alt" href="{{ url_for('welcome_features') }}">See the features</a><a class="btn alt" href="#founder">The Founder School discount</a></div>
   <small>{{ pilot.how }}</small></div></section>
 
 {% if pilot_schools %}<section class="s" style="padding:44px 0 0;"><div class="wrap"><div class="psband"><div><p class="eyebrow">Signed up for the 2027 pilot</p><h2>{% for sch in pilot_schools %}{{ sch.name }}{{ ' and ' if loop.revindex == 2 else (', ' if not loop.last) }}{% endfor %}</h2>
-  <p>{{ pilot_schools|length == 1 and 'is' or 'are' }} already piloting {{ brand }} for 2027. We are choosing {{ pilot_total }} pilot programs in all{% set left = pilot_total - pilot_schools|length %}{% if left > 0 %}: {{ left }} spot{{ 's' if left != 1 }} left{% endif %}.</p></div>
+  <p>{{ pilot_schools|length == 1 and 'is' or 'are' }} already piloting {{ brand }} for 2027. We are welcoming more college programs for 2027.</p></div>
   <div class="pslist">{% for sch in pilot_schools %}<div class="psc big">{% if sch.logo %}<img src="{{ url_for('school_logo', fname=sch.logo) }}" alt="{{ sch.name }} logo">{% endif %}<span>{{ sch.name }}</span></div>{% endfor %}</div></div></div></section>{% endif %}
 
 <section class="s"><div class="wrap"><div class="head"><p class="eyebrow">Who does what</p><h2>You bring the Trackman data. We do the rest.</h2><p>The pilot asks very little of your staff: the files you already record, and your honest feedback.</p></div>
@@ -26,5 +26,5 @@
 <section class="s alt"><div class="wrap"><div class="head"><p class="eyebrow">Questions</p><h2>About the pilot</h2></div>
   {% for q, a in pp.faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</div></section>
 
-<section class="band"><p class="eyebrow" style="color:#d9a066;margin:0 0 10px;">{{ pilot_total }} pilot programs for 2027</p><h2>Apply to be a pilot school</h2><p>Create your account, tick the pilot box, and we will be in touch.</p><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;"><a class="btn cu" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a><a class="btn alt" href="{{ url_for('welcome_features') }}">See the features</a></div></section>
+<section class="band"><p class="eyebrow" style="color:#d9a066;margin:0 0 10px;">Pilot programs for 2027</p><h2>Apply to be a pilot school</h2><p>Create your account, tick the pilot box, and we will be in touch.</p><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;"><a class="btn cu" href="{{ url_for('welcome_signup', pilot=1) }}">{{ pilot.cta }}</a><a class="btn alt" href="{{ url_for('welcome_features') }}">See the features</a></div></section>
 {% endblock %}
