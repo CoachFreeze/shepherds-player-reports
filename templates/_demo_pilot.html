@@ -1,0 +1,14 @@
+{# Added to the end of every page a demo viewer opens (app.demo_pilot_button): the pilot application button, and for the website's
+   no-login demo a way back to the site. Fixed to the bottom of the screen, hidden when printing. #}
+<style>
+.dt-demo{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:14px;z-index:10000;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
+  background:#15483a;color:#f6f1e4;border-radius:999px;padding:7px 8px 7px 16px;box-shadow:0 8px 26px rgba(0,0,0,.28);font:500 13px 'Barlow',Arial,sans-serif;max-width:calc(100vw - 24px);}
+.dt-demo b{font-family:'Oswald',Arial,sans-serif;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;color:#e9c79a;}
+.dt-demo a{text-decoration:none;border-radius:999px;font-weight:700;white-space:nowrap;}
+.dt-demo a.go{background:#b5763a;color:#fff;padding:8px 16px;} .dt-demo a.go:hover{background:#9c6128;}
+.dt-demo a.out{color:#f6f1e4;padding:8px 10px;opacity:.85;} .dt-demo a.out:hover{opacity:1;text-decoration:underline;}
+body{padding-bottom:72px;}
+@media (max-width:560px){.dt-demo{padding:5px;bottom:10px;flex-wrap:nowrap;gap:2px;font-size:12.5px;} .dt-demo .lbl{display:none;} .dt-demo a.go{padding:9px 13px;} .dt-demo a.out{padding:8px 9px;}}
+@media print{.dt-demo{display:none;} body{padding-bottom:0;}}
+</style>
+<div class="dt-demo" role="region" aria-label="Demo"><span class="lbl"><b>Demo</b> &middot; sample data</span><a class="go" href="{{ url_for('welcome_signup', pilot=1) }}">Sign Up for our Pilot Program</a>{% if guest %}<a class="out" href="{{ url_for('logout') }}">Exit demo</a>{% endif %}</div>

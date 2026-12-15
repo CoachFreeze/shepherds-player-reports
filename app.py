@@ -70,8 +70,19 @@ def login_required(view):
     return wrapped
 
 
+# The public demo (Dec 2026): anyone can open the sample program from the website's View Demo tab without a login. The visitor gets this
+# built-in view-only identity (no entry in coaches.json, no password), so every demo viewer rule applies: Demo University only, and
+# nothing that saves, uploads or manages (_demo_gate). Every page then carries a Sign Up for our Pilot Program button (demo_pilot_button).
+DEMO_GUEST = 'demo-guest'
+_DEMO_GUEST = {'display_name': 'Demo Visitor', 'role': 'program', 'program': 'demo_university', 'program_label': 'Demo University (sample)',
+               'demo_view': True, 'guest': True}
+
+
 def current_coach():
-    return store.list_coaches().get(session.get('coach') or '')
+    name = session.get('coach') or ''
+    if name == DEMO_GUEST:
+        return dict(_DEMO_GUEST)
+    return store.list_coaches().get(name)
 
 
 def is_admin():
@@ -321,6 +332,8 @@ def staff_checks():
     name = session.get('coach')
     if not name:
         return None
+    if name == DEMO_GUEST:
+        return _demo_gate()
     c = store.list_coaches().get(name)
     if not c or not store.coach_active(name):
         session.pop('coach', None)
@@ -627,8 +640,36 @@ def onboarding_done():
 
 @app.route('/logout')
 def logout():
+    guest = session.get('coach') == DEMO_GUEST
     session.pop('coach', None)
-    return redirect(url_for('login'))
+    return redirect(url_for('welcome') if guest else url_for('login'))
+
+
+@app.route('/demo')
+def view_demo():
+    """The website's View Demo tab: Demo University, read-only, no login. Someone already signed in keeps their own login (an admin
+    or a demo login opens the sample program; anyone else goes to their own home page)."""
+    if session.get('coach') and session.get('coach') != DEMO_GUEST:
+        return redirect(url_for('team_dashboard', program='demo_university') if (is_admin() or is_demo_viewer()) else home_url())
+    session['coach'] = DEMO_GUEST
+    plans.track('demo_open', DEMO_GUEST, 'demo_university')
+    return redirect(url_for('team_dashboard', program='demo_university'))
+
+
+@app.after_request
+def demo_pilot_button(resp):
+    """Every page a demo viewer opens carries a Sign Up for our Pilot Program button, to the pilot application."""
+    try:
+        if (resp.status_code == 200 and (resp.mimetype or '') == 'text/html' and not resp.direct_passthrough
+                and session.get('coach') and is_demo_viewer() and marketing.PILOT_OPEN
+                and not (request.endpoint or '').startswith('welcome') and request.endpoint not in ('login', 'static')):
+            html = resp.get_data(as_text=True)
+            k = html.rfind('</body>')
+            btn = render_template('_demo_pilot.html', guest=session.get('coach') == DEMO_GUEST)
+            resp.set_data(html[:k] + btn + html[k:] if k > -1 else html + btn)
+    except Exception as exc:
+        print(f'WARNING: demo pilot button not added: {exc}')
+    return resp
 
 
 # --- dashboard (public -- players view this, no login needed) -----------
@@ -4243,6 +4284,8 @@ def welcome_signup():
     blocked = _site_gate()
     if blocked:
         return blocked
+    if session.get('coach') and is_demo_viewer():      # from the demo's pilot button: leave the demo and apply
+        session.pop('coach', None)
     if session.get('coach') and not is_admin():
         return redirect(home_url())
     f = {k: ' '.join(request.form.get(k, '').split()) for k in ('name', 'email', 'school', 'username')}

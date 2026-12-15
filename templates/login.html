@@ -1,7 +1,7 @@
 {% extends 'site_base.html' %}
 {% block title %}Coach log in | {{ brand }}{% endblock %}
 {% block preview %}{% endblock %}
-{% block navlinks %}{% if public %}<nav class="links"><a href="{{ url_for('welcome_features') }}">Features</a><a href="{{ url_for('welcome_plans') }}">Plans</a><a class="btn sm" href="{{ url_for('welcome_signup') }}">Start free trial</a></nav>{% endif %}{% endblock %}
+{% block navlinks %}{% if public %}<nav class="links"><a href="{{ url_for('welcome_features') }}">Features</a><a href="{{ url_for('welcome_plans') }}">Plans</a><a href="{{ url_for('view_demo') }}">View Demo</a><a class="btn sm" href="{{ url_for('welcome_signup') }}">Start free trial</a></nav>{% endif %}{% endblock %}
 {% block body %}
 <section class="s" style="padding:56px 0 76px;"><div class="wrap">
   <div class="head" style="text-align:center;margin:0 auto 24px;"><p class="eyebrow">Coaches and players</p><h2>Log in</h2></div>
