@@ -1,32 +1,32 @@
 {# Where a team stands (benchmark.py): record and key team stats ranked against its division and conference. Set W and W_who
    ('you' on Season Stats, the opponent's name on a season report) before including. #}
 <style>
-.wys{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(26,31,36,.08),0 6px 18px rgba(26,31,36,.06);padding:18px 20px;margin:0 0 22px;font-family:'Barlow',sans-serif;color:#22303a;border-top:5px solid var(--accent,#5c97a8);}
-.wys h3{font:600 15px 'Oswald',sans-serif;letter-spacing:.12em;text-transform:uppercase;margin:0 0 12px;}
+.wys{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(26,31,36,.08),0 6px 18px rgba(26,31,36,.06);padding:16px 20px;margin:0 0 14px;font-family:'Barlow',sans-serif;color:#22303a;border-top:5px solid var(--accent,#5c97a8);}
+.wys h3{font:600 19px 'Oswald',sans-serif;letter-spacing:.01em;margin:0 0 10px;}
 .wys h3 span{font:500 13px 'Barlow',sans-serif;letter-spacing:0;text-transform:none;color:#6b7680;margin-left:8px;}
-.wys-top{display:flex;flex-wrap:wrap;gap:10px 30px;margin:0 0 14px;}
+.wys-top{display:flex;flex-wrap:wrap;gap:8px 30px;margin:0 0 10px;}
 .wys-top small{display:block;font:600 11px 'Oswald',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6b7680;}
 .wys-top b{font:700 28px 'Oswald',sans-serif;line-height:1.1;} .wys-top em{font-style:normal;font-size:13px;color:#6b7680;margin-left:6px;}
 .wys-g{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
-.wys-sh{font:600 13px 'Oswald',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6b7680;margin:0 0 4px;}
+.wys-sh{font:600 15px 'Oswald',sans-serif;letter-spacing:.02em;color:#6b7680;margin:0 0 2px;}
 .wys table{width:100%;border-collapse:collapse;font-size:14px;}
 .wys th{font:600 11px 'Oswald',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8a959c;text-align:right;padding:4px 0 4px 8px;font-weight:600;}
 .wys th:first-child{text-align:left;padding-left:0;}
-.wys td{padding:6px 0 6px 8px;border-top:1px solid #eef1f2;text-align:right;white-space:nowrap;vertical-align:middle;}
+.wys td{padding:4px 0 4px 8px;border-top:1px solid #eef1f2;text-align:right;white-space:nowrap;vertical-align:middle;}
 .wys td:first-child{text-align:left;padding-left:0;white-space:normal;} .wys td.v{font-weight:700;}
 .wys-p{display:inline-flex;align-items:center;gap:6px;} .wys-bar{position:relative;width:46px;height:7px;background:#eef1f2;border-radius:5px;display:inline-block;}
 .wys-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#9aa6ae;} .wys-bar i.hi{background:#3d9a5d;} .wys-bar i.lo{background:#c9772e;}
-.wys td.c{color:#4a5862;} .wys-ft{font-size:12.5px;color:#6b7680;margin:12px 0 0;line-height:1.45;}
+.wys td.c{color:#4a5862;} .wys-ft{font-size:12px;color:#6b7680;margin:10px 0 0;line-height:1.4;}
 @media (max-width:980px){.wys-g{grid-template-columns:1fr;}}
 @media (max-width:600px){.wys{padding:16px 14px;} .wys-top b{font-size:24px;} .wys-bar{display:none;}}
 </style>
 {% set lv = W.level %}
 <div class="wys" id="where-you-stand">
-  <h3>Where {{ 'you stand' if W_who == 'you' else W_who ~ ' stands' }}<span>{{ W.year }} spring &middot; against {{ W.n_div }} {{ lv }} teams{% if W.conf and W.n_conf >= 3 %} and {{ W.n_conf }} in the {{ W.conf }}{% endif %}</span></h3>
+  <h3>Where {{ 'You Stand' if W_who == 'you' else W_who ~ ' Stands' }}<span>{{ W.year }} spring &middot; against {{ W.n_div }} {{ lv }} teams{% if W.conf and W.n_conf >= 3 %} and {{ W.n_conf }} in the {{ W.conf }}{% endif %}</span></h3>
   <div class="wys-top">
     {% if W.rec %}<div><small>Record</small><b>{{ W.rec[0] }}&ndash;{{ W.rec[1] }}{% if W.rec[2] %}&ndash;{{ W.rec[2] }}{% endif %}</b>{% if W.win_rank %}<em>{{ W.win_rank }}{{ {1:'st',2:'nd',3:'rd'}.get(W.win_rank % 10 if not 10 < W.win_rank % 100 < 14 else 0, 'th') }} of {{ W.n_win }} by win %</em>{% endif %}</div>{% endif %}
-    {% if W.standing %}<div><small>{{ W.conf }} standing</small><b>{{ W.standing.place }}</b><em>of {{ W.standing.n }} &middot; {{ W.standing.rec[0] }}&ndash;{{ W.standing.rec[1] }} in conference</em></div>
-    {% elif W.conf_rec %}<div><small>{{ W.conf }} record</small><b>{{ W.conf_rec[0] }}&ndash;{{ W.conf_rec[1] }}</b></div>{% endif %}
+    {% if W.standing %}<div><small>{{ W.conf }} Standing</small><b>{{ W.standing.place }}</b><em>of {{ W.standing.n }} &middot; {{ W.standing.rec[0] }}&ndash;{{ W.standing.rec[1] }} in conference</em></div>
+    {% elif W.conf_rec %}<div><small>{{ W.conf }} Record</small><b>{{ W.conf_rec[0] }}&ndash;{{ W.conf_rec[1] }}</b></div>{% endif %}
   </div>
   <div class="wys-g">{% for grp in W.groups %}{% set rs = W.rows|selectattr('group', 'equalto', grp)|list %}{% if rs %}
     <div><div class="wys-sh">{{ grp }}</div><table><tr><th></th><th></th><th title="Percentile among the {{ lv }} teams we hold: higher is better, whichever way the stat runs">{{ lv }} pct.</th>{% if W.conf and W.n_conf >= 3 %}<th>{{ W.conf }}</th>{% endif %}</tr>
