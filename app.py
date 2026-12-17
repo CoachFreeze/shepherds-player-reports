@@ -2209,8 +2209,11 @@ def team_box_stats(program):
         abort(404)
     g.theme_program = program
     year, ys = _box_year(program)
-    view = request.args.get('view') if request.args.get('view') in ('bat', 'pit', 'games') else 'bat'
+    if request.args.get('view') == 'games':                   # the Games tab moved out: the Schedule lists every game and its box score
+        return redirect(url_for('team_games', program=program))
+    view = request.args.get('view') if request.args.get('view') in ('bat', 'pit', 'fld') else 'bat'
     L = _bx.season_lines(program, year)
+    D = _bx.defense_lines(program, year) if view == 'fld' else None
     games = []
     run = 0
     for gm in L['games']:
@@ -2239,7 +2242,7 @@ def team_box_stats(program):
         app.logger.exception('benchmark')
         W = None
     return render_template('box_stats.html', program=program, team_label=store.program_label(program), year=year, years=ys, view=view, L=L,
-                           games=games, rd=rd, level=_bx.level(program), minpa=minpa, bio=_bx.bio, I=I, W=W)
+                           games=games, rd=rd, level=_bx.level(program), minpa=minpa, bio=_bx.bio, I=I, W=W, D=D)
 
 
 @app.route('/team/<program>/stats/player/<pid>')

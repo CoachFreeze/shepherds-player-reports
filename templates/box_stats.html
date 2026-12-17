@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-{% set titles = {'bat': 'Season Stats', 'pit': 'Season Stats', 'games': 'Season Stats', 'player': P.name if P is defined and P else 'Player', 'game': 'Box Score'} %}
+{% set titles = {'bat': 'Season Stats', 'pit': 'Season Stats', 'fld': 'Season Stats', 'player': P.name if P is defined and P else 'Player', 'game': 'Box Score'} %}
 <title>{{ team_label }} · {{ titles[view] }}{% if view != 'game' %} {{ year }}{% endif %}</title><style>{{ theme_css|safe }}</style>
 <style>
 :root{--ink:#22303a;--muted:#6b7680;--line:#dde2e5;--sh:0 1px 3px rgba(26,31,36,.08),0 6px 18px rgba(26,31,36,.06);}
@@ -17,7 +17,7 @@ td.jn{color:#8a959c;font-weight:600;width:1%;}
 @media (max-width:600px){.pp .jb{width:64px;height:64px;font-size:28px;} .pp .nm{font-size:24px;}}
 .wsw{display:inline-block;font:700 11px Barlow,sans-serif;border-radius:5px;padding:2px 7px;margin-left:6px;white-space:nowrap;vertical-align:1px;}
 .up{color:#25613a;} .dn{color:#9c3a2e;}
-h2{font:700 13px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;} h2 span{font:600 12.5px Barlow,sans-serif;letter-spacing:0;text-transform:none;}
+h2{font:600 19px Oswald,sans-serif;letter-spacing:.01em;color:var(--ink,#22303a);margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;} h2 span{font:600 12.5px Barlow,sans-serif;letter-spacing:0;text-transform:none;}
 .note{font-size:12.5px;color:var(--muted);line-height:1.55;margin:10px 0 0;} .note b{color:var(--ink);}
 
 .gl{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid #eef1f2;text-decoration:none;color:inherit;} .gl:hover{background:#fafbfb;} .gl .d{width:84px;flex:none;font:600 12.5px Barlow,sans-serif;color:var(--muted);} .gl img,.gl .ph{width:30px;height:30px;object-fit:contain;flex:none;} .gl .ph{border-radius:8px;background:#eef1f3;} .gl b{font:700 16px Oswald,sans-serif;} .gl .at{font:600 12px Barlow,sans-serif;color:var(--muted);margin-right:4px;} .gl .r{margin-left:auto;font:700 17px Oswald,sans-serif;white-space:nowrap;} .gl .r i{font-style:normal;display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:6px;color:#fff;font-size:12px;margin-right:8px;vertical-align:2px;background:#8a959c;} .gl .r i.W{background:#2e7d4f;} .gl .r i.L{background:#b23b2e;} .gl .rd{font:600 11.5px Barlow,sans-serif;color:#8a959c;width:80px;text-align:right;flex:none;}
@@ -51,9 +51,9 @@ h2{font:700 13px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase
 {% macro swing(kw, short=False) %}{% set sd = 'us' if kw > 0 else 'opp' %}<span class="wsw" style="background:{{ wpc[sd] }};color:{{ wpc[sd ~ '_ink'] }};" title="Change in {{ names[sd] }}'s win chance">+{{ ((kw|abs) * 100)|round|int }}%{% if not short %} {{ names[sd] }}{% endif %}</span>{% endmacro %}
 {% macro i0(v) %}{{ '%.0f'|format(v) if v is not none else '–' }}{% endmacro %}
 
-{% if view in ('bat', 'pit', 'games') %}
+{% if view in ('bat', 'pit', 'fld') %}
 <div class="bar"><div class="seg yr">{% for y in years %}<a href="{{ url_for('team_box_stats', program=program, year=y, view=view) }}" class="{{ 'on' if y == year }}">{{ y }}</a>{% endfor %}</div>
-  <div class="seg">{% for k, lab in [('bat', 'Hitting'), ('pit', 'Pitching'), ('games', 'Games')] %}<a href="{{ url_for('team_box_stats', program=program, year=year, view=k) }}" class="{{ 'on' if view == k }}">{{ lab }}</a>{% endfor %}</div></div>
+  <div class="seg">{% for k, lab in [('bat', 'Hitting'), ('pit', 'Pitching'), ('fld', 'Defense')] %}<a href="{{ url_for('team_box_stats', program=program, year=year, view=k) }}" class="{{ 'on' if view == k }}">{{ lab }}</a>{% endfor %}</div></div>
 {% if W %}{% set W_who = 'you' %}{% include '_standing.html' %}{% endif %}{% if I %}{% include '_identity.html' %}{% endif %}
 {% endif %}
 
@@ -73,24 +73,40 @@ h2{font:700 13px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase
 <td class="grp hi">{{ f2(x.ERA) }}</td><td>{{ f2(x.WHIP) }}</td><td class="grp">{{ pct(x['K%']) }}</td><td>{{ pct(x['BB%']) }}</td><td>{{ pct(x['K-BB%']) }}</td><td>{{ f3(x.BABIP) }}</td><td class="grp hi">{{ f2(x.FIP) }}</td><td class="hi">{{ f1(x.WAR) }}</td><td>{{ sg(x.WPA) }}</td></tr>{% endfor %}
 </tbody></table></div>
 <p class="note">Click a column to sort. Gray rows have fewer than 10 innings. FIP is scaled so the average {{ level }} pitcher in these games ({{ f2(L.env.era) if L.env else '–' }} ERA) has the same FIP. ERA is one of the noisiest pitching stats over one season; strikeout and walk rates settle much sooner, so a pitcher whose FIP is well under his ERA has usually been unlucky.</p>
-{% elif view == 'games' %}
-{% if rd and rd.n > 1 %}<div class="sc2" style="margin-bottom:14px;"><div class="k" style="font:600 19px 'Oswald',sans-serif;letter-spacing:.01em;text-transform:none;color:inherit;">Run Differential, Game by Game<span style="float:right;font:600 11.5px Barlow,sans-serif;letter-spacing:0;text-transform:none;color:#8a959c;">Bars: each game's margin &middot; Line: season running total</span></div>{{ rd.svg|safe }}</div>{% endif %}
-<div class="card">{% for x in games %}<a class="gl" href="{{ url_for('team_box_game', program=program, gid=x.gid) }}"><span class="d">{{ x.date_pretty }}</span>{% if x.logo %}<img src="{{ x.logo }}" alt="">{% else %}<span class="ph"></span>{% endif %}<span><span class="at">{{ 'at' if x.at == 'Away' else ('vs' if x.at == 'Home' else 'vs') }}</span><b>{{ x.opp }}</b>{% if x.at == 'Neutral' %}<span class="pill">Neutral</span>{% endif %}</span><span class="r"><i class="{{ x.res }}">{{ x.res }}</i>{{ x.us }}&ndash;{{ x.them }}</span><span class="rd">Season {{ '%+d'|format(x.rd_run) }}</span></a>{% endfor %}</div>
-
+{% elif view == 'fld' and D %}
+{% macro f3d(v) %}{{ ('%.3f'|format(v)).replace('0.', '.', 1) if v is not none else '–' }}{% endmacro %}
+<div class="card tw"><table class="srt">
+<thead><tr><th class="l" title="Jersey number">#</th><th class="l" data-t="s">Player</th><th class="l" data-t="s" title="Where he played most">Pos</th><th class="l" data-t="s" title="Games at each position">Games by position</th><th>G</th>
+<th class="grp" title="Total chances: putouts + assists + errors">TC</th><th>PO</th><th>A</th><th title="Errors, from the play-by-play">E</th><th title="Double plays he took part in, from the play-by-play">DP</th><th class="grp" title="Fielding percentage: (putouts + assists) / total chances">FLD%</th></tr></thead><tbody>
+{% for x in D.players %}<tr class="{{ 'dim' if x.TC < 20 }}"><td class="l jn">{{ num(x.id, year) }}</td><td class="nm l"><a href="{{ url_for('team_box_player', program=program, pid=x.id, year=year) }}">{{ x.name }}</a></td><td class="l">{{ x.POS or '–' }}</td>
+<td class="l" style="color:#6b7680;white-space:nowrap;">{% for p, n in x.positions %}{{ p }} {{ n }}{{ ' · ' if not loop.last }}{% endfor %}</td><td>{{ x.G }}</td>
+<td class="grp">{{ x.TC }}</td><td>{{ x.PO }}</td><td>{{ x.A }}</td><td>{{ x.E }}</td><td>{{ x.DP }}</td><td class="grp hi" data-v="{{ x.FLD if x.FLD is not none else -1 }}">{{ f3d(x.FLD) }}</td></tr>{% endfor %}
+</tbody>
+{% set t = D.team %}<tfoot><tr style="font-weight:700;border-top:2px solid #dde2e5;"><td class="l"></td><td class="l">Team</td><td class="l"></td><td class="l"></td><td>{{ t.G }}</td>
+<td class="grp">{{ t.TC }}</td><td>{{ t.PO }}</td><td>{{ t.A }}</td><td>{{ t.E }}</td><td>{{ t.DP }}</td><td class="grp hi">{{ f3d(t.FLD) }}</td></tr></tfoot></table></div>
+{% if D.catchers %}<h2>Catchers</h2>
+<div class="card tw"><table class="srt">
+<thead><tr><th class="l" title="Jersey number">#</th><th class="l" data-t="s">Catcher</th><th title="Games caught">GC</th><th title="Stolen bases allowed while he caught">SB</th><th title="Runners caught stealing while he caught (pickoff throws that end in a caught stealing included)">CS</th>
+<th class="grp" title="Caught stealing %: CS / (SB + CS)">CS%</th><th title="Passed balls">PB</th></tr></thead><tbody>
+{% for c in D.catchers %}<tr class="{{ 'dim' if c.GC < 5 }}"><td class="l jn">{{ num(c.id, year) }}</td><td class="nm l"><a href="{{ url_for('team_box_player', program=program, pid=c.id, year=year) }}">{{ c.name }}</a></td><td>{{ c.GC }}</td><td>{{ c.SB }}</td><td>{{ c.CS }}</td>
+<td class="grp hi" data-v="{{ c.CSP if c.CSP is not none else -1 }}">{{ pct(c.CSP) }}</td><td>{{ c.PB }}</td></tr>{% endfor %}
+</tbody>
+<tfoot><tr style="font-weight:700;border-top:2px solid #dde2e5;"><td class="l"></td><td class="l">Team</td><td>{{ t.G }}</td><td>{{ t.SB }}</td><td>{{ t.CS }}</td><td class="grp hi">{{ pct(t.CSP) }}</td><td>{{ t.PB }}</td></tr></tfoot></table></div>{% endif %}
+<p class="note">Click a column to sort. Gray rows have fewer than 20 chances (catchers: fewer than 5 games caught). Games, putouts and assists come from the official box scores; errors, double plays, stolen bases and passed balls from the play-by-play. When the play-by-play names an error by position ("error by ss"), it goes to whoever was playing there at that moment. Pitchers are left off the list; their plays count only in the Team row.{% if D.unassigned %} {{ D.unassigned }} of the team's {{ t.E }} errors could not be matched to a player and count only in the team total.{% endif %}</p>
 {% elif view == 'player' %}
 <div class="bar"><a href="{{ url_for('team_box_stats', program=program, year=year) }}" style="font:700 13px Barlow,sans-serif;color:var(--accent-ink,#3f7184);text-decoration:none;">&larr; Season Stats</a></div>
 {% set B = bio(program, pid, year) %}{% set ph = roster_photo(program, P.name) %}{% set jn = B.num if B.num and B.year == year else '' %}<div class="pp">{% if ph %}<span class="jb" style="overflow:hidden;position:relative;background:#e8edef;"><img src="{{ ph }}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;" onerror="this.parentNode.textContent='{{ jn or '–' }}'"></span>{% else %}<span class="jb">{{ jn or '–' }}</span>{% endif %}
 <div><div class="nm">{% if ph and jn %}<span>#{{ jn }}</span>{% endif %}{{ P.name }}</div>
 <div class="ln">{% for k, v in [('Position', B.pos), ('Class', grad_label(B.cls, B.year)), ('B/T', B.bt), ('Height', B.ht), ('Weight', B.wt)] if v %}<div>{{ k }}<b>{{ v }}</b></div>{% endfor %}{% if B.year %}<div>Roster<b>{{ B.year }}</b></div>{% endif %}</div></div></div>
-{% if P.bat %}<h2>Hitting by season</h2><div class="card tw"><table>
+{% if P.bat %}<h2>Hitting by Season</h2><div class="card tw"><table>
 <thead><tr><th class="l">Year</th><th class="l">Pos</th><th>G</th><th>PA</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>RBI</th><th>BB</th><th>SO</th><th>SB</th><th class="grp">AVG</th><th>OBP</th><th>SLG</th><th>OPS</th><th class="grp">ISO</th><th>K%</th><th>BB%</th><th class="grp">wOBA</th><th>wRC+</th><th>WAR</th><th>WPA</th></tr></thead><tbody>
 {% for y, x in P.bat %}<tr><td class="l"><a href="{{ url_for('team_box_player', program=program, pid=pid, year=y) }}" style="font-weight:{{ 700 if y == year else 500 }};color:inherit;">{{ y }}</a></td><td class="l">{{ x.POS or '–' }}</td><td>{{ x.G }}</td><td>{{ x.PA }}</td><td>{{ x.H }}</td><td>{{ x['2B'] }}</td><td>{{ x['3B'] }}</td><td>{{ x.HR }}</td><td>{{ x.RBI }}</td><td>{{ x.BB }}</td><td>{{ x.SO }}</td><td>{{ x.SB }}</td><td class="grp hi">{{ f3(x.AVG) }}</td><td>{{ f3(x.OBP) }}</td><td>{{ f3(x.SLG) }}</td><td class="hi">{{ f3(x.OPS) }}</td><td class="grp">{{ f3(x.ISO) }}</td><td>{{ pct(x['K%']) }}</td><td>{{ pct(x['BB%']) }}</td><td class="grp">{{ f3(x.wOBA) }}</td><td class="hi">{{ i0(x['wRC+']) }}</td><td class="hi">{{ f1(x.WAR) }}</td><td>{{ sg(x.WPA) }}</td></tr>{% endfor %}
 </tbody></table></div>{% endif %}
-{% if P.pit %}<h2>Pitching by season</h2><div class="card tw"><table>
+{% if P.pit %}<h2>Pitching by Season</h2><div class="card tw"><table>
 <thead><tr><th class="l">Year</th><th>G</th><th>GS</th><th>W</th><th>L</th><th>SV</th><th>IP</th><th>H</th><th>ER</th><th>BB</th><th>SO</th><th>HR</th><th class="grp">ERA</th><th>WHIP</th><th class="grp">K%</th><th>BB%</th><th>K-BB%</th><th class="grp">FIP</th><th>WAR</th><th>WPA</th></tr></thead><tbody>
 {% for y, x in P.pit %}<tr><td class="l"><a href="{{ url_for('team_box_player', program=program, pid=pid, year=y) }}" style="font-weight:{{ 700 if y == year else 500 }};color:inherit;">{{ y }}</a></td><td>{{ x.G }}</td><td>{{ x.GS }}</td><td>{{ x.W }}</td><td>{{ x.L }}</td><td>{{ x.SV }}</td><td>{{ x.IPs }}</td><td>{{ x.H }}</td><td>{{ x.ER }}</td><td>{{ x.BB }}</td><td>{{ x.SO }}</td><td>{{ x.HR }}</td><td class="grp hi">{{ f2(x.ERA) }}</td><td>{{ f2(x.WHIP) }}</td><td class="grp">{{ pct(x['K%']) }}</td><td>{{ pct(x['BB%']) }}</td><td>{{ pct(x['K-BB%']) }}</td><td class="grp hi">{{ f2(x.FIP) }}</td><td class="hi">{{ f1(x.WAR) }}</td><td>{{ sg(x.WPA) }}</td></tr>{% endfor %}
 </tbody></table></div>{% endif %}
-<h2>{{ year }} game log<span>{% for y in years %}{% if y != year %}<a href="{{ url_for('team_box_player', program=program, pid=pid, year=y) }}" style="color:var(--accent-ink,#3f7184);margin-right:10px;">{{ y }}</a>{% endif %}{% endfor %}</span></h2>
+<h2>{{ year }} Game Log<span>{% for y in years %}{% if y != year %}<a href="{{ url_for('team_box_player', program=program, pid=pid, year=y) }}" style="color:var(--accent-ink,#3f7184);margin-right:10px;">{{ y }}</a>{% endif %}{% endfor %}</span></h2>
 <div class="card tw"><table><thead><tr><th class="l">Date</th><th class="l">Opponent</th><th class="l">Result</th>{% if P.bat %}<th class="l">Pos</th><th>AB</th><th>R</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>RBI</th><th>BB</th><th>SO</th>{% endif %}{% if P.pit %}<th class="grp">IP</th><th>H</th><th>ER</th><th>BB</th><th>SO</th><th>NP</th>{% endif %}<th class="grp">WPA</th></tr></thead><tbody>
 {% for gm, b, q in log %}<tr><td class="l">{{ gm.date[5:].replace('-', '/') }}</td><td class="l"><a href="{{ url_for('team_box_game', program=program, gid=gm.gid) }}" style="color:inherit;font-weight:600;">{{ 'at ' if gm.at == 'Away' else 'vs ' }}{{ gm.opp }}</a></td><td class="l"><span class="{{ 'up' if gm.us > gm.them else ('dn' if gm.us < gm.them else '') }}" style="font-weight:700;">{{ 'W' if gm.us > gm.them else ('L' if gm.us < gm.them else 'T') }}</span> {{ gm.us }}-{{ gm.them }}</td>
 {% if P.bat %}{% if b %}<td class="l">{{ b.pos }}</td><td>{{ b.AB }}</td><td>{{ b.R }}</td><td>{{ b.H }}</td><td>{{ b['2B'] }}</td><td>{{ b['3B'] }}</td><td>{{ b.HR }}</td><td>{{ b.RBI }}</td><td>{{ b.BB }}</td><td>{{ b.SO }}</td>{% else %}<td class="l">–</td>{% for _ in range(9) %}<td></td>{% endfor %}{% endif %}{% endif %}
@@ -98,7 +114,7 @@ h2{font:700 13px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase
 <td class="grp">{{ sg(wpa.get(gm.gid)) }}</td></tr>{% endfor %}</tbody></table></div>
 
 {% elif view == 'game' %}
-<div class="bar"><a href="{{ url_for('team_box_stats', program=program, year=year, view='games') }}" style="font:700 13px Barlow,sans-serif;color:var(--accent-ink,#3f7184);text-decoration:none;">&larr; {{ year }} games</a></div>
+<div class="bar"><a href="{{ url_for('team_games', program=program) }}" style="font:700 13px Barlow,sans-serif;color:var(--accent-ink,#3f7184);text-decoration:none;">&larr; Schedule</a></div>
 {% set us_won = gm.us > gm.them %}{% set opp_won = gm.them > gm.us %}
 <div class="hd"><div class="mu">
   <div class="tm">{% if us_logo %}<img src="{{ us_logo }}" alt="">{% else %}<div class="ph">{{ team_label[:2]|upper }}</div>{% endif %}<div><b>{{ team_label }}</b><small>{{ gm.at }}</small></div></div>
@@ -118,7 +134,7 @@ gl.style.display='block';gl.style.left=(off+px)+'px';var u=Math.round(p.v*100),l
 function hide(){t.style.display='none';gl.style.display='none';}
 sv.addEventListener('mousemove',show);sv.addEventListener('touchstart',show,{passive:true});sv.addEventListener('touchmove',show,{passive:true});sv.addEventListener('mouseleave',hide);})();</script>{% endif %}
 
-<h2>Box score</h2>
+<h2>Box Score</h2>
 <div class="two">{% for side, nm in order %}<div class="card tw"><div style="font:700 11px Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">{{ nm }}</div>
 <table><thead><tr><th class="l">Hitter</th><th class="l">Pos</th><th>AB</th><th>R</th><th>H</th><th>RBI</th><th>BB</th><th>SO</th><th>XBH</th><th title="Win Probability Added in this game">WPA</th></tr></thead><tbody>
 {% for b in gm.bat[side] if not (b.pos == 'P' and not b.AB and not b.BB and not b.HBP and not b.SH) %}{% set xbh = [b['2B'] ~ ' 2B' if b['2B'], b['3B'] ~ ' 3B' if b['3B'], b.HR ~ ' HR' if b.HR]|select|join(', ') %}<tr><td class="l nm">{% if side == 'us' %}<a href="{{ url_for('team_box_player', program=program, pid=pid_of(b.name), year=year) }}">{% set jn = num(pid_of(b.name), year) %}{% if jn|trim %}<span style="color:#8a959c;font-weight:600;margin-right:6px;">#{{ jn|trim }}</span>{% endif %}{{ pretty(b.name) }}</a>{% else %}{{ pretty(b.name) }}{% endif %}</td><td class="l">{{ b.pos }}</td><td>{{ b.AB }}</td><td>{{ b.R }}</td><td>{{ b.H }}</td><td>{{ b.RBI }}</td><td>{{ b.BB }}</td><td>{{ b.SO }}</td><td>{{ xbh.replace('1 2B', '2B').replace('1 3B', '3B').replace('1 HR', 'HR') or '' }}</td><td>{{ sg(pw[side].get(b.name)) }}</td></tr>{% endfor %}</tbody></table>

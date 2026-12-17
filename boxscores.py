@@ -903,6 +903,158 @@ def season_lines(program, year):
             'updated': S.get('updated') or S.get('imported')}
 
 
+# ------------------------------------------------------------------ defense
+FIELD_POS = ('P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF')
+_ERR_NUM = re.compile(r'error\b[^;()]*?\(E(\d)\)', re.I)          # '... throwing error by Gerfers,Jason (E1)', '... error fielding by ss by X (E6)'
+_ERR_POS = re.compile(r'error by (p|c|1b|2b|3b|ss|lf|cf|rf)\b(?![^;()]*\(E\d\))', re.I)   # 'error by ss' with no (E#) after it
+_DP = re.compile(r'(?:double|triple) play,?\s+(?:up the middle,?\s+)?((?:p|c|1b|2b|3b|ss|lf|cf|rf)(?:\s+to\s+(?:p|c|1b|2b|3b|ss|lf|cf|rf))+)', re.I)
+_E_NUM = {'1': 'P', '2': 'C', '3': '1B', '4': '2B', '5': '3B', '6': 'SS', '7': 'LF', '8': 'CF', '9': 'RF'}
+
+
+def _mentions(evs, name):
+    """Index of the first play that names this player (his entry into the game), or None."""
+    k = _key(name)
+    if not k or len(k) < 3:
+        return None
+    rx = re.compile(r'(?<![a-z])' + re.escape(k) + r'(?![a-z])')
+    for i, e in enumerate(evs):
+        if rx.search(re.sub(r'[^a-z ,.]', '', e['t'].lower())):
+            return i
+    return None
+
+
+@cache.memo
+def defense_lines(program, year):
+    """{'players': [...], 'catchers': [...], 'team': {...}, 'unassigned': n} for our team in one season, from the box scores
+    (games and putouts/assists by position) and the play-by-play (errors, double plays, steals and passed balls). Errors the
+    play-by-play names by position ("error by ss") go to whoever was playing there at that moment: the starter, then each
+    substitute at that position from the first play that names him. Pitchers are left off the player rows (their fielding counts only in
+    the team total); a two-way player's row covers only his games in the field."""
+    S = season(program, year)
+    if not S:
+        return None
+    F, C = {}, {}
+    team = {'G': 0, 'PO': 0, 'A': 0, 'E': 0, 'DP': 0, 'SB': 0, 'CS': 0, 'PB': 0}
+    assigned = 0
+
+    def row(name):
+        pid = player_id(name)
+        return F.setdefault(pid, {'id': pid, 'name': _pretty(name), 'G': 0, 'gpos': {}, 'PO': 0, 'A': 0, 'E': 0, 'DP': 0, '_g': set(), '_gp': set()})
+
+    for g in S['games']:
+        team['G'] += 1
+        team['E'] += ((g.get('rhe') or {}).get('us') or {}).get('E') or 0
+        fielding_tb = 0 if g.get('us_home') else 1
+        evs = [e for e in (g.get('pbp') or []) if e.get('tb') == fielding_tb]
+        at = {pos: [] for pos in FIELD_POS}                       # position -> [(entry play index, name)] in order
+        for b in g['bat']['us']:
+            ps = [x.strip().upper() for x in (b.get('pos') or '').split('/') if x.strip()]
+            fp = [x for x in ps if x in FIELD_POS]
+            if not fp:
+                continue
+            r = row(b['name'])
+            team['PO'] += b.get('PO', 0) or 0
+            team['A'] += b.get('A', 0) or 0
+            if any(x != 'P' for x in fp):                     # pitchers' fielding is left out: only the team total counts it
+                r['PO'] += b.get('PO', 0) or 0
+                r['A'] += b.get('A', 0) or 0
+                if g['gid'] not in r['_g']:
+                    r['_g'].add(g['gid'])
+                    r['G'] += 1
+            for x in fp:
+                if (g['gid'], x) not in r['_gp']:
+                    r['_gp'].add((g['gid'], x))
+                    r['gpos'][x] = r['gpos'].get(x, 0) + 1
+                first = not at[x] and ps[0] == x
+                at[x].append((0 if first else _mentions(evs, b['name']), b['name']))
+        for i, q in enumerate([q for q in g['pit']['us'] if q['name'].strip().lower() not in ('team', 'totals')]):
+            r = row(q['name'])
+            if (g['gid'], 'P') not in r['_gp']:
+                r['_gp'].add((g['gid'], 'P'))
+                r['gpos']['P'] = r['gpos'].get('P', 0) + 1
+            at['P'].append((0 if i == 0 else _mentions(evs, q['name']), q['name']))
+
+        names = [b['name'] for b in g['bat']['us']] + [q['name'] for q in g['pit']['us']]
+        R = _Roster(names)
+
+        def who(pos, idx):
+            best = None
+            for entry, nm in at.get(pos) or []:
+                if entry is not None and entry <= idx:
+                    best = nm
+            if best is None and len(at.get(pos) or []) == 1:
+                best = at[pos][0][1]
+            return best
+
+        for idx, e in enumerate(evs):
+            t = e['t']
+            for m in _ERR_NUM.finditer(t):
+                by = re.findall(r'\bby ([^;()]+?)(?= by |\s*$)', m.group(0)[:m.group(0).rfind('(')].strip() + ' ')
+                by = [x.strip() for x in by if x.strip().upper() not in FIELD_POS]
+                pos = _E_NUM.get(m.group(1))
+                nm = (R.find(by[-1]) if by else None) or who(pos, idx)
+                if nm:
+                    assigned += 1
+                    if pos != 'P':
+                        row(nm)['E'] += 1
+            for m in _ERR_POS.finditer(t):
+                nm = who(m.group(1).upper(), idx)
+                if nm:
+                    assigned += 1
+                    if m.group(1).upper() != 'P':
+                        row(nm)['E'] += 1
+            m = _DP.search(t)
+            if m:
+                team['DP'] += 1
+                for pos in dict.fromkeys(x.upper() for x in re.split(r'\s+to\s+', m.group(1), flags=re.I)):
+                    nm = who(pos, idx) if pos != 'P' else None
+                    if nm:
+                        row(nm)['DP'] += 1
+            sb = len(re.findall(r'\bstole (?:second|third|home)', t, re.I))
+            cs = len(re.findall(r'caught stealing', t, re.I))
+            pb = 1 if re.search(r'passed ball', t, re.I) else 0
+            if sb or cs or pb:
+                team['SB'] += sb
+                team['CS'] += cs
+                team['PB'] += pb
+                nm = who('C', idx)
+                if nm:
+                    c = C.setdefault(player_id(nm), {'id': player_id(nm), 'name': _pretty(nm), 'SB': 0, 'CS': 0, 'PB': 0})
+                    c['SB'] += sb
+                    c['CS'] += cs
+                    c['PB'] += pb
+
+    out = []
+    for pid, r in F.items():
+        r['gpos'].pop('P', None)                                 # pitchers are left off the table (a coach doesn't look at them)
+        if not r['gpos']:
+            continue
+        r.pop('_g', None)
+        r.pop('_gp', None)
+        r['TC'] = r['PO'] + r['A'] + r['E']
+        r['FLD'] = (r['PO'] + r['A']) / r['TC'] if r['TC'] else None
+        order = sorted(r['gpos'].items(), key=lambda kv: (-kv[1], FIELD_POS.index(kv[0])))
+        r['POS'] = order[0][0] if order else None
+        r['positions'] = order
+        out.append(r)
+    out.sort(key=lambda r: ((FIELD_POS.index(r['POS']) if r['POS'] in FIELD_POS else 9) % 9 or 9 if r['POS'] == 'P' else
+                            (FIELD_POS.index(r['POS']) if r['POS'] in FIELD_POS else 10), -r['G'], -r['TC']))
+    cats = []
+    for pid, c in C.items():
+        r = F.get(pid) or {}
+        c['GC'] = dict(r.get('positions') or []).get('C', 0)
+        att = c['SB'] + c['CS']
+        c['CSP'] = c['CS'] / att if att else None
+        cats.append(c)
+    cats.sort(key=lambda c: -c['GC'])
+    tc = team['PO'] + team['A'] + team['E']
+    team['TC'] = tc
+    team['FLD'] = (team['PO'] + team['A']) / tc if tc else None
+    att = team['SB'] + team['CS']
+    team['CSP'] = team['CS'] / att if att else None
+    return {'players': out, 'catchers': cats, 'team': team, 'unassigned': max(0, team['E'] - assigned)}
+
+
 # ------------------------------------------------------------------ rosters: jersey numbers, positions and class
 @cache.memo
 def roster(program):
