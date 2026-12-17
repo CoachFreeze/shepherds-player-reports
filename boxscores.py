@@ -928,7 +928,8 @@ def defense_lines(program, year):
     """{'players': [...], 'catchers': [...], 'team': {...}, 'unassigned': n} for our team in one season, from the box scores
     (games and putouts/assists by position) and the play-by-play (errors, double plays, steals and passed balls). Errors the
     play-by-play names by position ("error by ss") go to whoever was playing there at that moment: the starter, then each
-    substitute at that position from the first play that names him. Pitchers' putouts and assists come only from games they hit in."""
+    substitute at that position from the first play that names him. Pitchers are left off the player rows (their fielding counts only in
+    the team total); a two-way player's row covers only his games in the field."""
     S = season(program, year)
     if not S:
         return None
@@ -952,13 +953,14 @@ def defense_lines(program, year):
             if not fp:
                 continue
             r = row(b['name'])
-            r['PO'] += b.get('PO', 0) or 0
-            r['A'] += b.get('A', 0) or 0
             team['PO'] += b.get('PO', 0) or 0
             team['A'] += b.get('A', 0) or 0
-            if g['gid'] not in r['_g']:
-                r['_g'].add(g['gid'])
-                r['G'] += 1
+            if any(x != 'P' for x in fp):                     # pitchers' fielding is left out: only the team total counts it
+                r['PO'] += b.get('PO', 0) or 0
+                r['A'] += b.get('A', 0) or 0
+                if g['gid'] not in r['_g']:
+                    r['_g'].add(g['gid'])
+                    r['G'] += 1
             for x in fp:
                 if (g['gid'], x) not in r['_gp']:
                     r['_gp'].add((g['gid'], x))
@@ -967,9 +969,6 @@ def defense_lines(program, year):
                 at[x].append((0 if first else _mentions(evs, b['name']), b['name']))
         for i, q in enumerate([q for q in g['pit']['us'] if q['name'].strip().lower() not in ('team', 'totals')]):
             r = row(q['name'])
-            if g['gid'] not in r['_g']:
-                r['_g'].add(g['gid'])
-                r['G'] += 1
             if (g['gid'], 'P') not in r['_gp']:
                 r['_gp'].add((g['gid'], 'P'))
                 r['gpos']['P'] = r['gpos'].get('P', 0) + 1
@@ -992,20 +991,23 @@ def defense_lines(program, year):
             for m in _ERR_NUM.finditer(t):
                 by = re.findall(r'\bby ([^;()]+?)(?= by |\s*$)', m.group(0)[:m.group(0).rfind('(')].strip() + ' ')
                 by = [x.strip() for x in by if x.strip().upper() not in FIELD_POS]
-                nm = (R.find(by[-1]) if by else None) or who(_E_NUM.get(m.group(1)), idx)
+                pos = _E_NUM.get(m.group(1))
+                nm = (R.find(by[-1]) if by else None) or who(pos, idx)
                 if nm:
-                    row(nm)['E'] += 1
                     assigned += 1
+                    if pos != 'P':
+                        row(nm)['E'] += 1
             for m in _ERR_POS.finditer(t):
                 nm = who(m.group(1).upper(), idx)
                 if nm:
-                    row(nm)['E'] += 1
                     assigned += 1
+                    if m.group(1).upper() != 'P':
+                        row(nm)['E'] += 1
             m = _DP.search(t)
             if m:
                 team['DP'] += 1
                 for pos in dict.fromkeys(x.upper() for x in re.split(r'\s+to\s+', m.group(1), flags=re.I)):
-                    nm = who(pos, idx)
+                    nm = who(pos, idx) if pos != 'P' else None
                     if nm:
                         row(nm)['DP'] += 1
             sb = len(re.findall(r'\bstole (?:second|third|home)', t, re.I))
@@ -1024,6 +1026,9 @@ def defense_lines(program, year):
 
     out = []
     for pid, r in F.items():
+        r['gpos'].pop('P', None)                                 # pitchers are left off the table (a coach doesn't look at them)
+        if not r['gpos']:
+            continue
         r.pop('_g', None)
         r.pop('_gp', None)
         r['TC'] = r['PO'] + r['A'] + r['E']
