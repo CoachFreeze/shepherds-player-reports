@@ -365,6 +365,10 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   pages (home page badge, pilot page badge, lead, band and FAQ, sign-up form); still no count. Catching reports are no longer beta:
   no BETA tag on the Catchers tab, pages, tour step, catching page or plans. The flyer is `docs/flyer/draft_c.html` (owner's pick);
   `draft_c_print.pdf` is the printer's copy (5.25 x 7.25 in, 1/8 in bleed, flattened to 600 dpi).
+- **"Where you stand" missing on the live site (fixed Dec 17 2026).** `benchmark.py` imports `scrapers/opponents.py` (for team
+  names), which imports BeautifulSoup. That package was only in `scrapers/requirements.txt`, so on Render the import failed, the
+  page caught it and hid the section. `beautifulsoup4` is now in `requirements.txt`. Test new imports with only `requirements.txt`
+  installed (a fresh venv).
 - **Emails for uploads and sign-ups (Dec 2026).** The owner gets an email when a coach (not an admin) uploads a CSV
   (`uploadlog.record` calls `notify.upload`, so every upload path is covered) and when someone signs up, with the subject saying
   whether they ticked the pilot school box (`notify.signup`). Sent with Python's own `smtplib` on a background thread, so a mail
