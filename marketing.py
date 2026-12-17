@@ -20,7 +20,7 @@ PLAN_SIGNUPS_OPEN = False
 PILOT_OPEN = True
 PILOT = {
     'eyebrow': 'Pilot schools · 2027 season',
-    'title': 'We are welcoming college programs to pilot Dugout Tracer in 2027',
+    'title': 'We are welcoming college programs to pilot Dugout Tracer in 2027. Limited spots available.',
     'body': 'Pilot schools use Dugout Tracer on Front Office, our highest plan, through the 2027 season at no cost, a $2,495 value, and help shape what we build next. '
             'Pilot schools that come on board for fall 2027 get a Founder School discount: 30% off.',
     'points': ['Every feature, set up from your athletics site and your Trackman files',
@@ -58,7 +58,7 @@ def pilot_schools():
 PILOT_PAGE = {
     'lead': 'We are welcoming college baseball programs to use Dugout Tracer through the 2027 season at no cost. '
             'For this first year, pilot schools are on Front Office, our highest plan, with every feature: a $2,495 value. '
-            'You bring your Trackman data; we do everything else, and your staff tells us what to build next.',
+            'You bring your Trackman data; we do everything else, and your staff tells us what to build next. Spots are limited.',
     'you': [('A Trackman for your games', 'Your own unit, or one you can use regularly at your home field. Game data comes only from Trackman.'),
             ('Upload your CSV files', 'Export your Trackman files after each game, and any bullpens, scrimmages or practices you want included, '
                                       'and upload them. Within 48 hours keeps every report current.'),
@@ -81,7 +81,7 @@ PILOT_PAGE = {
             ('What is the Founder School discount?', 'Pilot schools that sign up for a paid plan starting in fall 2027 get 30% off that plan\'s list price.'),
             ('Who sees our data?', 'Only the logins your head coach approves. Your Trackman data stays yours, is never shown to other programs '
                                   'and is never sold. If you do not continue, we delete it on request.'),
-            ('How are pilot schools chosen?', 'From the applications, by us. Signing up or applying does not by itself make a program a pilot school.'),
+            ('How are pilot schools chosen?', 'From the applications, by us. Spots are limited, so signing up or applying does not by itself make a program a pilot school.'),
             ('What do we agree to when we apply?', 'The Pilot School Terms and Conditions, linked from the sign-up form and the foot of every page. A program that is chosen then signs a short Pilot School Agreement with the same commitments.')],
 }
 
@@ -278,7 +278,7 @@ FEATURES = [
                  'A catcher\'s-view zone chart of every borderline take, filterable by pitch type',
                  'Pitch calling by count next to your other catchers, with each count marked above, average or below',
                  'Every pitcher\'s strike %, whiff % and CSW % with each catcher, to set your batteries'],
-     'img': None, 'plan': 'In beta', 'link': ('welcome_catching', 'See catching in season')},
+     'img': None, 'plan': 'Gameday and Front Office', 'link': ('welcome_catching', 'See catching in season')},
     {'slug': 'data', 'title': 'Your data, organized', 'pitch': 'The data management a staff never has time for, done for you.',
      'bullets': ['Set up from your athletics site: roster, headshots, schedule and four springs of box scores, with no data entry',
                  'Trackman CSV files, matched to the right player automatically',
@@ -292,7 +292,7 @@ FEATURES = [
 
 # Which tiers include each feature (the tag under it on the Features page).
 _TIER_TAG = {'home': 'All plans', 'scouting': 'Trackman scouting: Gameday and up · Season reports: Front Office', 'pitching': 'All plans',
-             'hitting': 'All plans', 'group': 'All plans', 'games': 'Gameday and Front Office', 'catching': 'Gameday and Front Office · in beta',
+             'hitting': 'All plans', 'group': 'All plans', 'games': 'Gameday and Front Office', 'catching': 'Gameday and Front Office',
              'data': 'All plans', 'reports': 'All plans'}
 for _f in FEATURES:
     _f['plan'] = _TIER_TAG.get(_f['slug'], _f.get('plan', ''))
@@ -370,7 +370,7 @@ COMPARE = [
     ('Schedule, game recaps, scorecards and umpire recaps', 'games'),
     ('Season Stats from your official box scores', 'games'),
     ('Scouting from the Trackman files you upload: dashboards, scouting book, notes', 'scouting'),
-    ('Catching reports (in beta)', 'catching'),
+    ('Catching reports', 'catching'),
     ('A season report on every opponent on your schedule, from their published stats', 'season_reports'),
     ('Their rotation and bullpen use, how to attack each hitter, a printable sheet', 'season_reports'),
     ('Advanced stats (WAR, win probability added) and trend alerts on every player', 'advanced'),
@@ -388,7 +388,7 @@ def plan_bullets():
         'clubhouse': ['Live pitcher and hitter profiles', 'Trends, biggest gains and personal bests', 'Team Home built around development',
                       'Set up from your athletics site', 'Unlimited players and coaches'],
         'gameday': ['Everything in Clubhouse', 'Bullpen availability and rest', 'Schedule, game recaps and Season Stats',
-                    'Scouting from the Trackman files you upload', 'Catching reports (in beta)'],
+                    'Scouting from the Trackman files you upload', 'Catching reports'],
         'front_office': ['Everything in Gameday', 'A season report on every opponent', 'Their rotation, bullpen use and how to attack each hitter',
                          'Printable one-page scouting sheet', 'Advanced stats and trend alerts'],
     }

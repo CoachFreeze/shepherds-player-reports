@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pilot flyer, draft A: Showcase</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="flyer.css">
+<style>
+  /* Draft A, "Showcase": dark front with a collage of three screens; cream back with a 2 x 2 photo grid. */
+  .front{background:radial-gradient(120% 70% at 80% 30%,#1d5a49 0%,var(--dark) 55%,var(--dark2) 100%);color:var(--cream);padding:.32in .34in;}
+  .front .logo{height:.5in;}
+  .front .ey{margin-top:.2in;}
+  .front h1{font-size:30pt;line-height:1;color:#fff;margin-top:.05in;}
+  .front h1 span{color:var(--copper-l);}
+  .collage{position:relative;height:3.55in;margin-top:.22in;}
+  .collage .a{position:absolute;left:-.04in;top:0;width:3.75in;height:2.0in;transform:rotate(-2.5deg);border:2px solid rgba(255,255,255,.25);}
+  .collage .b{position:absolute;right:-.08in;top:1.0in;width:2.05in;height:1.95in;transform:rotate(3deg);border:3px solid #fff;}
+  .collage .c{position:absolute;left:.12in;bottom:0;width:2.35in;height:1.3in;transform:rotate(-1deg);border:3px solid #fff;}
+  .chips{position:absolute;left:.34in;right:.34in;bottom:.32in;display:grid;grid-template-columns:repeat(3,1fr);gap:.08in;}
+  .chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:.09in .08in;text-align:center;}
+  .chip .num{font-size:17pt;font-weight:700;color:var(--copper-l);line-height:1;}
+  .chip p{font-size:7.6pt;color:#dcd6c4;margin-top:.03in;line-height:1.2;}
+
+  .back{background:var(--cream);padding:.3in .32in;}
+  .back h2{font-size:18pt;line-height:1;margin-top:.04in;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:.13in;margin-top:.16in;}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  .tile .shot{height:1.22in;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line);}
+  .tile .t{padding:.07in .09in .09in;}
+  .tile .num{color:var(--copper);font-weight:700;font-size:9pt;letter-spacing:.1em;}
+  .tile h3{font-size:11pt;line-height:1.05;}
+  .tile p{font-size:7.8pt;color:var(--muted);margin-top:.02in;}
+  .scan{position:absolute;left:.32in;right:.32in;bottom:.3in;display:flex;gap:.16in;align-items:center;background:var(--dark);border-radius:12px;padding:.12in .14in;color:var(--cream);}
+  .scan .qr{width:.98in;height:.98in;flex:none;}
+  .scan h3{font-size:14pt;color:#fff;line-height:1.05;}
+  .scan p{font-size:8.2pt;color:#dcd6c4;margin-top:.04in;}
+  .scan .url{color:var(--copper-l);font-weight:700;}
+</style></head><body>
+
+<section class="page front">
+  <img class="logo" src="../../static/site/brand/logo_dark_full.svg" alt="Dugout Tracer">
+  <p class="ey">2027 Pilot Schools</p>
+  <h1>Welcome to <span>the pilot.</span></h1>
+  <div class="collage">
+    <div class="shot a"><img src="img/lb_location.jpg" alt="" style="object-position:center 35%;"></div>
+    <div class="shot b"><img src="img/lb_spray_field.jpg" alt=""></div>
+    <div class="shot c"><img src="img/lb_gains.jpg" alt=""></div>
+  </div>
+  <div class="chips">
+    <div class="chip"><div class="num">$0</div><p>Front Office, our top plan, for 2027</p></div>
+    <div class="chip"><div class="num">Day 1</div><p>Set up for you from your athletics site</p></div>
+    <div class="chip"><div class="num">30% off</div><p>Founder pricing from fall 2027</p></div>
+  </div>
+</section>
+
+<section class="page back">
+  <p class="ey" style="color:var(--copper);">What it does for your staff</p>
+  <h2>Four things, done really well.</h2>
+  <div class="grid">
+    <div class="tile"><div class="shot"><img src="img/lb_scout_stand.jpg" alt=""></div><div class="t"><span class="num">01</span><h3>Opponent Scouting</h3><p>Every opponent, on one page.</p></div></div>
+    <div class="tile"><div class="shot"><img src="img/lb_movement_dots.jpg" alt="" style="object-position:center 30%;"></div><div class="t"><span class="num">02</span><h3>Player Development</h3><p>Live profiles from every Trackman file.</p></div></div>
+    <div class="tile"><div class="shot"><img src="img/lb_swing.jpg" alt=""></div><div class="t"><span class="num">03</span><h3>In-House Data Analyst</h3><p>Answers in plain language.</p></div></div>
+    <div class="tile"><div class="shot"><img src="img/lb_schedule.jpg" alt=""></div><div class="t"><span class="num">04</span><h3>Ready on Day One</h3><p>Read from your athletics site.</p></div></div>
+  </div>
+  <div class="scan"><div class="qr"><img src="qr_home.svg" alt="QR code"></div>
+    <div><h3>Scan to see it in action</h3><p>Try the demo, no login needed.</p><p class="url">dugouttracer.shepherdsbaseball.org</p></div></div>
+</section>
+</body></html>

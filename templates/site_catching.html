@@ -35,7 +35,7 @@
   <h1>See how each catcher calls a game, before the next series.</h1>
   <p class="lead">Halfway through the season, every game you have uploaded already says who was behind the plate. {{ brand }} shows each catcher's pitch mix in every count next to the rest of your catchers, flags the habits that stand out, and adds receiving and battery numbers, updated every time you upload.</p>
   <div class="cta"><a class="btn" href="{{ url_for('welcome_signup') }}">Start {{ trial_days }}-day free trial</a><a class="btn alt" href="#sample">See a sample report</a></div>
-  <small>Catching reports are in beta. They use the Catcher column your Trackman files already have.</small></div>
+  <small>Catching reports use the Catcher column your Trackman files already have.</small></div>
   {% if sample %}{% set c = sample.c %}<div class="cx-card"><p class="who">Sample catcher &middot; Demo University</p><h3>{{ c.name }}: pitch calling</h3>
     {% set cc_compact = true %}{% include '_catcher_calling.html' %}</div>
   {% else %}<div class="frame">Screenshot: a catcher's pitch-calling report</div>{% endif %}
