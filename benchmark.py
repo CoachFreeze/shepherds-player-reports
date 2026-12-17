@@ -24,12 +24,12 @@ METRICS = [
     ('obp', 'On-base %', 'Hitting', 1, 'f3'), ('slg', 'Slugging %', 'Hitting', 1, 'f3'), ('ops', 'OPS', 'Hitting', 1, 'f3'),
     ('iso', 'Isolated power', 'Hitting', 1, 'f3'), ('hr_g', 'Home runs per game', 'Hitting', 1, 'f2'),
     ('k', 'Strikeout rate', 'Hitting', -1, 'pct'), ('bb', 'Walk rate', 'Hitting', 1, 'pct'), ('sb_g', 'Steals per game', 'Hitting', 1, 'f2'),
-    ('ra_g', 'Runs allowed per game', 'Pitching and defense', -1, 'f1'), ('era', 'ERA', 'Pitching and defense', -1, 'f2'),
-    ('whip', 'WHIP', 'Pitching and defense', -1, 'f2'), ('pk', 'Pitcher strikeout rate', 'Pitching and defense', 1, 'pct'),
-    ('pbb', 'Pitcher walk rate', 'Pitching and defense', -1, 'pct'), ('hr9', 'Home runs allowed per 9', 'Pitching and defense', -1, 'f2'),
-    ('oavg', 'Opponent batting average', 'Pitching and defense', -1, 'f3'), ('fld', 'Fielding %', 'Pitching and defense', 1, 'f3'),
+    ('ra_g', 'Runs allowed per game', 'Pitching & Defense', -1, 'f1'), ('era', 'ERA', 'Pitching & Defense', -1, 'f2'),
+    ('whip', 'WHIP', 'Pitching & Defense', -1, 'f2'), ('pk', 'Pitcher strikeout rate', 'Pitching & Defense', 1, 'pct'),
+    ('pbb', 'Pitcher walk rate', 'Pitching & Defense', -1, 'pct'), ('hr9', 'Home runs allowed per 9', 'Pitching & Defense', -1, 'f2'),
+    ('oavg', 'Opponent batting average', 'Pitching & Defense', -1, 'f3'), ('fld', 'Fielding %', 'Pitching & Defense', 1, 'f3'),
 ]
-GROUPS = ['Results', 'Hitting', 'Pitching and defense']
+GROUPS = ['Results', 'Hitting', 'Pitching & Defense']
 
 
 def fmt(v, f):

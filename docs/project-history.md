@@ -369,6 +369,11 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   names), which imports BeautifulSoup. That package was only in `scrapers/requirements.txt`, so on Render the import failed, the
   page caught it and hid the section. `beautifulsoup4` is now in `requirements.txt`. Test new imports with only `requirements.txt`
   installed (a fresh venv).
+- **Season Stats condensed (Dec 17 2026, owner).** A program's own Season Stats now shows Where You Stand, a slimmer Team Identity
+  card, then What Worked and Focus Areas as two halves of one card. Removed there (the owner found them redundant with Where You
+  Stand): the Report Card, Returning Production, Next Step and the record / run differential / OPS / ERA tiles. Season reports
+  keep the Report Card and Returning Production. Section titles are in Title Case (not all caps) in `_standing.html` and
+  `_identity.html`, so season reports get the same look.
 - **Emails for uploads and sign-ups (Dec 2026).** The owner gets an email when a coach (not an admin) uploads a CSV
   (`uploadlog.record` calls `notify.upload`, so every upload path is covered) and when someone signs up, with the subject saying
   whether they ticked the pilot school box (`notify.signup`). Sent with Python's own `smtplib` on a background thread, so a mail
