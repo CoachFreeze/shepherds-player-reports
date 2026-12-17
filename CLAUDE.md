@@ -23,7 +23,8 @@ width, and check the server log for tracebacks.
   committed here reaches the app unless a coach saved that same file meanwhile. Scraped data (`data/boxscores`, `data/opponents`, `data/prior`,
   `data/onramp`, `sources.json`, `opponent_sites.json`) is read from the deployed code, never the disk. Saves still commit to
   GitHub, but `render.yaml`'s build filter keeps those commits from redeploying.
-- `boxscores.py` season box scores and play-by-play (`data/boxscores/<program>/<year>.json`, `roster.json`), Season Stats tab.
+- `boxscores.py` season box scores and play-by-play (`data/boxscores/<program>/<year>.json`, `roster.json`), Season Stats tab
+  (Hitting, Pitching and Defense; `defense_lines` credits play-by-play errors, double plays, steals and passed balls to fielders).
   Only programs listed in `data/sources.json` (keyed by the program's id in the app, e.g. `biola_university`) are used.
 - `winprob.py` win expectancy and WPA; `war.py` spring-only WAR; `runenv.py` run environment from tracked games.
 - `scrapers/` read each program's official athletics site (`data/sources.json`); run by `.github/workflows/scrape.yml`.

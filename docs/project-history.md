@@ -374,6 +374,14 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   Stand): the Report Card, Returning Production, Next Step and the record / run differential / OPS / ERA tiles. Season reports
   keep the Report Card and Returning Production. Section titles are in Title Case (not all caps) in `_standing.html` and
   `_identity.html`, so season reports get the same look.
+- **Season Stats: Defense tab replaces Games (Dec 17 2026, owner).** The Schedule already lists every game with its box score
+  and the run differential chart, so the Games tab is gone (`?view=games` redirects to the Schedule; a box score's back link
+  goes to the Schedule). The Defense tab (`boxscores.defense_lines`) shows each fielder's games by position, chances, putouts
+  and assists (box scores), errors and double plays (play-by-play), fielding %, team totals, and a Catchers table (games
+  caught, stolen bases allowed, caught stealing, CS%, passed balls). The play-by-play usually names an error by position
+  ("error by ss"), so it goes to whoever was playing there then: the starter, then each sub from the first play that names
+  him. A few errors per season can't be matched; they count only in the team total. Pitchers' putouts and assists appear
+  only when they were in the batting order.
 - **Emails for uploads and sign-ups (Dec 2026).** The owner gets an email when a coach (not an admin) uploads a CSV
   (`uploadlog.record` calls `notify.upload`, so every upload path is covered) and when someone signs up, with the subject saying
   whether they ticked the pilot school box (`notify.signup`). Sent with Python's own `smtplib` on a background thread, so a mail
