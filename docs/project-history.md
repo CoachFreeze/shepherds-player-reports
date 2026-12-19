@@ -336,6 +336,9 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
 - **Opponent files in memory (Dec 2026).** Every opponent file, read, is about 100 MB of the server's 512 MB. `oppscout._load_all`
   lets one thread read them while the others wait, and drops the old copy first: four page requests reloading at once used to
   hold four copies (about 480 MB, the likely cause of the Dec 10 memory restart on Render).
+  By Dec 18 the files had grown to about 150 MB read (23 MB on disk, nearly all play-by-play codes), and Render restarted the
+  service again. `oppscout._share_strings` keeps one copy of each repeated string (names, results, counts) as the files are read,
+  which halves that to about 78 MB with the same results; reading takes about a second longer, once per deploy.
 - **New sign-ups on All Teams right away (Dec 2026).** The admin All Teams page shows a program as soon as a coach signs up for it,
   with no players yet (`_build_groups`), instead of waiting for its first Trackman upload.
 - **Current pilot schools on the site (Dec 2026).** Biola University and Long Beach State are shown with their logos as signed up for
