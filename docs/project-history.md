@@ -339,6 +339,13 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   By Dec 18 the files had grown to about 150 MB read (23 MB on disk, nearly all play-by-play codes), and Render restarted the
   service again. `oppscout._share_strings` keeps one copy of each repeated string (names, results, counts) as the files are read,
   which halves that to about 78 MB with the same results; reading takes about a second longer, once per deploy.
+  PR #66 deployed on Dec 19, yet Render restarted the service again on Dec 26, five days after the Dec 21 deploy, with no saves in
+  between. Cause: `cache.memo` kept up to 300 page results (half a MB to a few MB each; keys include the day, date ranges and filters)
+  and nothing cleared them on a quiet week, and the C allocator never gave freed memory back. Now (`cache.py`) at most 80 results, least
+  recently used first out, and one unused for 6 hours is dropped; `memory.py` with `gunicorn.conf.py` (read by gunicorn on its own)
+  limits the allocator to 2 pools, gives freed memory back above 360 MB, and above 430 MB after that starts a fresh process once the
+  pages in progress finish, before Render's 512 MB limit would kill it. Admin > Save Status shows the memory. Settings:
+  `DUGOUT_TRACER_CACHE_ENTRIES`, `DUGOUT_TRACER_TRIM_MB`, `DUGOUT_TRACER_RESTART_MB`.
 - **New sign-ups on All Teams right away (Dec 2026).** The admin All Teams page shows a program as soon as a coach signs up for it,
   with no players yet (`_build_groups`), instead of waiting for its first Trackman upload.
 - **Current pilot schools on the site (Dec 2026).** Biola University and Long Beach State are shown with their logos as signed up for

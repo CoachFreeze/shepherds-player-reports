@@ -4166,6 +4166,8 @@ STATUS_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="vi
 <a href="{{ url_for('dashboard') }}">&larr; Dashboard</a><h1>Save Status</h1>
 <div class="card">Automatic GitHub saving: {% if on %}<span class="ok">ON</span> <small>repo <code>{{ repo }}</code>, branch <code>{{ branch }}</code></small>{% else %}<span class="bad">OFF</span><br><small>The Render environment variables <code>DUGOUT_TRACER_GITHUB_TOKEN</code> and <code>DUGOUT_TRACER_GITHUB_REPO</code> are missing, so edits only last until the next deploy.</small>{% endif %}</div>
 <form method="post" action="{{ url_for('admin_status_test') }}"><button>Test save now</button></form>
+<div class="card" style="margin-top:18px;"><b>Server memory</b><br>{{ mem.mb }} MB now, {{ mem.peak }} MB at most since this process started {{ mem.up }} ago
+<small>(Render's limit is 512 MB; {{ mem.cached }} cached results, {{ mem.requests }} pages, {{ mem.trims }} trims)</small></div>
 <p style="margin-top:18px;"><a href="{{ url_for('admin_old_reports') }}">Old Shepherds reports</a></p>
 <div class="card"><b>Recent saves (since the last restart)</b>{% if not log %}<br><small>None yet. Edit a profile or upload a CSV, then reload this page.</small>{% endif %}
 {% for l in log|reverse %}<div style="margin-top:8px;">{{ l.when }} &middot; <code>{{ l.what }}</code> &middot; {% if l.ok %}<span class="ok">saved</span>{% else %}<span class="bad">FAILED</span>{% endif %}<br><small>{{ l.detail }}</small></div>{% endfor %}</div>
@@ -4525,7 +4527,9 @@ def admin_pilot_site(program):
 @admin_required
 def admin_status():
     import github_sync
-    return render_template_string(STATUS_PAGE, on=github_sync.enabled(), repo=github_sync.GITHUB_REPO, branch=github_sync.GITHUB_BRANCH, log=github_sync.LOG)
+    import memory
+    return render_template_string(STATUS_PAGE, on=github_sync.enabled(), repo=github_sync.GITHUB_REPO, branch=github_sync.GITHUB_BRANCH, log=github_sync.LOG,
+                                  mem=memory.summary())
 
 
 @app.route('/admin/backups', methods=['GET', 'POST'])
