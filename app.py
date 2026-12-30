@@ -4177,12 +4177,32 @@ STATUS_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="vi
 @app.route('/admin/plans', methods=['GET', 'POST'])
 @admin_required
 def admin_plans():
-    msg = None
+    msg, err = (session.pop('plans_msg', None) or [None, False])
     if request.method == 'POST':
         prog = request.form.get('program', '')
         err = plans.set_plan(prog, request.form.get('plan', ''), request.form.get('trial_ends', ''), request.form.get('note', ''))
         msg = err or f'Saved plan for {store.program_label(prog)}.'
-    return render_template('admin_plans.html', rows=plans.summary(30), plans=plans.PLANS, shown={k: plans.PLANS[k] for k in ('pilot',) + plans.TIERS}, enforcing=plans.enforcing(), msg=msg)
+    return render_template('admin_plans.html', rows=plans.summary(30), plans=plans.PLANS, shown={k: plans.PLANS[k] for k in ('pilot',) + plans.TIERS},
+                           enforcing=plans.enforcing(), msg=msg, methods=plans.METHODS, tiers=plans.TIERS, today=datetime.date.today().isoformat(),
+                           discount=plans.FOUNDER_DISCOUNT, err=err)
+
+
+@app.route('/admin/plans/paid', methods=['POST'])
+@admin_required
+def admin_mark_paid():
+    """Mark paid: records a payment taken outside the app and puts the program on that plan for a year (plans.mark_paid)."""
+    prog = request.form.get('program', '')
+    if request.form.get('undo'):
+        err = plans.undo_payment(prog)
+        msg = err or f'Took back the last payment for {store.program_label(prog)}.'
+    else:
+        err = plans.mark_paid(prog, request.form.get('plan', ''), request.form.get('amount', ''), request.form.get('method', ''),
+                              request.form.get('paid_on', ''), session.get('coach') or '')
+        msg = err or f'Marked {store.program_label(prog)} paid.'
+    if not err:
+        plans.track('mark_paid' if not request.form.get('undo') else 'undo_paid', session.get('coach') or '', prog)
+    session['plans_msg'] = [msg, bool(err)]       # redirect, so a refresh can't record the same payment twice
+    return redirect(url_for('admin_plans') + '#payments')
 
 
 JOIN_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create your login</title>

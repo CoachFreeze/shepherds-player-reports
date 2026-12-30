@@ -392,6 +392,14 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   ("error by ss"), so it goes to whoever was playing there then: the starter, then each sub from the first play that names
   him. A few errors per season can't be matched; they count only in the team total. Pitchers are left off the player rows
   (owner: coaches don't look at pitchers' fielding); their plays count only in the Team row.
+- **Mark paid (Dec 30 2026, owner).** Payment is taken outside the app for now: the owner looked at selling the plans through
+  Squarespace (Core or higher avoids its 2% fee; switching programs on automatically from its orders needs the Advanced plan, so that
+  was skipped), and schools that pay by invoice or check never go through a checkout. Admin > Plans & Usage has a Payments card:
+  Mark paid records the plan, amount, method (card, invoice, check) and date (`plans.mark_paid`, kept under `payments` in
+  `data/plans.json`), puts the program on that plan for a year and clears its trial; the amount starts at the list price, or the
+  Founder School price for pilot schools. Undo takes back the latest payment and restores the plan it replaced. The coach's
+  Account page then reads "Front Office, paid through …". Saving a plan by hand now keeps every other key on the program's entry
+  (it used to drop the payments and the pilot-school bookkeeping).
 - **Emails for uploads and sign-ups (Dec 2026).** The owner gets an email when a coach (not an admin) uploads a CSV
   (`uploadlog.record` calls `notify.upload`, so every upload path is covered) and when someone signs up, with the subject saying
   whether they ticked the pilot school box (`notify.signup`). Sent with Python's own `smtplib` on a background thread, so a mail

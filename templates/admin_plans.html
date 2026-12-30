@@ -14,12 +14,15 @@
   button{padding:7px 16px;border:none;border-radius:999px;background:var(--accent,var(--accent,#5c97a8));color:var(--on-accent,#fff);font-weight:700;cursor:pointer;font-size:13px;}
   .tiers td:first-child{font-weight:700;} .yes{color:#2a7a4b;font-weight:700;} .no{color:#b0b7bb;}
   .scroll{overflow-x:auto;}
+  .paid{color:#2a7a4b;font-weight:600;} .due{color:#b3541e;font-weight:600;} .unpaid{color:#8a949a;} .sub{display:block;color:#8a949a;font-size:12px;margin-top:2px;}
+  input.amt{width:92px;} button.ghost{background:none;color:#8a949a;padding:4px 6px;font-weight:600;text-decoration:underline;}
+  .pay td{vertical-align:top;} .pay form{margin:0;}
 </style></head><body>
 <div class="top"><a class="back" href="{{ home_url }}">&larr; Back to {{ home_label }}</a>{% include '_usermenu.html' %}</div>
 <div style="max-width:1000px;margin:6px auto 0;padding:0 16px;"><a class="back" href="{{ url_for('admin_activity') }}" style="color:#5c97a8;font-weight:600;font-size:13px;">Activity &amp; flags &rarr;</a></div>
 <div class="wrap"><h1>Plans &amp; Usage</h1>
   <p class="lead">Who is using the dashboard and which plan each program is on. Usage covers the last 30 days.</p>
-  {% if msg %}<div class="banner ok">{{ msg }}</div>{% endif %}
+  {% if msg %}<div class="banner {{ 'on' if err else 'ok' }}">{{ msg }}</div>{% endif %}
   {% if enforcing %}<div class="banner on"><b>Plan limits are ON.</b> Programs are held to their plan. To switch off, remove the DUGOUT_TRACER_ENFORCE_PLANS setting in Render.</div>
   {% else %}<div class="banner off"><b>Plan limits are OFF.</b> Every program has full access whatever plan is shown here, so nothing changes for coaches yet. To start enforcing, add the Render environment variable DUGOUT_TRACER_ENFORCE_PLANS = on.</div>{% endif %}
 
@@ -27,6 +30,26 @@
     <tr><th>Program</th><th class="n">Coaches</th><th class="n">Players</th><th>Last login</th><th class="n">Active users</th><th class="n">Logins</th><th class="n">Uploads</th><th class="n">Profile views</th><th class="n">Downloads</th><th class="n">Stat edits</th></tr>
     {% for r in rows %}<tr><td><b>{{ r.label }}</b></td><td class="n">{{ r.coaches }}</td><td class="n">{{ r.players }}</td><td>{{ r.last_login_s }}</td><td class="n">{{ r.active }}</td><td class="n">{{ r.logins }}</td><td class="n">{{ r.uploads }}</td><td class="n">{{ r.views }}</td><td class="n">{{ r.downloads }}</td><td class="n">{{ r.customized }}</td></tr>
     {% else %}<tr><td colspan="10" style="color:#76828a;">No programs yet.</td></tr>{% endfor %}
+  </table></div></div>
+
+  <div class="card" id="payments"><h2>Payments</h2>
+  <p class="lead" style="margin:0 0 10px;">When a program pays (Squarespace, an invoice or a check), Mark paid records it and puts the program on that plan for a year.
+    Pilot schools' amounts start at the Founder School price ({{ discount }}% off).</p><div class="scroll"><table class="pay">
+    <tr><th>Program</th><th>Status</th><th>Record a payment</th></tr>
+    {% for r in rows if not r.demo %}<tr><td><b>{{ r.label }}</b>{% if r.pilot_school %}<span class="sub">Pilot school</span>{% endif %}</td>
+      <td>{% if r.paid %}{% set through = r.paid.through_s %}
+        <span class="{{ 'due' if r.paid.days_left is not none and r.paid.days_left < 30 else 'paid' }}">{{ plans[r.paid.plan].label }} &middot; ${{ '{:,.0f}'.format(r.paid.amount) }}</span>
+        <span class="sub">{{ methods.get(r.paid.method, 'Other') }}, {{ r.paid.date_s }}</span>
+        <span class="sub">{% if r.paid.days_left is not none and r.paid.days_left < 0 %}Renewal due (paid through {{ through }}){% elif r.paid.days_left is not none and r.paid.days_left < 30 %}Renews in {{ r.paid.days_left }} days ({{ through }}){% else %}Paid through {{ through }}{% endif %}</span>
+        <form method="post" action="{{ url_for('admin_mark_paid') }}" onsubmit="return confirm('Take back this payment and return {{ r.label }} to its earlier plan?')">
+          <input type="hidden" name="program" value="{{ r.program }}"><input type="hidden" name="undo" value="1"><button type="submit" class="ghost">Undo</button></form>
+      {% else %}<span class="unpaid">Not paid</span>{% endif %}</td>
+      <td><form class="pf" method="post" action="{{ url_for('admin_mark_paid') }}"><input type="hidden" name="program" value="{{ r.program }}">
+        <select name="plan" aria-label="Plan paid for" onchange="this.form.amount.value=this.selectedOptions[0].dataset.price">{% for k in tiers %}<option value="{{ k }}" data-price="{{ r.prices[k] }}" {{ 'selected' if (r.paid.plan if r.paid else 'front_office') == k }}>{{ plans[k].label }}</option>{% endfor %}</select>
+        <label style="font-size:12px;color:#76828a;">$ <input type="text" class="amt" name="amount" inputmode="decimal" aria-label="Amount paid" value="{{ r.prices[r.paid.plan if r.paid else 'front_office'] }}"></label>
+        <select name="method" aria-label="How they paid">{% for k, v in methods.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+        <input type="date" name="paid_on" value="{{ today }}" aria-label="Date paid">
+        <button type="submit">Mark paid</button></form></td></tr>{% endfor %}
   </table></div></div>
 
   <div class="card"><h2>Set a program's plan</h2><div class="scroll"><table>
