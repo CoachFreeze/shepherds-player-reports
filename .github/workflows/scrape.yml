@@ -4,14 +4,16 @@
 # (scouting reports), and the latest MLB draft results. Anything new is committed to main, and Render redeploys with it.
 #
 # Schedule (times are UTC; Pacific is UTC-8 in winter, UTC-7 in summer):
-#   January through June: twice a day, about 6:15 am and 10:45 pm Pacific, so every game is in by the next morning.
+#   January through June: twice a day, about 3 am and 10:45 pm Pacific, so every game is in by the next morning.
+#   The site is down for about a minute while Render restarts with the new data, so keep runs out of coaches' hours. GitHub can start
+#   a run more than an hour late.
 #   July through December: once a week (Monday morning) for roster and schedule changes.
 # Run it by hand any time: GitHub > Actions > "Update stats from athletics sites" > Run workflow.
 name: Update stats from athletics sites
 
 on:
   schedule:
-    - cron: '17 14 * 1-6 *'
+    - cron: '47 10 * 1-6 *'
     - cron: '47 6 * 1-6 *'
     - cron: '23 15 * 7-12 1'
   workflow_dispatch:
