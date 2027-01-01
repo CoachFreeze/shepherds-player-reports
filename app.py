@@ -665,9 +665,10 @@ def demo_pilot_button(resp):
                 and session.get('coach') and is_demo_viewer() and marketing.PILOT_OPEN
                 and not (request.endpoint or '').startswith('welcome') and request.endpoint not in ('login', 'static')):
             html = resp.get_data(as_text=True)
-            k = html.rfind('</body>')
+            i = html.lower().find('<body')
+            k = (html.find('>', i) + 1) if i > -1 else 0
             btn = render_template('_demo_pilot.html', guest=session.get('coach') == DEMO_GUEST)
-            resp.set_data(html[:k] + btn + html[k:] if k > -1 else html + btn)
+            resp.set_data(html[:k] + btn + html[k:])
     except Exception as exc:
         print(f'WARNING: demo pilot button not added: {exc}')
     return resp

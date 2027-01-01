@@ -47,7 +47,8 @@ GAME_END = (7, 1)         # ... until July 1 (exclusive); Fall the rest of the y
 
 def auto_mode(program, today=None):
     """(mode, reason) by the calendar: Spring from January 10 through June 30, Fall the rest of the year."""
-    today = today or datetime.date.today()
+    import season
+    today = today or season.today_for(program)
     if GAME_START <= (today.month, today.day) < GAME_END:
         return 'game', 'Spring is the default from January 10 through June 30'
     return 'dev', 'Fall is the default from July 1 through January 9; Spring takes over January 10'
@@ -63,7 +64,7 @@ def mode_for(program, view=None, today=None):
 def fall_window(program, today=None):
     """(start, end) of the season holding last fall (October 1 before this spring), for looking back at Fall during the spring."""
     import season
-    today = today or datetime.date.today()
+    today = today or season.today_for(program)
     oct1 = f'{spring_year(today) - 1}-10-01'
     for s_ in season.seasons(program, today):
         if season.in_window(oct1, (s_['start'], s_['end'])):
@@ -438,7 +439,7 @@ def _games(program, win, today, all_played):
 # ------------------------------------------------------------------ page
 def build(program, mode_info, url, hitting_ok=True, today=None):
     import season
-    today = today or datetime.date.today()
+    today = today or season.today_for(program)
     win, label = season.window(program), season.selected(program).get('label') or ''
     looking_back = mode_info['mode'] == 'dev' and mode_info['default'] == 'game'
     on_current = season.selected(program)['key'] == season.current(program)['key']

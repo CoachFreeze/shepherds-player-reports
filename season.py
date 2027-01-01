@@ -12,6 +12,13 @@ FILE = os.path.join(store.DATA_DIR, 'seasons.json')
 FIRST_DEFAULT_YEAR = 2027
 
 
+DEMO_TODAY = datetime.date(2026, 10, 15)      # the sample team's games are all from 2026, so its pages stay there (else the demo goes blank every January)
+
+
+def today_for(program):
+    return DEMO_TODAY if program in store.DEMO_PROGRAMS else datetime.date.today()
+
+
 def _all():
     try:
         with open(FILE, encoding='utf-8') as f:
@@ -59,6 +66,8 @@ def _first_label(b0):
 def seasons(program, today=None):
     """[{'key','label','start','end'}] oldest first; start/end are ISO dates (end exclusive) or None. Seasons that haven't started yet are left out."""
     today = (today or datetime.date.today()).isoformat()
+    if program in store.DEMO_PROGRAMS:
+        return [{'key': 'first', 'label': '2026', 'start': '2026-01-01', 'end': None}]
     bs = boundaries(program)
     out, prev, label = [], None, None
     starts = [b for b in bs]
