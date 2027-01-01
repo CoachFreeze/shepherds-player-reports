@@ -283,4 +283,5 @@ bt.forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute
   });
 })();
 </script>
-{% include '_info_ui.html' %}{% include '_balance.html' %}</body></html>
+{% include '_info_ui.html' %}{% include '_balance.html' %}{% if me and not me.is_player and nav_program and not (public|default(false)) %}{% set nav_bar_only = true %}{% set topnav_on = 'scout' if scouting else 'hit' %}{% include '_topnav.html' %}{% endif %}
+</body></html>

@@ -392,6 +392,12 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   ("error by ss"), so it goes to whoever was playing there then: the starter, then each sub from the first play that names
   him. A few errors per season can't be matched; they count only in the team total. Pitchers are left off the player rows
   (owner: coaches don't look at pitchers' fielding); their plays count only in the Team row.
+- **Varsity-slant menu and phone bottom bar (Jan 1 2027, owner picked from mockups).** The team menu (`_topnav.html`) is slanted Oswald
+  buttons, the current page in white with the team's accent edge. On phones (700px and under) the header used to fill about 40% of the
+  screen; it now holds only the team, title and season, and a bar fixed to the bottom has Home, Scouting, Hitters, Pitchers and More
+  (Schedule, Season Stats, Catchers, Upload). Player profiles carry the bar too. Header descriptions (class `d`) are hidden on phones;
+  facts such as the opponent and date stay. Icons are drawn in `_topnav.html`: the bat has a knob and Catchers is a catcher's mask (owner).
+  The upload pages had no phone sizing at all; they do now.
 - **Morning stats run moved to about 3 am Pacific (Jan 1 2027, owner).** The owner couldn't open the site one morning. The stats run had
   just committed (7:47 am, over an hour after its 6:17 start time), and Render takes the site down for about a minute on each deploy.
 - **Pitch types named automatically (Jan 1 2027, owner's idea).** A coach on Yakkertech told the owner his staff has to tag every pitch's

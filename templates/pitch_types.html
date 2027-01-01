@@ -8,7 +8,7 @@
 </style></head><body>
 <div class="hero"><div class="hw">{% if wm_url %}<img class="wm" src="{{ wm_url }}" alt="">{% endif %}<div style="position:absolute;top:-14px;right:0;z-index:2;">{% include '_usermenu.html' %}</div>
   <p class="eyebrow">{{ team_label }}</p><h1>Pitch Types</h1>
-  <p class="sub">Types Dugout Tracer named for you, waiting for your OK.</p>
+  <p class="sub d">Types Dugout Tracer named for you, waiting for your OK.</p>
   {% set topnav_on = 'outings' %}{% include '_topnav.html' %}</div></div>
 <div class="w">
 {% if saved is not none %}<div class="okb">{{ saved }} pitch{{ '' if saved == 1 else 'es' }} confirmed.</div>{% endif %}

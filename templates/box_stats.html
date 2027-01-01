@@ -39,7 +39,7 @@ h2{font:600 19px Oswald,sans-serif;letter-spacing:.01em;color:var(--ink,#22303a)
 {% set hero_title = titles[view] %}{% set topnav_on, hero_w = 'stats', '1240px' %}
 {% if view == 'game' %}{% set hero_sub = ('at ' if not gm.us_home else 'vs ') ~ gm.opp ~ ' · ' ~ date_pretty %}
 {% elif view == 'player' %}{% set hero_sub = level ~ ' · seasons ' ~ years|join(', ') ~ ' · from the official box scores' %}
-{% else %}{% set hero_sub = 'Every game of the ' ~ year ~ ' season from the official box scores and play-by-play, with advanced stats measured against ' ~ level ~ '.' %}{% endif %}
+{% else %}{% set hero_sub = 'Every game of the ' ~ year ~ ' season from the official box scores and play-by-play, with advanced stats measured against ' ~ level ~ '.' %}{% set hero_desc = true %}{% endif %}
 {% include '_page_hero.html' %}<div class="w">
 
 {% macro f3(v) %}{{ ('%.3f'|format(v)).replace('0.', '.', 1) if v is not none else '–' }}{% endmacro %}
