@@ -16,6 +16,7 @@ import comps_engine as ce
 import mlb_lookup
 import store
 import outings as outings_mod
+import pitchtag
 import fonts_embed
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -460,7 +461,7 @@ def process_trackman_only(trackman_path, name, school, grad_year, position_pitch
         trackman_rows = [r for r in trackman_rows if (r.get('PitchUID') or r.get('PitchNo')) not in ex]
     mine = [r for r in trackman_rows if e._pitcher_match(r, name)]
     _, pitches = e.pitcher_trackman_summary(mine, name)
-    if not pitches:
+    if not pitches and not any(pitchtag.nameable(r) for r in mine):      # a file with no types at all is fine: add_rows names them
         store.sync_to_github()
         return slug, None
 

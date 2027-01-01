@@ -6,6 +6,7 @@ import re
 from flask import g, Flask, Response, make_response, render_template, request, session, redirect, url_for, render_template_string, send_file, jsonify, abort
 
 import github_sync
+import pitchtag
 import plans
 import ranks
 import store
@@ -1186,7 +1187,10 @@ def team_dashboard(program):
                 or ('Your team is being set up from your athletics site.' if _s in ('queued', 'running') else '')
         except Exception as exc:
             print(f'WARNING: setup note failed: {exc}')
-    return render_template('team_home.html', program=program, team_label=store.program_label(program), home=home, mode=mode, pickers=pickers, games_ok=games_ok, setup_note=setup_note,
+    types_note = 0
+    if not is_demo_viewer() and not is_player() and program not in store.DEMO_PROGRAMS and not store.is_fullswing(program):
+        types_note = sum(a['n'] for a in _types_to_review(program))
+    return render_template('team_home.html', types_note=types_note, program=program, team_label=store.program_label(program), home=home, mode=mode, pickers=pickers, games_ok=games_ok, setup_note=setup_note,
                            can_edit=not is_demo_viewer(), can_sched=games_ok and not is_demo_viewer() and not is_assistant() and not is_player(),
                            is_admin=is_admin(), coach_key=session.get('coach') or '', msg=request.args.get('msg', '')[:200])
 
@@ -3967,18 +3971,21 @@ a{color:var(--accent-ink,#6b7680);font-size:13px;} p.s{color:#6b7680;font-size:1
 table{width:100%;border-collapse:collapse;font-size:13.5px;} th{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#76828a;text-align:left;padding:6px 6px;border-bottom:1px solid #e6e9e8;} td{padding:6px;border-bottom:1px solid #f0f2f1;}
 td.n{font-variant-numeric:tabular-nums;} select{padding:6px 8px;border:1px solid #dcdfdc;border-radius:7px;font:inherit;background:#fff;} tr.ch td{background:#fbf3e0;} .was{font-size:11.5px;color:#8a6212;}
 .bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;} button{padding:10px 22px;border:none;border-radius:999px;background:var(--accent,#5c97a8);color:var(--on-accent,#fff);font-weight:700;cursor:pointer;font-size:14px;} button.g{background:#eef1f0;color:#22303a;padding:7px 14px;font-size:13px;}
+tr.ck td{background:#fdf4e1;} .au{font-size:11.5px;color:#6b7680;white-space:nowrap;} tr.ck .au{color:#8a5a12;font-weight:700;} .note{border-left:4px solid var(--accent,#5c97a8);font-size:14px;line-height:1.5;} .note label{display:block;margin-top:8px;font-weight:600;cursor:pointer;} body.only tr.pr:not(.ck){display:none;}
 .bar{position:sticky;bottom:0;background:linear-gradient(transparent,#f7f6f2 30%);padding:18px 0 4px;} .ok{background:#e4f2ea;color:#2a7a4b;padding:10px 14px;border-radius:10px;margin:10px 0;font-size:14px;}</style></head><body>
 <a href="{{ url_for('player_overview', slug=slug) }}">&larr; Back to {{ p.name }}</a><h1>Retag Pitches</h1>
-<p class="s">Fix a pitch Trackman tagged wrong. Every report, chart and stat for {{ p.name }} updates right away, and the original tag is kept so any change can be undone. A correction stays put even if the same CSV is uploaded again.</p>
-{% if saved is not none %}<div class="ok">{{ saved }} pitch{{ '' if saved == 1 else 'es' }} updated.</div>{% endif %}
+<p class="s">Fix a pitch that has the wrong type. Every report, chart and stat for {{ p.name }} updates right away, and the original tag is kept so any change can be undone. A correction stays put even if the same CSV is uploaded again.</p>
+{% if saved is not none %}<div class="ok">{{ saved }} pitch{{ '' if saved == 1 else 'es' }} updated.{% if back_to_review %} <a href="{{ back_to_review }}">Back to the review list</a>{% endif %}</div>{% endif %}
 <div class="tabs">{% for o in outs %}<a href="{{ url_for('retag_pitches', slug=slug, date=o.id) }}" class="{{ 'on' if o.id == date }}">{{ o.label }}</a>{% endfor %}</div>
 {% if rows %}<form method="post">
+{% if n_auto %}<div class="card note"><b>Dugout Tracer named {{ n_auto }} of these {{ rows|length }} pitches</b> from velocity, movement, spin and his throwing arm.{% if n_check %} It is less sure about {{ n_check }}, shaded below.{% endif %} Change any that are wrong, then confirm. His next outings learn from what you confirm.{% if n_check %}<label><input type="checkbox" id="only"> Show only the ones to check</label>{% endif %}</div>{% endif %}
+{% if n_blank %}<div class="card note">{{ n_blank }} pitch{{ ' has' if n_blank == 1 else 'es have' }} no type. <button type="submit" name="do" value="name" class="g">Name {{ 'it' if n_blank == 1 else 'them' }} for me</button></div>{% endif %}
 <div class="card bulk"><b>Change all</b><select id="bf">{% for l, v in types %}<option>{{ l }}</option>{% endfor %}</select><b>to</b><select id="bt">{% for l, v in types %}<option>{{ l }}</option>{% endfor %}</select><button type="button" class="g" id="ba">Apply to this outing</button></div>
 <div class="card"><table><tr><th>#</th><th>Velo</th><th>Spin</th><th>IVB / HB</th><th>Pitch type</th></tr>
-{% for r in rows %}<tr class="{{ 'ch' if r.was }}"><td class="n">{{ loop.index }}</td><td class="n">{{ r.velo }}</td><td class="n">{{ r.spin }}</td><td class="n">{{ r.mv }}</td>
-<td><select name="t_{{ r.uid }}" data-orig="{{ r.cur }}">{% for l, v in types %}<option {{ 'selected' if l == r.cur }}>{{ l }}</option>{% endfor %}{% if r.cur not in type_labels %}<option selected>{{ r.cur }}</option>{% endif %}</select>{% if r.was %}<div class="was">was {{ r.was }}</div>{% endif %}</td></tr>{% endfor %}</table></div>
-<div class="bar"><button type="submit">Save changes</button></div></form>
-<script>document.getElementById('ba').onclick=function(){var f=document.getElementById('bf').value,t=document.getElementById('bt').value;document.querySelectorAll('td select').forEach(function(s){if(s.value===f)s.value=t;});};</script>
+{% for r in rows %}<tr class="pr{{ ' ch' if r.was }}{{ ' ck' if r.check }}"><td class="n">{{ loop.index }}</td><td class="n">{{ r.velo }}</td><td class="n">{{ r.spin }}</td><td class="n">{{ r.mv }}</td>
+<td><select name="t_{{ r.uid }}" data-orig="{{ r.cur }}">{% for l, v in types %}<option {{ 'selected' if l == r.cur }}>{{ l }}</option>{% endfor %}{% if r.cur not in type_labels %}<option selected>{{ r.cur }}</option>{% endif %}</select>{% if r.was %}<div class="was">was {{ r.was }}</div>{% endif %}{% if r.sure is not none %}<div class="au">{{ 'Check this one' if r.check else 'Named for you' }} &middot; {{ r.sure }}% sure</div>{% endif %}</td></tr>{% endfor %}</table></div>
+<div class="bar"><button type="submit">Save changes</button>{% if n_auto %} <button type="submit" name="do" value="confirm">Save and confirm all</button>{% endif %}</div></form>
+<script>document.getElementById('ba').onclick=function(){var f=document.getElementById('bf').value,t=document.getElementById('bt').value;document.querySelectorAll('td select').forEach(function(s){if(s.value===f)s.value=t;});};var o=document.getElementById('only');if(o)o.onchange=function(){document.body.classList.toggle('only',o.checked);};</script>
 {% else %}<p class="s">No pitches for this outing.</p>{% endif %}</body></html>"""
 
 
@@ -3999,6 +4006,10 @@ def retag_pitches(slug, date):
     if request.method == 'POST':
         ch = {k[2:]: v for k, v in request.form.items() if k.startswith('t_')}
         n = outings_mod.retag(slug, date, ch, who=session.get('coach') or '')
+        if request.form.get('do') == 'confirm':
+            n += outings_mod.confirm_types(slug, date, who=session.get('coach') or '')
+        elif request.form.get('do') == 'name':
+            n += outings_mod.name_untagged(slug, date)
         return redirect(url_for('retag_pitches', slug=slug, date=date, saved=n))
     o = next((x for x in outs if x['id'] == date), None)
     if not o:
@@ -4008,14 +4019,43 @@ def retag_pitches(slug, date):
             return f"{float(v):.{d}f}"
         except Exception:
             return '–'
-    rows = [{'uid': outings_mod._uid(r), 'cur': outings_mod.label_for(r.get('TaggedPitchType')),
-             'was': outings_mod.label_for(r['OrigTaggedPitchType']) if r.get('OrigTaggedPitchType') else '',
+    rows = [{'uid': outings_mod._uid(r), 'cur': outings_mod.retag_label(r.get('TaggedPitchType')),
+             'sure': None if pitchtag.sure(r) is None else min(99, round(pitchtag.sure(r) * 100)), 'check': pitchtag.to_check(r),
+             'was': outings_mod.retag_label(r['OrigTaggedPitchType']) if r.get('OrigTaggedPitchType') else '',
              'velo': f1(r.get('RelSpeed')), 'spin': f1(r.get('SpinRate'), 0),
              'mv': f"{f1(r.get('InducedVertBreak'))} / {f1(r.get('HorzBreak'))}"} for r in o['rows']]
     saved = request.args.get('saved', type=int)
     outs = [{'id': x['id'], 'label': overview._long_date(x['id'])} for x in outs]
-    return render_template_string(RETAG_PAGE, p=p, slug=slug, outs=outs, date=date, rows=rows, types=outings_mod.RETAG_TYPES,
+    return render_template_string(RETAG_PAGE, p=p, slug=slug, outs=outs, date=date, rows=rows, n_auto=sum(r['sure'] is not None for r in rows),
+                                  n_check=sum(r['check'] for r in rows), n_blank=sum(pitchtag.nameable(r) for r in o['rows']),
+                                  back_to_review=url_for('team_pitch_types', program=p['program']) if p.get('program') and _types_to_review(p['program']) else '', types=outings_mod.RETAG_TYPES,
                                   type_labels=[l for l, _ in outings_mod.RETAG_TYPES], saved=saved)
+
+
+def _types_to_review(program):
+    """Every outing of this program's pitchers with pitch types the app named and nobody has confirmed, newest first
+    (every season, so a fall file uploaded in January isn't missed)."""
+    out = [{**a, 'slug': slug, 'name': bio.get('name', slug), 'pretty': overview._long_date(a['date'])}
+           for slug, bio, outs in team._pitchers(program, None) if not store.is_demo(slug) for a in outings_mod.auto_named(outs)]
+    return sorted(sorted(out, key=lambda a: a['name'].split()[-1].lower()), key=lambda a: a['date'], reverse=True)
+
+
+@app.route('/team/<program>/pitch-types', methods=['GET', 'POST'])
+@login_required
+def team_pitch_types(program):
+    """Review list for pitch types the app named (pitchtag.py): one row per pitcher and outing, each confirmed here or opened to fix."""
+    _team_ok(program)
+    if is_player() or is_demo_viewer() or program in store.DEMO_PROGRAMS:
+        abort(403)
+    g.theme_program = program
+    todo = _types_to_review(program)
+    if request.method == 'POST':
+        pick = request.form.get('one', '')
+        todo = [a for a in todo if pick in ('all', f"{a['slug']}|{a['date']}")]
+        with github_sync.batch(f'Pitch types confirmed for {store.program_label(program)}'):
+            n = sum(outings_mod.confirm_types(a['slug'], a['date'], who=session.get('coach') or '') for a in todo)
+        return redirect(url_for('team_pitch_types', program=program, saved=n))
+    return render_template('pitch_types.html', program=program, team_label=store.program_label(program), todo=todo, saved=request.args.get('saved', type=int))
 
 
 @app.route('/player/<slug>/retag/pmp', methods=['POST'])
@@ -5169,6 +5209,8 @@ def _after_upload(results, was_first, prog=None):
     if _first_upload_done(results, was_first):
         store.set_coach_flag(session['coach'], 'uploaded_first', True)
         return redirect(url_for('dashboard') + '?tour=dash&first=1')
+    if prog and not store.is_fullswing(prog) and any(outings_mod.auto_named(outings_mod.outings(s_)) for _n, s_, o_ in results if o_):
+        return redirect(url_for('team_pitch_types', program=prog))      # the file left pitch types blank and we named them: look them over
     if prog and plans.allowed(prog, 'games') and (request.form.get('session_type') or '').strip().title() == 'Intrasquad':
         return redirect(url_for('team_games', program=prog, msg='Intrasquad uploaded. Its report is the top card under Intrasquads.') + '#intrasquads')
     if prog:                                   # straight to the team the file was uploaded to

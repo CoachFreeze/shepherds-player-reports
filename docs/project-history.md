@@ -392,6 +392,17 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   ("error by ss"), so it goes to whoever was playing there then: the starter, then each sub from the first play that names
   him. A few errors per season can't be matched; they count only in the team total. Pitchers are left off the player rows
   (owner: coaches don't look at pitchers' fielding); their plays count only in the Team row.
+- **Pitch types named automatically (Jan 1 2027, owner's idea).** A coach on Yakkertech told the owner his staff has to tag every pitch's
+  type by hand before the CSV is useful. `pitchtag.py` now names untagged pitches on upload from velocity, movement, spin and throwing
+  arm (`outings.add_rows`, so our pitchers, opponents and scouting files alike). It groups a pitcher's pitches by shape, then names each
+  group; tags a person gave are never touched and teach it his pitches. Tested on pitchers it had never seen (about 5,000 hand-tagged
+  pitches, 72 pitchers): 79% the same type as the hand tag, 92% the same family (fastball / slider-cutter-sweeper / curve / change-split),
+  against 43% and 66% for Trackman's own auto tags on the pitches that had one (ours: 74% and 90% there). Most misses are 4-seam against
+  sinker, which coaches themselves tag differently for the same movement. Named rows carry `AutoTag` (how sure it is) until a coach
+  fixes or confirms them on Retag Pitches or the team's Pitch Types page, where an upload with named pitches lands. The model file holds
+  averages by pitch type only. Rebuild and test: `PYTHONPATH=. python3 pitchtag_train.py --write`.
+  Before this, a pitcher whose pitches were all untagged was skipped on upload. Still to do for Yakkertech: a sample CSV, to check its
+  column names, units and the sign of horizontal break. Until then the Yakkertech upload stays off and public copy stays Trackman-only.
 - **Mark paid (Dec 30 2026, owner).** Payment is taken outside the app for now: the owner looked at selling the plans through
   Squarespace (Core or higher avoids its 2% fee; switching programs on automatically from its orders needs the Advanced plan, so that
   was skipped), and schools that pay by invoice or check never go through a checkout. Admin > Plans & Usage has a Payments card:
