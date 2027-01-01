@@ -1,6 +1,6 @@
 {# The dark team header for the upload pages (set hero_title first). Full-bleed even though these pages are a narrow column. #}
 {% set program = prog %}{% set nav_program = prog %}{% set topnav_on = 'upload' %}
-<style>{{ theme_css|safe }}
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>{{ theme_css|safe }}
 .bhero{background:var(--brand,#22303a);padding:34px 16px 24px;border-bottom:3px solid var(--accent,#5c97a8);margin:-28px calc(50% - 50vw) 22px;position:relative;z-index:5;clip-path:inset(0 0 -900px 0);}
 .bhero .bw{max-width:1280px;margin:0 auto;padding:0 16px;position:relative;} .bhero .bw>*:not(.wm){position:relative;z-index:1;}
 .bhero .wm{position:absolute;right:16px;top:50%;transform:translateY(-50%);height:118%;max-height:140px;max-width:300px;width:auto;opacity:.2;pointer-events:none;z-index:0;object-fit:contain;}

@@ -6,7 +6,7 @@
 </style></head><body>
 <div class="hero"><div class="hw">{% if wm_url %}<img class="wm" src="{{ wm_url }}" alt="">{% endif %}<div style="position:absolute;top:-14px;right:0;z-index:2;">{% include '_usermenu.html' %}</div>
   <p class="eyebrow">{{ team_label }}</p><h1>Outing Reports</h1>
-  <p class="sub">Every session, newest first. Open a pitcher to see his report for that day.</p>
+  <p class="sub d">Every session, newest first. Open a pitcher to see his report for that day.</p>
   {% set topnav_on = 'outings' %}{% include '_topnav.html' %}</div></div>
 <div class="w">
 {% for d in days %}<div class="day"><h2>{{ d.pretty }}<small>{{ d['items']|length }} pitcher{{ '' if d['items']|length == 1 else 's' }} &middot; {{ d.total }} pitches</small></h2>

@@ -5,7 +5,7 @@
 </style></head><body>
 <div class="hero"><div class="hw">{% if wm_url %}<img class="wm" src="{{ wm_url }}" alt="">{% endif %}<div style="position:absolute;top:-14px;right:0;z-index:2;">{% include '_usermenu.html' %}</div>
   <p class="eyebrow">{{ team_label }} &middot; <a href="{{ url_for('team_catchers', program=program) }}" style="color:inherit;">All catchers</a></p><h1>{{ c.name }}</h1>
-  <p class="sub">Catching report, Game, Scrimmage and Intrasquad pitches only. {{ c.n }} pitches across {{ c.games }} session{{ "" if c.games == 1 else "s" }} with {{ c.pitchers }} pitcher{{ "" if c.pitchers == 1 else "s" }}.</p>
+  <p class="sub d">Catching report, Game, Scrimmage and Intrasquad pitches only. {{ c.n }} pitches across {{ c.games }} session{{ "" if c.games == 1 else "s" }} with {{ c.pitchers }} pitcher{{ "" if c.pitchers == 1 else "s" }}.</p>
     {% set topnav_on = 'catch' %}{% include '_topnav.html' %}</div></div>
 <div class="w">
 

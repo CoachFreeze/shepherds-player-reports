@@ -106,19 +106,19 @@
   .pbs a{display:block;text-decoration:none;background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:12px 14px;border-top:3px solid #e2b04a;}
   .pbs .w{font:700 15px 'Oswald',sans-serif;} .pbs .l{font-size:12.5px;color:var(--muted);margin:2px 0 6px;} .pbs .v{font:700 20px 'Oswald',sans-serif;color:#8a6212;} .pbs .v small{font:500 12px 'Barlow',sans-serif;color:var(--muted);margin-left:6px;}
   @media (max-width:900px){.cols,.cz{grid-template-columns:1fr;}}
-  @media (max-width:560px){h1{font-size:32px;} .mode h2{font-size:23px;} .rec .wl{font-size:44px;} .t .hide-s{display:none;}}
+  @media (max-width:560px){h1{font-size:32px;} .mode h2{font-size:23px;margin:0;} .mode{margin-top:14px;padding:12px 14px;gap:10px;} .mode .ds{display:none;} .rec .wl{font-size:44px;} .t .hide-s{display:none;}}
 </style></head><body>
 {% set D = home %}{% set M = mode %}{% set game = D.mode == 'game' %}
 <div class="hero"><div class="wrap">{% if wm_url %}<img class="wm" src="{{ wm_url }}" alt="">{% endif %}<div style="position:absolute;top:-14px;right:0;z-index:2;">{% include '_usermenu.html' %}</div>
   <p class="eyebrow">{{ team_label }}</p><h1>Team Home</h1>
-  <p class="sub">{% if D.season_label %}{{ D.season_label }} season &middot; {% endif %}{{ D.n_pitchers }} pitcher{{ '' if D.n_pitchers == 1 else 's' }}{% if D.hitting_ok %} &middot; {{ D.n_hitters }} hitter{{ '' if D.n_hitters == 1 else 's' }}{% endif %} &middot; {{ D.n_sessions }} session{{ '' if D.n_sessions == 1 else 's' }}{% if D.first %} ({{ D.first }}{% if D.last != D.first %} – {{ D.last }}{% endif %}){% endif %}</p>
+  <p class="sub d">{% if D.season_label %}{{ D.season_label }} season &middot; {% endif %}{{ D.n_pitchers }} pitcher{{ '' if D.n_pitchers == 1 else 's' }}{% if D.hitting_ok %} &middot; {{ D.n_hitters }} hitter{{ '' if D.n_hitters == 1 else 's' }}{% endif %} &middot; {{ D.n_sessions }} session{{ '' if D.n_sessions == 1 else 's' }}{% if D.first %} ({{ D.first }}{% if D.last != D.first %} – {{ D.last }}{% endif %}){% endif %}</p>
   {% set topnav_on = 'dash' %}{% include '_topnav.html' %}{% if is_admin %}<p style="margin:10px 0 0;"><a href="{{ url_for('dashboard') }}" style="font:600 13px 'Barlow',sans-serif;color:#c9d3d8;text-decoration:none;">&larr; All teams</a></p>{% endif %}</div></div>
 <div class="wrap">
 
   <div class="mode{{ ' game' if game }}">
     <div><h2>{{ 'Spring' if game else 'Fall' }}</h2>
-      <p>{{ 'Spring into early summer: results, the latest game, who is hot, who is available out of the bullpen, and who is next.' if game else 'Fall and winter: season-long gains, process stats week by week, arsenal changes, and what is left to be ready for spring.' }}
-        <small>{% if M.picked %}{% if D.looking_back %}Looking back at the fall{% if D.season_label %} ({{ D.season_label }} data){% endif %}. {% endif %}Only your view changed; Team Home opens to {{ 'Spring' if M.default == 'game' else 'Fall' }} by default. <a href="{{ url_for('team_dashboard', program=program) }}" style="color:inherit;">Back to {{ 'Spring' if M.default == 'game' else 'Fall' }}</a>{% else %}{{ M.reason }}.{% endif %}</small></p></div>
+      <p><span class="ds">{{ 'Spring into early summer: results, the latest game, who is hot, who is available out of the bullpen, and who is next.' if game else 'Fall and winter: season-long gains, process stats week by week, arsenal changes, and what is left to be ready for spring.' }}</span>
+        <small{% if not M.picked %} class="ds"{% endif %}>{% if M.picked %}{% if D.looking_back %}Looking back at the fall{% if D.season_label %} ({{ D.season_label }} data){% endif %}. {% endif %}Only your view changed; Team Home opens to {{ 'Spring' if M.default == 'game' else 'Fall' }} by default. <a href="{{ url_for('team_dashboard', program=program) }}" style="color:inherit;">Back to {{ 'Spring' if M.default == 'game' else 'Fall' }}</a>{% else %}{{ M.reason }}.{% endif %}</small></p></div>
     <nav class="tog" aria-label="Team Home view">{% for v, k, l in [('fall', 'dev', 'Fall'), ('spring', 'game', 'Spring')] %}<a href="{{ url_for('team_dashboard', program=program, view=(None if k == M.default else v)) }}" class="{{ 'on' if D.mode == k }}">{{ l }}{% if k == M.default %} <small>default</small>{% endif %}</a>{% endfor %}</nav>
   </div>
 

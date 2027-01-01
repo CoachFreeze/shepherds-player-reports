@@ -26,7 +26,7 @@
 </style></head><body>
 <div class="hero"><div class="wrap">{% if wm_url %}<img class="wm" src="{{ wm_url }}" alt="">{% endif %}<div style="position:absolute;top:-14px;right:0;z-index:2;">{% include '_usermenu.html' %}</div>
   <p class="eyebrow">{{ team_label }}</p><h1>Swing Decisions</h1>
-  <p class="sub">Every swing and take, catcher's view. Hover a pitch to see who it was, the count and the pitch.</p>{% set topnav_on = 'hit' %}{% include '_topnav.html' %}</div></div>
+  <p class="sub d">Every swing and take, catcher's view. Hover a pitch to see who it was, the count and the pitch.</p>{% set topnav_on = 'hit' %}{% include '_topnav.html' %}</div></div>
 <div class="wrap">
   <a class="back" href="{{ url_for('team_hitters', program=program) }}">&larr; Hitters</a>
   {% if not D.n %}<div class="side">No judgeable pitches yet. Swing decisions need pitch locations, which come from Trackman files.</div>{% else %}

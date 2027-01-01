@@ -12,5 +12,5 @@
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <div class="phero"><div class="pw" style="max-width:{{ hero_w or '1240px' }}">{% if wm_url %}<img class="wm" src="{{ wm_url }}" alt="">{% endif %}<div style="position:absolute;top:-14px;right:0;z-index:2;">{% include '_usermenu.html' %}</div>
-  <p class="eyebrow">{{ hero_eyebrow or team_label or '' }}</p><h1>{{ hero_title }}</h1>{% if hero_sub %}<p class="sub">{{ hero_sub }}</p>{% endif %}
+  <p class="eyebrow">{{ hero_eyebrow or team_label or '' }}</p><h1>{{ hero_title }}</h1>{% if hero_sub %}<p class="sub{{ ' d' if hero_desc }}">{{ hero_sub }}</p>{% endif %}
   {% include '_topnav.html' %}</div></div>
