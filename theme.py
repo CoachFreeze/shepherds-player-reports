@@ -140,7 +140,8 @@ def _build(brand, accent):
 
 
 # Official school colors where the logo can't give them (Biola: red header with a blue stripe). A coach's saved override still wins.
-PROGRAM_DEFAULTS = {'biola_university': ('#d2373f', '#5f9dda'), 'shepherds': ('#744c28', '#79add3'), 'ucla': ('#4073a7', '#e8ad43')}
+PROGRAM_DEFAULTS = {'demo_university': ('#15483a', '#b5763a'),       # Dugout Tracer's own green and copper (site_base.html)
+                    'biola_university': ('#d2373f', '#5f9dda'), 'shepherds': ('#744c28', '#79add3'), 'ucla': ('#4073a7', '#e8ad43')}
 
 
 def _school_key(program):

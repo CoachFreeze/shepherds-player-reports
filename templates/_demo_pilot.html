@@ -1,14 +1,14 @@
-{# Added to the end of every page a demo viewer opens (app.demo_pilot_button): the pilot application button, and for the website's
-   no-login demo a way back to the site. Fixed to the bottom of the screen, hidden when printing. #}
+{# Put at the top of every page a demo viewer opens (app.demo_pilot_button): a slim strip with the pilot application button, and for the
+   website's no-login demo a way back to the site. It sits above the page, clear of the phone menu at the bottom. Hidden when printing. #}
 <style>
-.dt-demo{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:14px;z-index:10000;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
-  background:#15483a;color:#f6f1e4;border-radius:999px;padding:7px 8px 7px 16px;box-shadow:0 8px 26px rgba(0,0,0,.28);font:500 13px 'Barlow',Arial,sans-serif;max-width:calc(100vw - 24px);}
-.dt-demo b{font-family:'Oswald',Arial,sans-serif;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;color:#e9c79a;}
-.dt-demo a{text-decoration:none;border-radius:999px;font-weight:700;white-space:nowrap;}
-.dt-demo a.go{background:#b5763a;color:#fff;padding:8px 16px;} .dt-demo a.go:hover{background:#9c6128;}
-.dt-demo a.out{color:#f6f1e4;padding:8px 10px;opacity:.85;} .dt-demo a.out:hover{opacity:1;text-decoration:underline;}
-body{padding-bottom:72px;}
-@media (max-width:560px){.dt-demo{padding:5px;bottom:10px;flex-wrap:nowrap;gap:2px;font-size:12.5px;} .dt-demo .lbl{display:none;} .dt-demo a.go{padding:9px 13px;} .dt-demo a.out{padding:8px 9px;}}
-@media print{.dt-demo{display:none;} body{padding-bottom:0;}}
+html{padding-top:46px;scroll-padding-top:54px;}
+.dt-demo{position:fixed;left:0;right:0;top:0;height:46px;z-index:890;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;background:#f6f1e4;color:#12372c;border-bottom:1px solid #e4dccb;font:500 13px/1 'Barlow',Arial,sans-serif;text-align:left;}
+.dt-demo .lbl{margin-right:auto;white-space:nowrap;} .dt-demo b{font:600 12.5px/1 'Oswald',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#7e4e1f;}
+.dt-demo a{text-decoration:none;font-weight:700;white-space:nowrap;border-radius:999px;line-height:1;}
+.dt-demo a.go{background:#9c6128;color:#fff;padding:9px 16px;} .dt-demo a.go:hover{background:#7e4e1f;}
+.dt-demo a.out{color:#12372c;padding:9px 4px;} .dt-demo a.out:hover{text-decoration:underline;}
+.um-fixed{top:54px !important;}
+@media (max-width:560px){.dt-demo{padding:0 12px;gap:12px;} .dt-demo .smp{display:none;}}
+@media print{.dt-demo{display:none;} html{padding-top:0;}}
 </style>
-<div class="dt-demo" role="region" aria-label="Demo"><span class="lbl"><b>Demo</b> &middot; sample data</span><a class="go" href="{{ url_for('welcome_signup', pilot=1) }}">Sign Up for our Pilot Program</a>{% if guest %}<a class="out" href="{{ url_for('logout') }}">Exit demo</a>{% endif %}</div>
+<div class="dt-demo" role="region" aria-label="Demo"><span class="lbl"><b>Demo</b><span class="smp"> &nbsp;Sample data, not real players</span></span>{% if guest %}<a class="out" href="{{ url_for('logout') }}">Exit demo</a>{% endif %}<a class="go" href="{{ url_for('welcome_signup', pilot=1) }}">Sign Up for our Pilot Program</a></div>

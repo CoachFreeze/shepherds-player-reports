@@ -392,6 +392,11 @@ uploads (Full Swing is used only by the separate Shepherds training program, nev
   ("error by ss"), so it goes to whoever was playing there then: the starter, then each sub from the first play that names
   him. A few errors per season can't be matched; they count only in the team total. Pitchers are left off the player rows
   (owner: coaches don't look at pitchers' fielding); their plays count only in the Team row.
+- **Demo strip, demo colors, demo season (Jan 1 2027).** The demo's Sign Up and Exit demo buttons covered the phone menu, so they moved
+  from a floating pill to a slim strip fixed at the top of every demo page (`_demo_pilot.html`, put in right after `<body>`). Demo
+  University wears Dugout Tracer's own green and copper (`theme.PROGRAM_DEFAULTS`). Its games are all from 2026, so on January 1 the new
+  season left the demo blank; the sample program now always reads as October 2026 (`season.DEMO_TODAY`, `season.today_for`) with one
+  2026 season. If its games are ever regenerated for another year, change that date and the season in `season.seasons`.
 - **Varsity-slant menu and phone bottom bar (Jan 1 2027, owner picked from mockups).** The team menu (`_topnav.html`) is slanted Oswald
   buttons, the current page in white with the team's accent edge. On phones (700px and under) the header used to fill about 40% of the
   screen; it now holds only the team, title and season, and a bar fixed to the bottom has Home, Scouting, Hitters, Pitchers and More
