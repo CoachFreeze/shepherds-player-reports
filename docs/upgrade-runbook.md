@@ -18,7 +18,7 @@ GitHub Actions (on a schedule) --reads athletics sites--> commits new data to ma
 
 | What | Where it lands | How often |
 |---|---|---|
-| Box scores and play-by-play (new games, and the last 7 days re-read for scorer corrections) | `data/boxscores/<program>/<year>.json` | Jan–Jun: twice a day (about 6:15 am and 10:45 pm Pacific) |
+| Box scores and play-by-play (new games, and the last 7 days re-read for scorer corrections) | `data/boxscores/<program>/<year>.json` | Jan–Jun: twice a day (about 3 am and 10:45 pm Pacific) |
 | Roster numbers, position, class, height, weight, B/T (no photos, no hometown) | `data/boxscores/<program>/roster.json` | same |
 | Opponent logos the library doesn't have yet | `assets/schools/lib/` | same |
 | Off-season check for roster and schedule changes | | Jul–Dec: Monday mornings |
