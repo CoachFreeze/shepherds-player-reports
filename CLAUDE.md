@@ -40,6 +40,9 @@ width, and check the server log for tracebacks.
   Team identity (`identity.py`: grades vs the level's opponent team-seasons) tops Season Stats and each season report's Overview tab.
   Our players' profiles show a spring Season Stats line above Coach Insights (`cardstats.py`: box scores, else tracked games).
   Run by hand: `pip install -r scrapers/requirements.txt && python -m scrapers.run --program biola_university`.
+- `pitchtag.py` names pitches a file left untagged (velocity, movement, spin, throwing arm) as they are stored; `AutoTag` marks them until a
+  coach corrects or confirms them (Retag Pitches, `/team/<program>/pitch-types`). Model: `pitchtag_model.json`, rebuilt and tested by
+  `pitchtag_train.py` (needs numpy; run by hand).
 - `benchmark.py` "Where you stand" on Season Stats and season reports: record and 20 team stats as percentiles among the level's
   teams and places in the conference. Pool: conference stats pages (`scrapers/conferences.py`, `data/conferences.json`), then opponents'
   stat sheets, then our box scores. A conference whose site blocks automated requests is marked `read: false`, never worked around.

@@ -14,6 +14,7 @@ import pickle
 import threading
 
 import github_sync
+import pitchtag
 import store
 
 OUTINGS_DIR = os.path.join(store.DATA_DIR, 'outings')
@@ -148,7 +149,8 @@ def add_rows(slug, rows, live_ab=False, push=True):
     sift_types({'outings': [{'rows': rows}]})
     data = load(slug, real_only=True)       # never start from the bundled sample data
     by_id = {o['id']: o for o in data['outings']}
-    touched = []
+    touched, added = [], []
+    stored = [r for o in data['outings'] for r in o['rows']]
     for r in rows:
         oid = iso_date(r.get('Date') or 'unknown')[:10]
         o = by_id.get(oid)
@@ -170,8 +172,10 @@ def add_rows(slug, rows, live_ab=False, push=True):
             if CURRENT_UMPIRE:
                 nr['Umpire'] = CURRENT_UMPIRE
             o['rows'].append(nr)
+            added.append(nr)
         if oid not in touched:
             touched.append(oid)
+    pitchtag.fill(added, known=stored)                # pitches the tracking system left untagged get a type from their shape
     for oid in touched:                               # a later upload of the same date can flag it Live AB
         by_id[oid]['live_ab'] = by_id[oid]['live_ab'] or bool(live_ab)
         by_id[oid]['rows'].sort(key=lambda x: (x.get('Time') or '', int(x.get('PitchNo') or 0) if str(x.get('PitchNo') or '').isdigit() else 0))
@@ -216,6 +220,52 @@ def label_for(raw):
     return extract.TRACKMAN_FINE_TYPE_MAP.get(k) or (raw if raw and raw != 'Undefined' else 'Untagged')
 
 
+_RETAG_LABEL = {'Change': 'Changeup', 'Curve': 'Curveball', 'Split': 'Splitter'}
+
+
+def retag_label(raw):
+    """label_for, in the words of RETAG_TYPES (the report chips shorten three of them)."""
+    lab = label_for(raw)
+    return _RETAG_LABEL.get(lab, lab)
+
+
+def confirm_types(slug, date, who='', push=True):
+    """The coach says the types the app named in this outing are right. They count as his own tags from here on. -> how many."""
+    data, n = load(slug, real_only=True), 0
+    for o in data['outings']:
+        if o['id'] == date:
+            for r in o['rows']:
+                if r.pop('AutoTag', None) is not None:
+                    r['TypeConfirmedBy'] = who
+                    n += 1
+    if n:
+        _save(slug, data, push)
+    return n
+
+
+def name_untagged(slug, date, push=True):
+    """Names the pitches an already stored outing left untagged (pitchtag.fill). -> how many."""
+    data, n = load(slug, real_only=True), 0
+    for o in data['outings']:
+        if o['id'] == date:
+            n += pitchtag.fill(o['rows'], known=[r for x in data['outings'] if x is not o for r in x['rows']])
+    if n:
+        _save(slug, data, push)
+    return n
+
+
+def auto_named(outs):
+    """Outings holding types the app named and no coach has confirmed: [{'date', 'n', 'check', 'types': [(label, n)]}]."""
+    import collections
+    out = []
+    for o in outs:
+        rs = [r for r in o['rows'] if pitchtag.sure(r) is not None]
+        if rs:
+            out.append({'date': o['id'], 'n': len(rs), 'check': sum(1 for r in rs if pitchtag.to_check(r)),
+                        'types': collections.Counter(retag_label(r.get('TaggedPitchType')) for r in rs).most_common()})
+    return out
+
+
 def retag(slug, date, changes, who='', push=True):
     """changes: {pitch uid: label from RETAG_TYPES}. The first retag of a pitch remembers Trackman's original tag
     (OrigTaggedPitchType) so it can always be undone, and later uploads of the same CSV never overwrite a correction
@@ -230,13 +280,14 @@ def retag(slug, date, changes, who='', push=True):
             if new_label is None or new_label not in _STORED:
                 continue
             new = _STORED[new_label]
-            cur_lab = label_for(r.get('TaggedPitchType'))
+            cur_lab = retag_label(r.get('TaggedPitchType'))
             if new_label == cur_lab:
                 continue
             r.setdefault('OrigTaggedPitchType', r.get('TaggedPitchType') or '')
             r['TaggedPitchType'] = new
+            r.pop('AutoTag', None)                                     # a coach has named it now
             r['RetaggedBy'] = who
-            if label_for(r['OrigTaggedPitchType']) == new_label:       # put back to Trackman's own tag: not a correction any more
+            if retag_label(r['OrigTaggedPitchType']) == new_label:       # put back to Trackman's own tag: not a correction any more
                 r['TaggedPitchType'] = r['OrigTaggedPitchType']
                 for k in ('OrigTaggedPitchType', 'RetaggedBy'):
                     r.pop(k, None)
