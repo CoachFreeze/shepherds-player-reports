@@ -87,8 +87,89 @@ def set_plan(program, plan, trial_ends='', note=''):
     if plan not in PLANS:
         return 'Unknown plan.'
     d = all_plans()
-    d[program] = {**{k: v for k, v in (d.get(program) or {}).items() if k.startswith('flag_')},
+    # Everything else on the entry (flags, payments, the pilot-school bookkeeping) stays as it was.
+    d[program] = {**{k: v for k, v in (d.get(program) or {}).items() if k not in ('plan', 'trial_ends', 'note')},
                   'plan': plan, 'trial_ends': (trial_ends or '').strip(), 'note': (note or '').strip()[:200]}
+    _save(PLANS_PATH, d, 'data/plans.json')
+    return None
+
+
+# --- payments (Dec 2026) ------------------------------------------------------
+# Programs pay outside the app (Squarespace checkout, an invoice or a check), and the admin records each payment here with Mark paid.
+# A payment moves the program onto the plan it paid for, for a year from the payment date.
+
+PRICES = {'clubhouse': 1295, 'gameday': 1995, 'front_office': 2495}        # per year; keep in step with marketing.PRICES
+METHODS = {'card': 'Card (Squarespace)', 'invoice': 'Invoice / bank transfer', 'check': 'Check', 'other': 'Other'}
+
+
+def price_for(program, plan):
+    """The year's price for a program, with the Founder School discount for pilot schools."""
+    base = PRICES.get(plan, 0)
+    return int(base * (100 - FOUNDER_DISCOUNT) / 100 + 0.5) if flag(program, 'pilot_school') else base
+
+
+def payments(program):
+    return list((all_plans().get(program) or {}).get('payments') or [])
+
+
+def last_payment(program):
+    """The latest payment, with 'days_left' until its year runs out (negative once it has), or None."""
+    p = payments(program)
+    if not p:
+        return None
+    p = dict(p[-1])
+    try:
+        p['days_left'] = (datetime.date.fromisoformat(p['through']) - datetime.date.today()).days
+        p['date_s'] = datetime.date.fromisoformat(p['date']).strftime('%b %-d, %Y')
+        p['through_s'] = datetime.date.fromisoformat(p['through']).strftime('%b %-d, %Y')
+    except (KeyError, ValueError):
+        p['days_left'] = None
+        p['date_s'], p['through_s'] = p.get('date', ''), p.get('through', '')
+    return p
+
+
+def mark_paid(program, plan, amount, method, paid_on, by=''):
+    """Records a payment and puts the program on that plan for a year. -> error message or None."""
+    if plan not in TIERS:
+        return 'Pick the plan they paid for.'
+    try:
+        amount = round(float(str(amount).replace('$', '').replace(',', '').strip()), 2)
+    except ValueError:
+        return 'Enter the amount paid.'
+    if amount <= 0:
+        return 'Enter the amount paid.'
+    try:
+        day = datetime.date.fromisoformat(paid_on) if paid_on else datetime.date.today()
+    except ValueError:
+        return 'The payment date is not a date.'
+    try:
+        through = day.replace(year=day.year + 1) - datetime.timedelta(days=1)
+    except ValueError:                                            # Feb 29
+        through = day + datetime.timedelta(days=364)
+    d = all_plans()
+    e = dict(d.get(program) or {})
+    prev = {'plan': e.get('plan') or DEFAULT_PLAN, 'trial_ends': e.get('trial_ends') or '', 'note': e.get('note') or '',
+            'flag_trial': bool(e.get('flag_trial'))}
+    e.setdefault('payments', []).append({'date': day.isoformat(), 'through': through.isoformat(), 'plan': plan, 'amount': amount,
+                                         'method': method if method in METHODS else 'other', 'by': by, 'prev': prev})
+    e.update(plan=plan, trial_ends='', note=f"Paid through {through.strftime('%b %-d, %Y')}")
+    e['flag_trial'] = False                                     # a paid program is never paused as a used-up trial
+    d[program] = e
+    _save(PLANS_PATH, d, 'data/plans.json')
+    return None
+
+
+def undo_payment(program):
+    """Takes back the latest payment (for a mistake) and returns the program to the plan it was on before. -> error or None."""
+    d = all_plans()
+    e = dict(d.get(program) or {})
+    if not e.get('payments'):
+        return 'No payment to undo.'
+    p = e['payments'].pop()
+    e.update(p.get('prev') or {'plan': DEFAULT_PLAN, 'trial_ends': '', 'note': ''})
+    if not e['payments']:
+        e.pop('payments')
+    d[program] = e
     _save(PLANS_PATH, d, 'data/plans.json')
     return None
 
@@ -162,6 +243,10 @@ def trial_note(program):
     """Short line for the coach's Account page, e.g. 'Pilot (free trial), full access until Mar 31, 2027'."""
     info = plan_info(program)
     label = PLANS[info['plan']]['label']
+    paid = last_payment(program)
+    if paid and paid.get('plan') == info['plan'] and paid.get('days_left') is not None:
+        through = datetime.date.fromisoformat(paid['through']).strftime('%b %-d, %Y')
+        return f"{label}, paid through {through}" if paid['days_left'] >= 0 else f"{label}, renewal due (paid through {through})"
     if info['plan'] == 'pilot' and info['trial_ends']:
         try:
             d = datetime.date.fromisoformat(info['trial_ends'])
@@ -240,6 +325,10 @@ def summary(days=30):
         r['active'] = len(r.pop('active_users'))
         r['last_login_s'] = time.strftime('%b %-d', time.localtime(r['last_login'])) if r['last_login'] else 'never'
         r['plan'] = plan_info(r['program'])
+        r['paid'] = last_payment(r['program'])
+        r['prices'] = {k: price_for(r['program'], k) for k in TIERS}
+        r['pilot_school'] = flag(r['program'], 'pilot_school')
+        r['demo'] = r['program'] in store.DEMO_PROGRAMS
         out.append(r)
     return sorted(out, key=lambda r: r['label'].lower())
 
